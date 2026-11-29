@@ -91,7 +91,7 @@ describe('changes made on this device', () => {
     const { device, ids } = await syncedDevice(w, 'a', 2);
     await deleteRow(device, 'tasks', ids[0]);
     await afterSaving(device, w.time);
-    expect(sent(w.server, 'DELETE').map((r) => r.path)).toEqual(['/api/tasks/a-1']);
+    expect(sent(w.server, 'DELETE').map((r) => r.path)).toEqual(['/api/tasks/a-1?baseVersion=1']);
     expect(w.server.records.get('tasks:a-1')?.deleted).toBe(true);
     await w.time.advance(15 * MINUTE);
     expect(sent(w.server, 'DELETE')).toHaveLength(1);
