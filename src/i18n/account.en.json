@@ -15,7 +15,8 @@
   "undoRestore": "Undo restore (back to {{date}})",
   "restore": {
     "label": "Restore from a downloaded file",
-    "confirm": "Replace the data on this device with the file from {{date}} ({{count}} items)? You can undo this afterwards.",
+    "confirm_one": "Replace the data on this device with the file from {{date}} ({{count}} item)? You can undo this afterwards.",
+    "confirm_other": "Replace the data on this device with the file from {{date}} ({{count}} items)? You can undo this afterwards.",
     "replace": "Replace my data",
     "cancel": "Cancel",
     "error": {

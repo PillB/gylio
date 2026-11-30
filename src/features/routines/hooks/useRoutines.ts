@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useDB, { type Routine, type RoutineStep } from '../../../core/hooks/useDB';
+import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import { formatLocalDateKey, normalizeRoutineSteps } from '../utils/routineHelpers';
 
 type UseRoutinesResult = {
@@ -22,7 +23,7 @@ type UseRoutinesResult = {
 };
 
 const useRoutines = (): UseRoutinesResult => {
-  const { ready, getRoutines, insertRoutine, updateRoutine, deleteRoutine } = useDB();
+  const { ready, getRoutines, getRoutineById, insertRoutine, updateRoutine, deleteRoutine } = useDB();
   const [loading, setLoading] = useState(true);
   const [routines, setRoutines] = useState<Routine[]>([]);
 
@@ -42,6 +43,12 @@ const useRoutines = (): UseRoutinesResult => {
   useEffect(() => {
     refreshRoutines();
   }, [refreshRoutines]);
+
+  // Another tab saved (or the account sent a change): show it, without the loading state.
+  useOnDataChanged(() => {
+    if (!ready) return;
+    getRoutines().then(setRoutines).catch((error) => console.error('Failed to refresh routines', error));
+  });
 
   const addRoutine = useCallback(
     async ({
@@ -112,21 +119,23 @@ const useRoutines = (): UseRoutinesResult => {
     [deleteRoutine]
   );
 
+  // A step or a day is written from the saved routine, not from what this screen last drew: a tab left open since
+  // yesterday would otherwise write its old copy over what another tab recorded since.
   const toggleStep = useCallback(
     async (id: number, stepIndex: number) => {
-      const target = routines.find((r) => r.id === id);
+      const target = await getRoutineById(id).catch(() => null);
       if (!target) return;
       const updatedSteps = target.steps.map((step, i) =>
         i === stepIndex ? { ...step, done: !step.done } : step
       );
       await editRoutine(id, { steps: updatedSteps });
     },
-    [editRoutine, routines]
+    [editRoutine, getRoutineById]
   );
 
   const completeRoutine = useCallback(
     async (id: number) => {
-      const target = routines.find((r) => r.id === id);
+      const target = await getRoutineById(id).catch(() => null);
       const now = new Date();
       const todayKey = formatLocalDateKey(now);
       const nextLog = target && !target.completionLog.includes(todayKey)
@@ -134,7 +143,7 @@ const useRoutines = (): UseRoutinesResult => {
         : (target?.completionLog ?? [todayKey]);
       await editRoutine(id, { lastCompletedAt: now.toISOString(), completionLog: nextLog });
     },
-    [editRoutine, routines]
+    [editRoutine, getRoutineById]
   );
 
   const sortedRoutines = useMemo(

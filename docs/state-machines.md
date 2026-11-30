@@ -396,3 +396,78 @@ choices and focus selection are view-local; navigation resets the practice sessi
 [Cloudflare D1 consistency](https://developers.cloudflare.com/d1/worker-api/d1-database/#withsession).
 See the [deployment runbook](PRODUCTION_DEPLOYMENT.md) and
 [research ledger](research/connection-lab-ledger.md). No production claim without a live check.
+
+
+## Round SM-2 — 2026-11-30 (cross-screen, cross-tab, live browser)
+
+**Method.** Built on the 2026-11-11 inventory and the 2026-11-27 audit rather than redoing them. This round added
+three things the earlier ones lacked: (1) a Playwright sweep that presses every visible control once on all nine screens
+and fails on a page error, a console error, a failed app request, a missing `<main>`, an unnamed control or a dead
+internal link (`e2e/click-everything.spec.ts`); (2) a first-week and first-month simulation on a moving clock that opens
+all eight screens after each step (`e2e/usage-simulation.spec.ts`); (3) tests on the **real** on-device database for
+every state that two screens or two tabs share, instead of mocks. Each fix below has a test that failed on the old code.
+
+### New and re-checked machines
+
+| # | Machine | Owner | States | Verdict |
+|---|---|---|---|---|
+| 15 | Task ↔ event link | `useCalendarData.ts`, `linkRepairs.ts` | unlinked, linked, dangling, one-sided | **Fixed** (SM-10, SM-11) |
+| 16 | Routine day and step state | `useRoutines.ts` | due, step done, done today, log of days | **Fixed** (SM-12) |
+| 17 | Social plan reminder | `useSocialPlans.ts` | none, scheduled, replaced, cancelled | **Fixed** (SM-13) |
+| 18 | Record merge on update | `useDB.ts` (`definedOnly`) | field set, field cleared, field not mentioned | **Fixed** (SM-10) |
+
+### The link between a task and its event
+
+```mermaid
+stateDiagram-v2
+    [*] --> unlinked
+    unlinked --> linked: schedule / convert (event written, then task written)
+    linked --> unlinked: event deleted (task's link cleared)
+    linked --> one_sided: second write lost (tab closed, older build, event synced before task)
+    unlinked --> dangling: event deleted, old build could not clear the task's link
+    one_sided --> linked: calendar opens, planLinkRepairs points the task back
+    dangling --> unlinked: calendar opens, planLinkRepairs clears the link
+```
+
+The pair is still two writes. `planLinkRepairs` repairs only the two cases that cannot be wrong and leaves every other
+disagreement (a task pointing at an event that names a different task) alone. A single atomic write would need a
+transaction around both rows in `useDB`; the on-device database already saves a transaction once, so that is the next
+step if the repair is ever seen firing.
+
+### Two tabs, one database
+
+```mermaid
+sequenceDiagram
+    participant A as Tab A (opened Monday)
+    participant DB as localStorage database
+    participant B as Tab B (opened Monday, kept open)
+    A->>DB: complete routine (log: Mon)
+    DB-->>B: storage event, announceDataChanged
+    B->>DB: reload rows (shows Mon)
+    Note over B: before: B kept its Monday-morning copy
+    B->>DB: read saved row, add Tue, write
+    Note over DB: log: Mon, Tue (before: Tue only)
+```
+
+Screens that hold rows now follow `onDataChanged`: tasks, calendar, budget, daily command centre, **routines, social
+plans**. Rewards, settings and Connection Lab keep view-local or single-writer state.
+
+### Accepted and open
+
+- A reminder is a timer of the page that set it; deleting a plan in a second tab cannot cancel the first tab's timer.
+- Yesterday's unfinished task is not on Today (Upcoming shows it as overdue). Not changed: needs a product decision on
+  non-punitive wording; see wiki INDEX.
+- Terms and Privacy links are plain anchors and reload the app.
+- Routines, social plans, Connection Lab progress, rewards and the focus timer are not in the record-sync allowlist; they
+  do not follow the person to another device through the record protocol.
+- Not testable in this environment: WebKit (browser download blocked) and the live site (`gylio.app` does not resolve
+  from the sandbox). CI covers WebKit; a live check is in [STACK.md](STACK.md).
+
+### Red-team passes on this round's changes
+
+| Pass | Looked at | Found | Done |
+|---|---|---|---|
+| 1 | The diff, read as an attacker of each invariant | `scheduleReminder` can cancel only reminders this page set; a second tab's timer is out of reach (accepted, above). The new link repair runs on every calendar open, so it must be idempotent: it is (a second run plans nothing). | recorded |
+| 2 | Every caller of the changed updaters, for code that passed `null` meaning "keep" | none relied on it. One caller (the task edit form, `plannedDate: plannedDate \|\| null`) had been silently broken by the same bug: clearing a date in the edit form did nothing. It now works. | none |
+| 3 | Mutation: reverted each behaviour in a copy and ran its test | five mutations (null treated as "keep", routine written from the stale copy, no following of other tabs, no cancel on delete, no cancel when the reminder is removed): each failed its test. | none |
+| 4 | Cross-feature: full unit and e2e suites in Chromium, i18n parity, complexity ceiling | see ledger | see ledger |

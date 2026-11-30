@@ -15,7 +15,8 @@
   "undoRestore": "Deshacer restauración (volver al {{date}})",
   "restore": {
     "label": "Restaurar desde un archivo descargado",
-    "confirm": "¿Reemplazar los datos de este dispositivo con el archivo del {{date}} ({{count}} elementos)? Luego puedes deshacerlo.",
+    "confirm_one": "¿Reemplazar los datos de este dispositivo con el archivo del {{date}} ({{count}} elemento)? Luego puedes deshacerlo.",
+    "confirm_other": "¿Reemplazar los datos de este dispositivo con el archivo del {{date}} ({{count}} elementos)? Luego puedes deshacerlo.",
     "replace": "Reemplazar mis datos",
     "cancel": "Cancelar",
     "error": {

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useDB, { type Event, type Task } from '../../../core/hooks/useDB';
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import type { EventPayload } from '../utils/eventFields';
+import { planLinkRepairs } from '../utils/linkRepairs';
 
 type ScheduleInput = { title: string; startDate: string; endDate: string; taskId: number };
 
@@ -21,6 +22,15 @@ export const useCalendarData = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
 
+  /** Mends a link the second write of a pair lost (see linkRepairs.ts), once when the screen opens. */
+  const repairLinks = useCallback(async (loadedEvents: Event[], loadedTasks: Task[]) => {
+    const repairs = planLinkRepairs(loadedEvents, loadedTasks);
+    if (!repairs.length) return;
+    await Promise.all(repairs.map((repair) => updateTask(repair.taskId, { calendarEventId: repair.calendarEventId })));
+    const fixed = new Map(repairs.map((repair) => [repair.taskId, repair.calendarEventId]));
+    setTasks((prev) => prev.map((task) => (fixed.has(task.id) ? { ...task, calendarEventId: fixed.get(task.id) ?? null } : task)));
+  }, [updateTask]);
+
   useEffect(() => {
     if (!ready) return;
     setLoading(true);
@@ -28,10 +38,11 @@ export const useCalendarData = () => {
       .then(([loadedEvents, loadedTasks]) => {
         setEvents(loadedEvents);
         setTasks(loadedTasks);
+        return repairLinks(loadedEvents, loadedTasks);
       })
       .catch(logFailure('load calendar data'))
       .finally(() => setLoading(false));
-  }, [getEvents, getTasks, ready]);
+  }, [getEvents, getTasks, ready, repairLinks]);
 
   // Changes that arrive from the account or another tab: reload without the loading state.
   useOnDataChanged(() => {

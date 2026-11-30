@@ -12,7 +12,8 @@
     "emptyTodayHeadline": "Nothing scheduled for today.",
     "emptyTodayBody": "A clean slate. Add one task you want done today — even one small win changes your momentum.",
     "emptyTodayCta": "+ Add a task for today",
-    "stepCount": "{{count}} steps",
+    "stepCount_one": "{{count}} step",
+    "stepCount_other": "{{count}} steps",
     "complete": "Mark {{title}} complete",
     "uncomplete": "Mark {{title}} incomplete",
     "checkboxAria": "Toggle completion for {{title}}",
@@ -553,9 +554,12 @@
     "skipTokensLabel": "Skip tokens",
     "skipTokensHelper": "Life happens. A skip token keeps your streak after a missed day, no explanation needed.",
     "streakHeading": "Streak status",
-    "focusStreak": "Daily focus streak: {{days}} days",
-    "taskStreak": "Task completion streak: {{days}} days",
-    "budgetStreak": "Weekly budget review streak: {{weeks}} weeks",
+    "focusStreak_one": "Daily focus streak: {{count}} day",
+    "focusStreak_other": "Daily focus streak: {{count}} days",
+    "taskStreak_one": "Task completion streak: {{count}} day",
+    "taskStreak_other": "Task completion streak: {{count}} days",
+    "budgetStreak_one": "Weekly budget review streak: {{count}} week",
+    "budgetStreak_other": "Weekly budget review streak: {{count}} weeks",
     "unlocked": "Unlocked",
     "locked": "Locked",
     "nearestHeading": "You're almost there!",
@@ -1512,9 +1516,12 @@
     }
   },
   "streakRecovery": {
-    "gapBadge": "{{days}} days since last activity",
-    "bestStreak": "Best: {{count}} days",
-    "bestStreakAriaLabel": "Best streak: {{count}} days"
+    "gapBadge_one": "{{count}} day since last activity",
+    "gapBadge_other": "{{count}} days since last activity",
+    "bestStreak_one": "Best: {{count}} day",
+    "bestStreak_other": "Best: {{count}} days",
+    "bestStreakAriaLabel_one": "Best streak: {{count}} day",
+    "bestStreakAriaLabel_other": "Best streak: {{count}} days"
   },
   "welcomeBack": {
     "title": "Welcome back — you were away for {{days}}.",
