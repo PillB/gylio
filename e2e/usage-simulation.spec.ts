@@ -15,6 +15,9 @@ const SCREENS = ['tasks', 'calendar', 'budget', 'social', 'connection-lab', 'rou
 
 function watch(page: Page): string[] {
   const problems: string[] = [];
+  // Finishing the last task of the day opens a celebration card a moment later (a timer in TaskList). It is a real
+  // part of the flow; a person closes it, so the simulation does too, whenever it appears.
+  void page.addLocatorHandler(page.getByRole('button', { name: /keep going/i }), (button) => button.click());
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() === 'error' && !isKnownBrowserNotice(message.text())) problems.push(`console.error: ${message.text()}`);
