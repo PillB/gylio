@@ -4,6 +4,15 @@ import { initializeDatabase, type Database } from '../db';
 import { legacySyncEnabled, requestBackgroundSync } from '../utils/backgroundSync';
 import { enqueueSyncAction, type SyncActionType, type SyncEntityType } from '../utils/offlineSync';
 
+
+/**
+ * The fields an update really names. `{ ...current, ...updates }` alone would let `{ plannedDate: undefined }` wipe a
+ * field, while `updates.x ?? current.x` (used before) turned `null` into "keep the old value", so a field the person
+ * cleared came back after a reload. Here `null` clears and `undefined` means "not mentioned".
+ */
+export const definedOnly = <T extends object>(updates: T): T =>
+  Object.fromEntries(Object.entries(updates).filter(([, value]) => value !== undefined)) as T;
+
 export type Subtask = {
   label: string;
   done: boolean;
@@ -681,14 +690,7 @@ const useDB = () => {
           }
           const next: Task = {
             ...current,
-            ...updates,
-            subtasks: updates.subtasks ?? current.subtasks,
-            plannedDate: updates.plannedDate ?? current.plannedDate,
-            calendarEventId: updates.calendarEventId ?? current.calendarEventId,
-            focusPresetMinutes: updates.focusPresetMinutes ?? current.focusPresetMinutes,
-            energyRequired: updates.energyRequired ?? current.energyRequired,
-            implementationIntention: updates.implementationIntention !== undefined ? updates.implementationIntention : current.implementationIntention,
-            estimateMin: updates.estimateMin !== undefined ? updates.estimateMin : current.estimateMin,
+            ...definedOnly(updates),
             updatedAt: new Date().toISOString(),
           };
           tx.executeSql(
@@ -833,12 +835,7 @@ const useDB = () => {
           }
           const next: Event = {
             ...current,
-            ...updates,
-            description: updates.description ?? current.description,
-            endDate: updates.endDate ?? current.endDate,
-            location: updates.location ?? current.location,
-            taskId: updates.taskId ?? current.taskId,
-            reminderMinutesBefore: updates.reminderMinutesBefore ?? current.reminderMinutesBefore,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateEvent,
@@ -953,9 +950,7 @@ const useDB = () => {
           }
           const next: Budget = {
             ...current,
-            ...updates,
-            income: updates.income ?? current.income,
-            categories: updates.categories ?? current.categories,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateBudget,
@@ -1067,8 +1062,7 @@ const useDB = () => {
           }
           const next: Transaction = {
             ...current,
-            ...updates,
-            note: updates.note ?? current.note,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateTransaction,
@@ -1186,8 +1180,7 @@ const useDB = () => {
           }
           const next: Debt = {
             ...current,
-            ...updates,
-            categoryName: updates.categoryName ?? current.categoryName,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateDebt,
@@ -1296,15 +1289,7 @@ const useDB = () => {
           }
           const next: SocialPlan = {
             ...current,
-            ...updates,
-            steps: updates.steps ?? current.steps,
-            dateTime: updates.dateTime ?? current.dateTime,
-            reminderMinutesBefore: updates.reminderMinutesBefore ?? current.reminderMinutesBefore,
-            energyLevel: updates.energyLevel ?? current.energyLevel,
-            notes: updates.notes ?? current.notes,
-            postReflection: updates.postReflection !== undefined ? updates.postReflection : current.postReflection,
-            relationshipType: updates.relationshipType !== undefined ? updates.relationshipType : current.relationshipType,
-            person: updates.person !== undefined ? updates.person : current.person,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateSocialPlan,
@@ -1415,9 +1400,7 @@ const useDB = () => {
           }
           const next: Reward = {
             ...current,
-            ...updates,
-            description: updates.description ?? current.description,
-            redeemed: updates.redeemed ?? current.redeemed,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateReward,
@@ -1487,10 +1470,7 @@ const useDB = () => {
               }
               const next: RewardsProgress = {
                 ...current,
-                ...updates,
-                lastFocusDate: updates.lastFocusDate ?? current.lastFocusDate,
-                lastTaskCompletionDate: updates.lastTaskCompletionDate ?? current.lastTaskCompletionDate,
-                lastBudgetReviewWeek: updates.lastBudgetReviewWeek ?? current.lastBudgetReviewWeek,
+                ...definedOnly(updates),
               };
               tx.executeSql(
                 statements.updateRewardsProgress,
@@ -1581,9 +1561,7 @@ const useDB = () => {
           if (!current) { resolve(null); return; }
           const next = {
             ...current,
-            ...updates,
-            anchorHabit: updates.anchorHabit !== undefined ? updates.anchorHabit : current.anchorHabit,
-            completionLog: updates.completionLog ?? current.completionLog,
+            ...definedOnly(updates),
           };
           tx.executeSql(
             statements.updateRoutine,
