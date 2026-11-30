@@ -300,7 +300,7 @@ const RewardsView = () => {
                 >
                   <span
                     role="status"
-                    aria-label={t('rewards.taskStreak', { days: progressSummary.taskStreakDays })}
+                    aria-label={t('rewards.taskStreak', { count: progressSummary.taskStreakDays })}
                     style={{
                       fontSize: 36,
                       fontWeight: 800,
@@ -315,7 +315,7 @@ const RewardsView = () => {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: theme.colors.text }}>
-                      {t('rewards.taskStreak', { days: progressSummary.taskStreakDays }) ||
+                      {t('rewards.taskStreak', { count: progressSummary.taskStreakDays }) ||
                         `Task completion streak: ${progressSummary.taskStreakDays} days`}
                     </span>
 
@@ -325,7 +325,7 @@ const RewardsView = () => {
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: theme.colors.muted }}
                       >
                         <span aria-hidden="true">📅</span>
-                        {t('streakRecovery.gapBadge', { days: gapDays }) || `${gapDays} days since last activity`}
+                        {t('streakRecovery.gapBadge', { count: gapDays }) || `${gapDays} days since last activity`}
                       </span>
                     )}
 
@@ -342,11 +342,11 @@ const RewardsView = () => {
                 </div>
 
                 <small style={{ color: theme.colors.muted }}>
-                  {t('rewards.focusStreak', { days: progressSummary.focusStreakDays }) ||
+                  {t('rewards.focusStreak', { count: progressSummary.focusStreakDays }) ||
                     `Daily focus streak: ${progressSummary.focusStreakDays} days`}
                 </small>
                 <small style={{ color: theme.colors.muted }}>
-                  {t('rewards.budgetStreak', { weeks: progressSummary.budgetStreakWeeks }) ||
+                  {t('rewards.budgetStreak', { count: progressSummary.budgetStreakWeeks }) ||
                     `Weekly budget review streak: ${progressSummary.budgetStreakWeeks} weeks`}
                 </small>
               </div>

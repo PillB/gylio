@@ -12,7 +12,8 @@
     "emptyTodayHeadline": "Nada programado para hoy.",
     "emptyTodayBody": "Un lienzo en blanco. Agrega una tarea que quieras terminar hoy — incluso un pequeño triunfo cambia tu impulso.",
     "emptyTodayCta": "+ Agregar una tarea para hoy",
-    "stepCount": "{{count}} pasos",
+    "stepCount_one": "{{count}} paso",
+    "stepCount_other": "{{count}} pasos",
     "complete": "Marcar {{title}} como completada",
     "uncomplete": "Marcar {{title}} como pendiente",
     "checkboxAria": "Alternar finalización para {{title}}",
@@ -553,9 +554,12 @@
     "skipTokensLabel": "Pases de omisión",
     "skipTokensHelper": "La vida pasa. Un pase conserva tu racha después de un día perdido, sin dar explicaciones.",
     "streakHeading": "Estado de rachas",
-    "focusStreak": "Racha de enfoque diario: {{days}} días",
-    "taskStreak": "Racha de tareas completadas: {{days}} días",
-    "budgetStreak": "Racha de revisión semanal: {{weeks}} semanas",
+    "focusStreak_one": "Racha de enfoque diario: {{count}} día",
+    "focusStreak_other": "Racha de enfoque diario: {{count}} días",
+    "taskStreak_one": "Racha de tareas completadas: {{count}} día",
+    "taskStreak_other": "Racha de tareas completadas: {{count}} días",
+    "budgetStreak_one": "Racha de revisión semanal: {{count}} semana",
+    "budgetStreak_other": "Racha de revisión semanal: {{count}} semanas",
     "unlocked": "Desbloqueado",
     "locked": "Bloqueado",
     "nearestHeading": "¡Casi lo logras!",
@@ -1512,9 +1516,12 @@
     }
   },
   "streakRecovery": {
-    "gapBadge": "{{days}} días desde la última actividad",
-    "bestStreak": "Mejor: {{count}} días",
-    "bestStreakAriaLabel": "Mejor racha: {{count}} días"
+    "gapBadge_one": "{{count}} día desde la última actividad",
+    "gapBadge_other": "{{count}} días desde la última actividad",
+    "bestStreak_one": "Mejor: {{count}} día",
+    "bestStreak_other": "Mejor: {{count}} días",
+    "bestStreakAriaLabel_one": "Mejor racha: {{count}} día",
+    "bestStreakAriaLabel_other": "Mejor racha: {{count}} días"
   },
   "welcomeBack": {
     "title": "Bienvenido de vuelta — estuviste ausente {{days}}.",
