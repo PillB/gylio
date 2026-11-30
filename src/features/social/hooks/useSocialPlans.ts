@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useDB, { type SocialPlan, type SocialStep } from '../../../core/hooks/useDB';
 import useAccessibility from '../../../core/hooks/useAccessibility';
+import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 
 type NotificationsModule = typeof import('../../../core/device/reminders');
 
@@ -44,7 +45,7 @@ const getReminderTriggerSeconds = (dateTime: string | null, reminderMinutesBefor
 const useSocialPlans = (): UseSocialPlansResult => {
   const { t, i18n } = useTranslation();
   const { speak, ttsEnabled } = useAccessibility();
-  const { ready, getSocialPlans, insertSocialPlan, updateSocialPlan, deleteSocialPlan } = useDB();
+  const { ready, getSocialPlans, getSocialPlanById, insertSocialPlan, updateSocialPlan, deleteSocialPlan } = useDB();
   const [loading, setLoading] = useState(true);
   const [plans, setPlans] = useState<SocialPlan[]>([]);
   const notificationModuleRef = useRef<NotificationsModule | null>(null);
@@ -73,13 +74,33 @@ const useSocialPlans = (): UseSocialPlansResult => {
     return requested.granted || requested.status === 'granted';
   }, [loadNotificationsModule]);
 
+  /** Cancels the reminder set for a plan, if this page set one (reminders are timers of this page). */
+  const cancelReminder = useCallback(
+    async (planId: number) => {
+      const existingId = reminderIdsRef.current.get(planId);
+      if (!existingId) return;
+      reminderIdsRef.current.delete(planId);
+      const notifications = await loadNotificationsModule();
+      try {
+        await notifications?.cancelScheduledNotificationAsync(existingId);
+      } catch {
+        // Nothing left to cancel.
+      }
+    },
+    [loadNotificationsModule]
+  );
+
   const scheduleReminder = useCallback(
     async (plan: SocialPlan) => {
       const notifications = await loadNotificationsModule();
       if (!notifications) return;
 
       const seconds = getReminderTriggerSeconds(plan.dateTime, plan.reminderMinutesBefore);
-      if (seconds == null) return;
+      if (seconds == null) {
+        // No reminder any more (removed, or its time has passed): an earlier one must not still fire.
+        await cancelReminder(plan.id);
+        return;
+      }
 
       const permissionGranted = await requestNotificationPermission();
       if (!permissionGranted) return;
@@ -107,7 +128,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
         console.warn('Unable to schedule social reminder', error);
       }
     },
-    [loadNotificationsModule, requestNotificationPermission, t, ttsEnabled]
+    [cancelReminder, loadNotificationsModule, requestNotificationPermission, t, ttsEnabled]
   );
 
   const refreshPlans = useCallback(async () => {
@@ -127,6 +148,12 @@ const useSocialPlans = (): UseSocialPlansResult => {
   useEffect(() => {
     refreshPlans();
   }, [refreshPlans]);
+
+  // Another tab saved (or the account sent a change): show it, without the loading state.
+  useOnDataChanged(() => {
+    if (!ready) return;
+    getSocialPlans().then(setPlans).catch((error) => console.error('Failed to refresh social plans', error));
+  });
 
   const addPlan = useCallback(
     async ({
@@ -200,6 +227,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
         const removed = await deleteSocialPlan(id);
         if (removed) {
           setPlans((prev) => prev.filter((plan) => plan.id !== id));
+          await cancelReminder(id);
         }
         return removed;
       } catch (error) {
@@ -207,12 +235,13 @@ const useSocialPlans = (): UseSocialPlansResult => {
         return false;
       }
     },
-    [deleteSocialPlan]
+    [cancelReminder, deleteSocialPlan]
   );
 
   const toggleStep = useCallback(
     async (id: number, stepIndex: number) => {
-      const target = plans.find((plan) => plan.id === id);
+      // From the saved plan, not this screen's copy: another tab may have ticked a step since it was drawn.
+      const target = await getSocialPlanById(id).catch(() => null);
       if (!target) return;
       const currentStep = target.steps[stepIndex];
       if (!currentStep) return;
@@ -230,7 +259,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
         console.error('Failed to update social step', error);
       }
     },
-    [plans, refreshPlans, updateSocialPlan]
+    [getSocialPlanById, refreshPlans, updateSocialPlan]
   );
 
   const readPlan = useCallback(
