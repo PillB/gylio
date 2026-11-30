@@ -180,3 +180,30 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** 21 new server tests; mutation-checked (removing the version predicate and removing duplicate-key handling each fail 3 tests); `lint:complexity` ceiling extended to the new files; full server suite, lint and typecheck green.
 - **Status:** done
 - **Preemption:** any new write path to a synced entity must go through the repository's compare-and-set, never a read-then-write.
+
+### STEP-HARDEN-001 · 2026-11-21 · Hardening round (drift simulation)
+- **Action:** Surveyed the rules, wiki, ledger and past audits; ran the green suite under shifted time zones (Kiritimati UTC+14 failed 2 tests; Lima and Pago Pago passed); grepped the code for the same pattern and found it in streaks, recurrence and the welcome-back card. Compared routes (see PR): fix each site with `formatLocalDateKey` imported from routines (rejected: wrong module direction), one shared `dateKey.ts` (chosen), switch the whole app to a date library (rejected: new dependency for four functions, bundle budget is 330 kB). Added the lint ban, the CI time-zone job and the CI complexity step (it was not in CI), and the AGENTS.md rules for pre-execution rounds, fail-verbose, drift and repeated-issue gates; AGENT.md points to AGENTS.md; CLAUDE.md names both paths.
+- **Artifacts:** src/core/utils/dateKey.ts (+test), rewards.ts (+rewards.timezone.test.ts), WelcomeBackBanner.tsx (+tests), useRecurringReliability.ts (+computeNextExpected.test.ts), AdSlot.tsx, AdminPage.tsx, src/test/timeZone.ts, src/test/utcDayKeyBan.test.ts, eslint.config.js, e2e/time-zone.spec.ts, .github/workflows/ci.yml, AGENTS.md, AGENT.md, CLAUDE.md
+- **Verification:** each new test failed on the old code (rewards, banner, e2e mutation-checked by reverting the fix; recurrence shown with the old expression in Node under Kiritimati and Madrid); full vitest 1388/1388 in Kiritimati, Lima, Madrid and UTC; lint, lint:complexity, typecheck, i18n, build, bundle budget (302.5 of 330 kB) pass; Chromium e2e in America/Lima.
+- **Not done / blocked:** server tests (`npm run test:server`) are not in CI: `mongodb-memory-server` downloads a MongoDB binary at run time, an external resource the project does not control, and the server is not deployed. Firefox/WebKit run of the new e2e left to CI (only Chromium is installed here, and the repo's Playwright version does not match the preinstalled browser, so a local config pointing at it was used and not committed).
+- **Status:** done
+- **Wiki ref:** TZ-1
+
+#### Retrospective — hardening round (2026-11-21)
+| Question | Answer |
+|---|---|
+| What worked? | Changing one environment variable (TZ) on a green suite found a real defect class in minutes; grepping for the pattern then found the production sites. Writing the failing test first for each site made the fix cheap to trust. |
+| What didn't? | The same family had appeared three times (routines helper, e2e Flow A, CI-001/002) and each time only the single site was fixed and a comment left. A note is not a guard. Also: the first draft of my new banner test failed for the wrong reason (label text), which showed a failing test is not yet a *meaningful* failing test; check the failure message. |
+| What to change next round? | Simulate the next drift axes the same way: `LANG`/locale (es-PE number and date formats), `prefers-reduced-motion`, a dependency major (run the suite against `npm update` in a scratch copy), and clock jumps over DST in a zone that has it. Consolidate the remaining duplicate date-key helpers when no other branch is touching calendar/routines. |
+| Preemptions? | ESLint ban on UTC-day slicing, CI time-zone job, `useZoneAndClock`. |
+
+
+
+## 2026-11-27 — integration and state review
+
+- Main and three Dependabot CI runs shared the stale root Markdown allowlist failure; PR #142 keeps the intentional AGENT.md pointer and tests it. Do not rerun the old commits unchanged.
+- SQL-only experiments reproduced a stale DELETE erasing a newer edit and two creates overshooting a record cap. Candidate #143 adds guarded D1 statements, version-aware client deletion and real-Worker/fake-server regression tests. Legacy cached clients remain a compatibility risk until upgraded. No migration or MongoDB pool in the shipping Worker.
+- Candidate #144 removes contradictory Connection Lab skip/answer states, duplicate lesson identity and duplicate budget month identity. Added two cross-tab first-use/period tests and a bilingual choice matrix. Source-level red team in docs/state-machines.md, including unaddressed calendar link atomicity and local-only routine/social data. All latest CI runs must finish before merge.
+- Claude PR #136 touches undeployed Express; do not claim its changes improve the shipping D1 backend. Review compatibility independently. Updated CLAUDE.md stack references.
+- Live production could not be reached from this environment (DNS resolution failure for gylio.app); do not infer site downtime or mark deployed. No Cloudflare credential or deployment action available here. Repository runbook is the declared topology, not independent live verification.
+- Next: fully green #142; reconcile three dependency branches; finish #143/#144, run combined main CI, publish preview, use existing maintainer redeploy script and verify live health plus disposable QA accounts. Revisit actual branching and learning outcomes separately.

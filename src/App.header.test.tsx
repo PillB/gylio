@@ -16,6 +16,9 @@ vi.mock('./features/subscription/PricingPage', () => ({ default: () => <h1>Prici
 vi.mock('./features/legal/LegalPage', () => ({ default: ({ doc }: { doc: string }) => <h1>{`${doc} title`}</h1> }));
 vi.mock('./features/feedback/QaPage', () => ({ default: () => <h1>Report title</h1> }));
 vi.mock('./features/admin/AdminPage', () => ({ default: () => <h1>Admin title</h1> }));
+// The account forms bring their own title (the account service draws it as a first-level heading).
+vi.mock('./features/auth/SignInPage', () => ({ default: () => <h1>Sign in title</h1> }));
+vi.mock('./features/auth/SignUpPage', () => ({ default: () => <h1>Sign up title</h1> }));
 
 import App from './App.jsx';
 import { OnboardingFlowProvider } from './hooks/useOnboardingFlow.jsx';
@@ -74,7 +77,7 @@ beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('onboardingFlowState', ONBOARDED);
   await i18n.changeLanguage('en');
-  // The report and admin pages, and the header's Feedback button, exist only in a build with the full server.
+  // The report and admin pages, and the header's Feedback button, exist only in a build with a server for reports.
   vi.stubEnv('VITE_BILLING_ENABLED', 'true');
   media.phone = false;
   media.listeners.clear();
@@ -101,6 +104,8 @@ describe('one page title per page', () => {
     ['/terms', 'terms title'],
     ['/qa', 'Report title'],
     ['/admin', 'Admin title'],
+    ['/sign-in', 'Sign in title'],
+    ['/sign-up', 'Sign up title'],
   ])('%s is titled by the page itself; the app name stays in the header as plain text', async (path, title) => {
     openAppAt(path);
     await screen.findByText(title);
@@ -123,6 +128,18 @@ describe('the header when the window changes width', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Feedback' })).toBeNull());
     act(() => resizeTo(false));
     expect(await screen.findByRole('button', { name: 'Feedback' })).toBeTruthy();
+  });
+
+  it('shows it where a report can be sent: with the full server or the Worker, not on GitHub Pages', async () => {
+    const builds: [billing: string, sync: string, shown: boolean][] = [['false', 'true', true], ['false', 'false', false]];
+    for (const [billing, sync, shown] of builds) {
+      vi.stubEnv('VITE_BILLING_ENABLED', billing);
+      vi.stubEnv('VITE_SYNC_ENABLED', sync);
+      openAppAt('/settings');
+      await screen.findByRole('heading', { level: 2, name: 'Settings' });
+      expect(Boolean(screen.queryByRole('button', { name: 'Feedback' })), `billing ${billing}, sync ${sync}`).toBe(shown);
+      cleanup();
+    }
   });
 
   it('opens without it on a phone', async () => {
