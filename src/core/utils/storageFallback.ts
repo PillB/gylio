@@ -26,6 +26,11 @@ const refused = (win: Window, name: (typeof NAMES)[number]): boolean => {
   }
 };
 
+let temporary = false;
+
+/** True once storage was replaced by memory: what the person enters is lost when the page closes. */
+export const storageIsTemporary = (): boolean => temporary;
+
 /** Returns the names it replaced. */
 export const ensureStorage = (win: Window | undefined = typeof window === 'undefined' ? undefined : window): string[] => {
   if (!win) return [];
@@ -35,5 +40,6 @@ export const ensureStorage = (win: Window | undefined = typeof window === 'undef
     Object.defineProperty(win, name, { value: new MemoryStorage(), configurable: true });
     replaced.push(name);
   }
+  if (replaced.length > 0) temporary = true;
   return replaced;
 };

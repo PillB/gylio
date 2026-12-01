@@ -41,6 +41,9 @@ Not read: claudeissues.com reports (blocked by the fetch tool, `ROBOTS_UNREACHAB
 - **Fonts inlined (about 1 MB of the file)** so it works offline; costs load time over a slow link.
 - **Speech, reminders and notifications** may be blocked by the sandbox; not tested.
 
+## Differences are shown first, and must be accepted
+Every difference above that a person would notice is listed in `ArtifactNotice` (English and es-PE), a modal dialog that appears on every open of the artifact build and stays until the person accepts it (no Escape, no click-outside). The storage line is truthful: it says nothing is saved only when the storage fallback is active. Any new limitation in the artifact build must be added to that list (`shell.artifactNotice*` keys). Rejected: a silent footer note (easy to miss, the person may enter data first).
+
 ## How it was checked
 Playwright/Chromium, the built file as `srcdoc` of `<iframe sandbox="allow-scripts">`: onboarding, Tasks screen, `#/privacy` navigation render; no page errors, no failed requests. Automated: `src/core/utils/artifactBuild.test.ts` builds the file and asserts it is self-contained. Not tested: a real Claude host, Claude Desktop, iOS, Android.
 

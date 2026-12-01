@@ -21,6 +21,8 @@ import { GuidedTourProvider } from './core/context/GuidedTourContext';
 import { TaskTimerProvider } from './core/context/TaskTimerContext';
 import { TimeTrackerProvider } from './features/timetracking/TimeTrackerContext';
 import TimeTrackerBar from './features/timetracking/components/TimeTrackerBar';
+import ArtifactNotice from './features/artifact/ArtifactNotice';
+import { isArtifactTarget } from './core/utils/runtimeTarget';
 import { registerServiceWorker } from './core/utils/serviceWorker';
 
 registerServiceWorker();
@@ -46,6 +48,7 @@ const providers = (
                   <App clerkEnabled={Boolean(PUBLISHABLE_KEY)} />
                   <LegalFooter />
                   <ToastStack />
+                  {isArtifactTarget() && <ArtifactNotice />}
                 </AccessibilityProvider>
               </OnboardingFlowProvider>
             </GuidedTourProvider>
