@@ -1,4 +1,6 @@
-// First: finishes "remove my data from this device" before anything below reads storage.
+// First of all: inside an artifact's sandbox the browser's storage refuses reads (core/utils/artifactStorageBoot.ts).
+import './core/utils/artifactStorageBoot';
+// Then: finishes "remove my data from this device" before anything below reads storage.
 import './core/account/removeOnStart';
 import './styles/fonts.css';
 import React from 'react';
