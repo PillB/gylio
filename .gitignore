@@ -34,3 +34,4 @@ playwright-report/
 
 # Build / cache
 .vite/
+/dist-artifact

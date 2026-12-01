@@ -393,6 +393,7 @@ describe('setup: what the build is given', () => {
       'VITE_PADDLE_CLIENT_TOKEN=',
       'VITE_PADDLE_ENV=',
       'VITE_SYNC_ENABLED=true',
+      'VITE_TARGET=web',
       'envdir=empty',
     ]);
   });

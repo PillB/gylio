@@ -19,7 +19,7 @@ build_site() {
   local inherited=()
   while IFS= read -r name; do inherited+=(-u "$name"); done < <(compgen -e | grep '^VITE_' || true)
   (cd "$REPO_ROOT" && env ${inherited[@]+"${inherited[@]}"} GYLIO_ENV_DIR="$empty_env" \
-    VITE_BASE_PATH=/ VITE_API_BASE_URL= VITE_SYNC_ENABLED=true VITE_BILLING_ENABLED=false \
+    VITE_BASE_PATH=/ VITE_TARGET=web VITE_API_BASE_URL= VITE_SYNC_ENABLED=true VITE_BILLING_ENABLED=false \
     VITE_CLERK_PUBLISHABLE_KEY="$CLERK_KEY" VITE_PADDLE_CLIENT_TOKEN= VITE_PADDLE_ENV= \
     VITE_ADS_PROVIDER=off VITE_ADSENSE_CLIENT= VITE_ADSENSE_SLOT= VITE_ADS_TEST_MODE=false \
     VITE_APP_VERSION="$version" ${GYLIO_BUILD_CMD:-npm run build}) || die "The site build failed."
