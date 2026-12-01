@@ -1,0 +1,32 @@
+name: Synthetic monitor
+
+# The live site, checked from outside every 30 minutes: the availability and latency signal CI cannot give. A red run is
+# the alert (GitHub emails the repository owner on a failed scheduled workflow). Scheduled runs only start from the
+# default branch, so this does nothing until it is merged.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to check
+        default: https://gylio.app
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check the live site
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://gylio.app' }}
+        run: node scripts/smoke-live.mjs "$BASE_URL"

@@ -224,3 +224,12 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 | What didn't? | The first sweep pressed the language select and switched the app to Spanish, so every later label lookup failed and it reported 4 controls pressed per screen while looking green: a sweep must print how many controls it listed and pressed. Editing source files while the full e2e ran made the dev server reload under two tests. |
 | What to change next round? | Do not edit under a running e2e. Decide the "earlier unfinished task on Today" question. Make the event/task link one transaction. Get a WebKit to run #139. |
 | Preemptions? | `plurals.test.ts`; `useDB.clearFields.test.tsx`; the sweep reports listed/pressed counts and fails on an unnamed control. |
+
+## Round BAR-1 (2026-12-01): world-class bar review
+
+### STEP-BAR-1 · 2026-12-01 · BAR-1
+- **Action:** scored the repo against a 19-dimension bar; added fast-check property tests (date keys, analytics validator, experiment assignment), `analysis.ts` (sample size, sample-ratio mismatch), `docs/billing/AB_TESTING.md`, `scripts/smoke-live.mjs` and a 30-minute synthetic-monitor workflow.
+- **Artifacts:** `docs/wiki/world-class-bar-2026-12-01.md`, files above.
+- **Verification:** unit and worker tests; property tests run in UTC, Lima and Kiritimati; the validator test checked by mutation (removing the 100-character cap fails it); the monitor checked against a local server in good and broken states. Not verified live: `gylio.app` unreachable from the sandbox and the owner's browser pane.
+- **Status:** done; live verification blocked on the production redeploy.
+- **Retrospective:** worked: mutating the code by hand exposed a test that could not fail. Did not: a generator that leaned on the functions under test produced a false failure first. Next round: client errors and web-vitals through the existing analytics path.
