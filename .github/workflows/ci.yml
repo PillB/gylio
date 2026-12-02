@@ -65,6 +65,9 @@ jobs:
           npm ci --ignore-scripts
           npm ci --ignore-scripts --prefix server
 
+      - name: Agent contract and complexity negative control
+        run: npm run test:agent-contract
+
       - name: Lint feature code
         id: lint
         continue-on-error: true
