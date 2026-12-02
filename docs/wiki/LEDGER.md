@@ -233,3 +233,14 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** unit and worker tests; property tests run in UTC, Lima and Kiritimati; the validator test checked by mutation (removing the 100-character cap fails it); the monitor checked against a local server in good and broken states. Not verified live: `gylio.app` unreachable from the sandbox and the owner's browser pane.
 - **Status:** done; live verification blocked on the production redeploy.
 - **Retrospective:** worked: mutating the code by hand exposed a test that could not fail. Did not: a generator that leaned on the functions under test produced a false failure first. Next round: client errors and web-vitals through the existing analytics path.
+
+
+## 2026-12-01 — Research notebook governance and source drift
+- **Action:** Preserve shared engineering policy, add lowercase root agent.md, point CLAUDE.md and AGENTS.md to it, and retire case-colliding AGENT.md. Add a lint alias and CI negative control for the real complexity rule. Keep private experiment artifacts outside this public app repository.
+- **Round 1 / methodology:** Explicit pass/fail denominators, independent human calibration, blinded order-swapped evaluations and matched experimental units are binding. Live scientific evidence still required; no release claim.
+- **Round 2 / state:** Prefer self-contained versioned notebook source. Recovery wrappers must be scoped and restored on failure; identity and journal transitions must survive restarts. Offline recovery fixtures passed; missing original notebook source remains a blocker to cold-start testing.
+- **Round 3 / resilience:** Independent privacy and artifact verification; retry only classified transient reads. Archive ambiguity regression failed on the old recovery code and passed after correction; no live provider authentication exercised.
+- **Round 4 / UX:** Run = intended execution using configured services, no redundant flags or key prompts. Preserve product end-user opt-in. Repository CI and actual live notebook run not yet verified.
+- **Trade-off:** Case-safe rename instead of two case variants; retain existing complexity caps rather than broaden legacy debt. Private notebook fixes delivered separately, not committed to a public repo. No production deployment implied.
+- **Verification:** CI agent-contract test checks actual file links/case and accepts complexity 10 but rejects 11 using ESLint. Full repository CI pending; local git checkout unavailable due DNS. No browser/UI changes in this PR.
+- **Status:** in-progress (PR review and CI required).
