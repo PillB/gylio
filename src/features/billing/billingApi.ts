@@ -153,10 +153,20 @@ export type AnalyticsSummary = {
   daily: { day: string; events: number; sessions: number }[];
 };
 
+export type HealthSummary = {
+  days: number;
+  truncated: boolean;
+  sessions: number;
+  vitals: { metric: string; samples: number; p75: number | null; good: number; poor: number }[];
+  errors: { total: number; sessions: number; kinds: { kind: string; count: number }[] };
+  crashFreeSessions: number | null;
+};
+
 export const adminApi = {
   /** Whether the person signed in may open the admin console (the Cloudflare Worker; the full server says it in the entitlement). */
   me: () => request<{ admin: boolean }>('/api/me/admin'),
   analytics: (days: number) => request<AnalyticsSummary>(`/api/admin/analytics?days=${days}`),
+  health: (days: number) => request<HealthSummary>(`/api/admin/health?days=${days}`),
   proAccess: () => request<{ users: ProUser[]; gifts: Gift[] }>('/api/admin/pro-access'),
   grantGift: (gift: GiftRequest) => request<Gift>('/api/admin/gifts', { method: 'POST', body: gift }),
   revokeGift: (id: string) => request<Gift>(`/api/admin/gifts/${encodeURIComponent(id)}/revoke`, { method: 'POST', body: {} }),

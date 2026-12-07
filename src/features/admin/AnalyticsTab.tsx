@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { adminApi, type AnalyticsSummary, type RoutineLimitRow } from '../billing/billingApi';
+import { HealthSection } from './HealthSection';
 
 const RANGES = [1, 7, 30, 90];
 const pct = (x: number, locale: string) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(x);
@@ -95,6 +96,7 @@ export function AnalyticsTab() {
         </p>
       )}
       {data && (data.events ? <Sections data={data} /> : <p>{t('admin.analytics.empty')}</p>)}
+      <HealthSection days={days} />
     </section>
   );
 }

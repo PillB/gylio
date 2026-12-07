@@ -4,6 +4,7 @@ import { MeteredDb } from './db';
 import { forgetIdentities, resolveUserId } from './identity';
 import { ROWS_PER_INSERT, validateEvents, type StoredEvent } from './analytics';
 import { KINDS, REPORTS_PER_DAY, STATUSES, toOwnReport, toReport, validateFeedback, validateTriage, type ReportRow } from './feedback';
+import { healthSummary } from './health';
 import { summarize, type SummaryEvent } from './summarize';
 import { readJson } from './readJson';
 import { SCHEMAS, validateRecord } from './schemas';
@@ -190,8 +191,7 @@ app.use('/api/admin/*', async (c, next) => {
 const ANALYTICS_DAYS = [1, 7, 30, 90];
 const MAX_SUMMARY_EVENTS = 50_000;
 
-/** The analytics dashboard for the last 1, 7, 30 or 90 days. Reads at most 50,000 events (a 1% of the daily read allowance). */
-app.get('/api/admin/analytics', async (c) => {
+const analyticsWindow = async (c: Context<{ Bindings: Env; Variables: Vars }>) => {
   const asked = Number(c.req.query('days'));
   const days = ANALYTICS_DAYS.includes(asked) ? asked : 30;
   const to = Date.now();
@@ -201,7 +201,19 @@ app.get('/api/admin/analytics', async (c) => {
     from, to, MAX_SUMMARY_EVENTS,
   );
   const events: SummaryEvent[] = rows.map((row) => ({ ...row, signedIn: row.signedIn === 1, props: JSON.parse(row.props || '{}') }));
-  return c.json({ days, truncated: events.length >= MAX_SUMMARY_EVENTS, ...summarize(events, { from, to }) });
+  return { days, from, to, events, truncated: events.length >= MAX_SUMMARY_EVENTS };
+};
+
+/** The analytics dashboard for the last 1, 7, 30 or 90 days. Reads at most 50,000 events (a 1% of the daily read allowance). */
+app.get('/api/admin/analytics', async (c) => {
+  const { days, from, to, events, truncated } = await analyticsWindow(c);
+  return c.json({ days, truncated, ...summarize(events, { from, to }) });
+});
+
+/** Web vitals and errors from real devices over the same window. */
+app.get('/api/admin/health', async (c) => {
+  const { days, events, truncated } = await analyticsWindow(c);
+  return c.json({ days, truncated, ...healthSummary(events) });
 });
 
 /** Every report, newest first, optionally by status or kind. */
