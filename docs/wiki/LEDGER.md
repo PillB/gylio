@@ -237,6 +237,6 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 ### STEP-BAR-2 · 2026-12-07 · BAR-2
 - **Action:** live check of gylio.app (6 of 6); client error and Core Web Vitals telemetry with an admin panel; `docs/SLO.md` and `scripts/slo-report.mjs`; Lighthouse workflow (warn-level); `GET /api/admin/health`; separation doc line numbers updated for the shifted routes.
 - **Artifacts:** `src/core/analytics/health.ts`, `src/features/admin/HealthSection.tsx`, `worker/src/health.ts`, `docs/SLO.md`, `.github/workflows/lighthouse.yml`, `lighthouserc.json`, wiki update in `world-class-bar-2026-12-01.md`.
-- **Verification:** unit and worker tests; headless Chromium against a build with uploads on showed `web_vital` and `client_error` posted and an email address in an error message not sent. Lighthouse not run (the sandbox refused the unreviewed package download), so its budgets are unmeasured.
+- **Verification:** unit and worker tests; headless Chromium against a build with uploads on showed `web_vital` and `client_error` posted and an email address in an error message not sent. Lighthouse workflow failed twice in CI with NO_FCP (LH-1) and is manual-only until fixed.
 - **Status:** done; budgets and real-user figures need a week of traffic.
 - **Retrospective:** worked: the separation test caught my route move at once and the fix was mechanical. Did not: I trusted the monitor's written cadence; the run history showed a third of a percent of it (MON-1). Next: read delivery data before writing an SLO on it.

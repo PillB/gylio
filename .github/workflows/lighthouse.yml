@@ -1,13 +1,14 @@
 name: Lighthouse
 
+# MANUAL ONLY for now: both CI attempts (with and without an explicit headless flag) ended in Lighthouse error NO_FCP
+# ("the page did not paint"), although the same build paints in Playwright's Chromium. The cause is not yet known and the
+# run could not be reproduced where this was written. Re-enable the pull_request trigger once a run completes.
+#
 # Lab measurements of the production build against budgets (Google's "good" thresholds for Core Web Vitals). A separate
 # workflow so the required checks keep their names. The assertions in lighthouserc.json start as warnings: they have not
 # been measured on this build yet, and a gate set blind either never fires or blocks every PR. After the first runs,
 # read the uploaded reports, set each budget just beyond the measured median, and change "warn" to "error".
 on:
-  pull_request:
-    branches: [main]
-    paths: ['src/**', 'index.html', 'vite.config.ts', 'package.json', 'lighthouserc.json']
   workflow_dispatch:
 
 permissions:

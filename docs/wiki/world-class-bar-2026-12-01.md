@@ -62,7 +62,7 @@ Lenses added by the owner: Hormozi (does the business metric move, is the offer 
 
 | # | Dimension | 12-01 | 12-07 | What moved |
 |---|---|---|---|---|
-| 8 | Performance budgets | 2 | 3 | Lighthouse workflow with Google's thresholds as budgets. Warn-level until measured; the run itself was not possible in this sandbox, so no score is claimed. |
+| 8 | Performance budgets | 2 | 2 | Lighthouse workflow written (Google's thresholds, warn-level) but it does not work yet: two CI runs ended in NO_FCP although the build paints in Playwright. Manual-only until fixed (finding LH-1). No score gain claimed. |
 | 9 | Observability | 1 | 2 | Uncaught errors reported as class and file only, capped at 5 per page load. |
 | 10 | SLOs and error budgets | 1 | 3 | `docs/SLO.md` with five objectives, budget arithmetic, `scripts/slo-report.mjs`. Capped at 3 by MON-1. |
 | 11 | Synthetic monitoring | 2 | 3 | Runs and passes on the live site; cadence caveat above. |
@@ -70,7 +70,7 @@ Lenses added by the owner: Hormozi (does the business metric move, is the offer 
 | 13 | Live production verification | 0 | 2 | First live pass. Not 3 or 4: no authenticated end-to-end run on production (sign-up is closed until the data-holder file is set) and no two-account separation check on the live site. |
 | 17 | Eval dashboards and reporting | 2 | 3 | Speed and errors panel added to the admin analytics. No experiment readout yet, so not higher. |
 
-Average moves from 2.3 to 2.7.
+Average moves from 2.3 to 2.6.
 
 ### Hormozi lens: what the numbers are for
 The question is whether Gylio can tell if it is growing a business, not only whether it runs.
@@ -86,5 +86,5 @@ The question is whether Gylio can tell if it is growing a business, not only whe
 2. **Errors without messages.** An expert would want the message and stack for debugging; they can contain what a person typed. I chose class and file only. Cost: slower diagnosis; the in-app bug report (which the person sends knowingly) remains the route for detail.
 3. **Telemetry only where upload is enabled**, so static previews do not fill a local queue.
 4. **A separate `/api/admin/health` endpoint** instead of extending the summary, because the Worker's summary is pinned to be identical to the old server's by a parity test.
-5. **Lighthouse budgets set at Google's thresholds, as warnings.** Blind errors would either never fire or block every PR.
+5. **Lighthouse is manual-only and unproven.** LH-1: both CI runs failed with NO_FCP; I stopped after the second try and did not guess a third change. Next step is to run it where the page can be watched, or swap to Playwright plus the `lighthouse` module.
 6. **Nothing here proves that real visitors have fast pages.** There are no real-user samples yet; the first meaningful read is after a week of traffic.
