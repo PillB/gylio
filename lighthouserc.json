@@ -3,7 +3,7 @@
     "collect": {
       "staticDistDir": "./dist",
       "numberOfRuns": 3,
-      "settings": { "preset": "desktop", "chromeFlags": "--no-sandbox --headless=new" }
+      "settings": { "preset": "desktop", "chromeFlags": "--no-sandbox" }
     },
     "assert": {
       "assertions": {
