@@ -49,3 +49,42 @@ Scores: 0 absent, 1 token, 2 partial, 3 solid, 4 best-in-class for the size. "Af
 3. `docs/SLO.md`: availability 99.5% monthly on the health SLI, p95 latency, burn-rate rule (item 10).
 4. Lighthouse CI against the preview build with budgets (item 8).
 5. Playwright `toHaveScreenshot` for the six main screens in one browser (item 6).
+
+---
+
+## Update 2026-12-07: after the deploy (round BAR-2)
+
+Lenses added by the owner: Hormozi (does the business metric move, is the offer measured, is unit economics known), alongside the three above.
+
+**Live verification.** `node scripts/smoke-live.mjs https://gylio.app` passes 6 of 6 (page, security headers, health within budget, private route refuses a visitor, manifest). The scheduled monitor has 13 green runs since 2026-12-01.
+
+**Finding MON-1.** The monitor asks for a run every 30 minutes; GitHub delivered about three a day (13 in a week). Availability can therefore not be judged to 99.5% yet. `docs/SLO.md` marks objective 1 provisional and names the two fixes (a Cloudflare cron probe, or a hosted probe), both owner decisions.
+
+| # | Dimension | 12-01 | 12-07 | What moved |
+|---|---|---|---|---|
+| 8 | Performance budgets | 2 | 2 | Lighthouse workflow written (Google's thresholds, warn-level) but it does not work yet: two CI runs ended in NO_FCP although the build paints in Playwright. Manual-only until fixed (finding LH-1). No score gain claimed. |
+| 9 | Observability | 1 | 2 | Uncaught errors reported as class and file only, capped at 5 per page load. |
+| 10 | SLOs and error budgets | 1 | 3 | `docs/SLO.md` with five objectives, budget arithmetic, `scripts/slo-report.mjs`. Capped at 3 by MON-1. |
+| 11 | Synthetic monitoring | 2 | 3 | Runs and passes on the live site; cadence caveat above. |
+| 12 | Real-user monitoring | 1 | 3 | Core Web Vitals (web-vitals library, loaded after first paint) and errors through the existing analytics path; Admin shows p75, good and poor share, sessions without an error. Verified in headless Chromium: vitals and an error arrived at `/api/analytics/events`, and a message containing an email address did not leave the page. No data from real visitors yet. |
+| 13 | Live production verification | 0 | 2 | First live pass. Not 3 or 4: no authenticated end-to-end run on production (sign-up is closed until the data-holder file is set) and no two-account separation check on the live site. |
+| 17 | Eval dashboards and reporting | 2 | 3 | Speed and errors panel added to the admin analytics. No experiment readout yet, so not higher. |
+
+Average moves from 2.3 to 2.6.
+
+### Hormozi lens: what the numbers are for
+The question is whether Gylio can tell if it is growing a business, not only whether it runs.
+- **Have:** the paywall funnel (viewed, trial, checkout, paid), experiment exposure, the routine-limit test, and a financial model in the project files.
+- **Missing, in order of value:**
+  1. **Activation**: the share of new sessions that complete a first task or routine in the first visit. The events exist (`task_completed`, `routine_created`); the summary does not compute it. Cheap.
+  2. **Retention by cohort (D1, D7, D30)**: needs an identifier that survives across sessions. Events carry a per-tab session id on purpose. A random per-device id (the experiments already keep one) would allow it without knowing who anyone is. This is a privacy decision for the owner, so it is not built.
+  3. **Unit economics from live data**: conversion by acquisition source and refund rate need a source parameter and Paddle's reports; the model in the spreadsheet is not yet fed by production.
+  4. **Experiment readout**: the funnel rows exist, but nothing applies the sample-size and sample-ratio checks to them in the admin view.
+
+### Trade-offs taken this round
+1. **web-vitals as a dependency** (about 2 kB gzipped, loaded after the page) rather than hand-written observers: the library encodes Google's edge cases (back/forward cache, prerender, soft navigations). Cost: one more package to keep current.
+2. **Errors without messages.** An expert would want the message and stack for debugging; they can contain what a person typed. I chose class and file only. Cost: slower diagnosis; the in-app bug report (which the person sends knowingly) remains the route for detail.
+3. **Telemetry only where upload is enabled**, so static previews do not fill a local queue.
+4. **A separate `/api/admin/health` endpoint** instead of extending the summary, because the Worker's summary is pinned to be identical to the old server's by a parity test.
+5. **Lighthouse is manual-only and unproven.** LH-1: both CI runs failed with NO_FCP; I stopped after the second try and did not guess a third change. Next step is to run it where the page can be watched, or swap to Playwright plus the `lighthouse` module.
+6. **Nothing here proves that real visitors have fast pages.** There are no real-user samples yet; the first meaningful read is after a week of traffic.

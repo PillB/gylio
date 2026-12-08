@@ -233,3 +233,10 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** unit and worker tests; property tests run in UTC, Lima and Kiritimati; the validator test checked by mutation (removing the 100-character cap fails it); the monitor checked against a local server in good and broken states. Not verified live: `gylio.app` unreachable from the sandbox and the owner's browser pane.
 - **Status:** done; live verification blocked on the production redeploy.
 - **Retrospective:** worked: mutating the code by hand exposed a test that could not fail. Did not: a generator that leaned on the functions under test produced a false failure first. Next round: client errors and web-vitals through the existing analytics path.
+
+### STEP-BAR-2 · 2026-12-07 · BAR-2
+- **Action:** live check of gylio.app (6 of 6); client error and Core Web Vitals telemetry with an admin panel; `docs/SLO.md` and `scripts/slo-report.mjs`; Lighthouse workflow (warn-level); `GET /api/admin/health`; separation doc line numbers updated for the shifted routes.
+- **Artifacts:** `src/core/analytics/health.ts`, `src/features/admin/HealthSection.tsx`, `worker/src/health.ts`, `docs/SLO.md`, `.github/workflows/lighthouse.yml`, `lighthouserc.json`, wiki update in `world-class-bar-2026-12-01.md`.
+- **Verification:** unit and worker tests; headless Chromium against a build with uploads on showed `web_vital` and `client_error` posted and an email address in an error message not sent. Lighthouse workflow failed twice in CI with NO_FCP (LH-1) and is manual-only until fixed.
+- **Status:** done; budgets and real-user figures need a week of traffic.
+- **Retrospective:** worked: the separation test caught my route move at once and the fix was mechanical. Did not: I trusted the monitor's written cadence; the run history showed a third of a percent of it (MON-1). Next: read delivery data before writing an SLO on it.

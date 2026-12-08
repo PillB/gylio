@@ -1,7 +1,7 @@
 /** The routine limit test's results in the admin analytics tab, with the real English catalogue. */
 import React from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ready as languageReady } from '../../i18n/i18n.js';
 
 // The language file arrives after the module loads; render only once it has.
@@ -12,7 +12,8 @@ vi.mock('../../core/context/ThemeContext', async () => {
   return { useTheme: () => ({ theme: themes.light }) };
 });
 const analytics = vi.hoisted(() => vi.fn());
-vi.mock('../billing/billingApi', () => ({ adminApi: { analytics } }));
+const health = vi.hoisted(() => vi.fn());
+vi.mock('../billing/billingApi', () => ({ adminApi: { analytics, health } }));
 
 import { AnalyticsTab } from './AnalyticsTab';
 
@@ -21,7 +22,9 @@ const summary = {
   totals: [], funnel: [], experiments: [], ads: [], daily: [],
 };
 
-afterEach(() => { cleanup(); analytics.mockReset(); });
+const emptyHealth = { days: 7, truncated: false, sessions: 0, vitals: [], errors: { total: 0, sessions: 0, kinds: [] }, crashFreeSessions: null };
+beforeEach(() => health.mockResolvedValue(emptyHealth));
+afterEach(() => { cleanup(); analytics.mockReset(); health.mockReset(); });
 
 describe('the routine limit test in the admin analytics', () => {
   it('shows each group with its 7 to 28 day funnel and its guardrails', async () => {
@@ -43,5 +46,33 @@ describe('the routine limit test in the admin analytics', () => {
     const table = await screen.findByRole('table', { name: 'Routine limit test' });
     expect(within(table).queryAllByRole('cell')).toEqual([]);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('speed and errors from real devices in the admin analytics', () => {
+  it('shows each measured vital at its 75th percentile and the sessions without an error', async () => {
+    analytics.mockResolvedValue({ ...summary, routineLimit: [] });
+    health.mockResolvedValue({
+      ...emptyHealth, sessions: 10, crashFreeSessions: 0.9,
+      vitals: [
+        { metric: 'LCP', samples: 40, p75: 2300, good: 0.8, poor: 0.05 },
+        { metric: 'INP', samples: 0, p75: null, good: 0, poor: 0 },
+      ],
+      errors: { total: 3, sessions: 1, kinds: [{ kind: 'TypeError', count: 3 }] },
+    });
+    render(<AnalyticsTab />);
+    const section = await screen.findByRole('region', { name: 'Speed and errors on real devices' });
+    expect(await within(section).findByRole('rowheader', { name: 'LCP' })).toBeTruthy();
+    expect(within(section).queryByRole('rowheader', { name: 'INP' }), 'a vital with no samples stays out of the table').toBeNull();
+    expect(within(section).getByText('2,300')).toBeTruthy();
+    expect(within(section).getByText('Sessions without an error: 90%')).toBeTruthy();
+    expect(within(section).getByText('TypeError: 3')).toBeTruthy();
+  });
+
+  it('says so, instead of showing an empty table, before any measurement arrives', async () => {
+    analytics.mockResolvedValue({ ...summary, routineLimit: [] });
+    render(<AnalyticsTab />);
+    expect(await screen.findByText('No measurements yet in this period.')).toBeTruthy();
+    expect(screen.getByText('No errors reported in this period.')).toBeTruthy();
   });
 });

@@ -130,6 +130,19 @@
     "extraGiven": "Thank-yous given",
     "seePro": "See Pro clicks",
     "created": "Routines added",
-    "deleted": "Routines removed"
+    "deleted": "Routines removed",
+    "healthHeading": "Speed and errors on real devices",
+    "healthNote": "Web vitals are judged at the 75th percentile: Largest Contentful Paint 2,500 ms or less, Interaction to Next Paint 200 ms or less, Cumulative Layout Shift 0.1 or less are \"good\". Errors keep only their class and file, never the message.",
+    "vital": "Measure",
+    "samples": "Samples",
+    "p75": "75th percentile",
+    "goodShare": "Good",
+    "poorShare": "Poor",
+    "errorsHeading": "Errors",
+    "errorKind": "Error class",
+    "crashFree": "Sessions without an error: {{value}}",
+    "noErrors": "No errors reported in this period.",
+    "noVitals": "No measurements yet in this period.",
+    "healthError": "Could not load speed and error data."
   }
 }

@@ -130,6 +130,19 @@
     "extraGiven": "Agradecimientos dados",
     "seePro": "Clics en Ver Pro",
     "created": "Rutinas añadidas",
-    "deleted": "Rutinas quitadas"
+    "deleted": "Rutinas quitadas",
+    "healthHeading": "Velocidad y errores en dispositivos reales",
+    "healthNote": "Las métricas web se evalúan en el percentil 75: Largest Contentful Paint de 2500 ms o menos, Interaction to Next Paint de 200 ms o menos y Cumulative Layout Shift de 0,1 o menos se consideran \"buenas\". De los errores solo se guarda la clase y el archivo, nunca el mensaje.",
+    "vital": "Medida",
+    "samples": "Muestras",
+    "p75": "Percentil 75",
+    "goodShare": "Buenas",
+    "poorShare": "Malas",
+    "errorsHeading": "Errores",
+    "errorKind": "Clase de error",
+    "crashFree": "Sesiones sin errores: {{value}}",
+    "noErrors": "No se reportaron errores en este periodo.",
+    "noVitals": "Aún no hay mediciones en este periodo.",
+    "healthError": "No se pudieron cargar los datos de velocidad y errores."
   }
 }
