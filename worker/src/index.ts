@@ -1,7 +1,9 @@
 import { Hono, type Context } from 'hono';
 import { authenticate, AuthError, type AuthEnv } from './auth';
 import { MeteredDb } from './db';
-import { forgetIdentities, resolveUserId } from './identity';
+import { forgetIdentities } from './identity';
+import { forgetGrant, passGate } from './accessGate';
+import { grantView, LIVE, STATES, validateGrant, validateRevoke, type GrantRow } from './access';
 import { ROWS_PER_INSERT, validateEvents, type StoredEvent } from './analytics';
 import { KINDS, REPORTS_PER_DAY, STATUSES, toOwnReport, toReport, validateFeedback, validateTriage, type ReportRow } from './feedback';
 import { healthSummary } from './health';
@@ -31,6 +33,8 @@ const MAX_PULL = 200;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const HEALTH_PATH = '/api/v1/health';
 const signupOpen = (env: Env): boolean => Boolean(env.HOLDER_NAME?.trim());
+/** Whether the person signed in is one of the sign-in subjects named in ADMIN_SUBJECTS. */
+const isAdmin = (env: Env, subject: string) => (env.ADMIN_SUBJECTS ?? '').split(',').map((s) => s.trim()).filter(Boolean).includes(subject);
 const allowedOrigins = (env: Env): string[] => (env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -154,9 +158,8 @@ app.use('/api/*', async (c, next) => {
   if (c.req.path === HEALTH_PATH) return next();
   const identity = await authenticate(c.env, c.req.header('Authorization'));
   // Sign-up stays closed until the data holder is named in the deploy (and the privacy page names them).
-  // People who already have an account keep working.
-  const userId = await resolveUserId(c.get('db'), identity, { allowCreate: signupOpen(c.env) });
-  if (!userId) throw new AuthError(503, 'SIGNUP_CLOSED', 'Sign-up is not open yet');
+  // People who already have an account keep working; admins and people an admin granted access get in (accessGate.ts).
+  const { userId } = await passGate(c.get('db'), identity, { signupOpen: signupOpen(c.env), isAdmin: isAdmin(c.env, identity.subject) });
   c.set('userId', userId);
   c.set('subject', identity.subject);
   return next();
@@ -197,9 +200,6 @@ app.get('/api/feedback/mine', async (c) => {
   return c.json({ reports: rows.map(toOwnReport) });
 });
 
-/** Whether the person signed in is one of the sign-in subjects named in ADMIN_SUBJECTS. */
-const isAdmin = (env: Env, subject: string) => (env.ADMIN_SUBJECTS ?? '').split(',').map((s) => s.trim()).filter(Boolean).includes(subject);
-
 /** Whether to offer the admin console to the person signed in. Says nothing about anyone else. */
 app.get('/api/me/admin', (c) => c.json({ admin: isAdmin(c.env, c.get('subject')) }));
 
@@ -207,6 +207,73 @@ app.get('/api/me/admin', (c) => c.json({ admin: isAdmin(c.env, c.get('subject'))
 app.use('/api/admin/*', async (c, next) => {
   if (!isAdmin(c.env, c.get('subject'))) return c.json({ error: { code: 'FORBIDDEN', message: 'Admins only' } }, 403);
   return next();
+});
+
+const GRANT_COLUMNS = 'id, target, emailHint, role, note, createdAt, createdBy, expiresAt, revokedAt, revokedBy, revokeReason';
+const STATE_SQL: Record<string, string> = {
+  active: `WHERE ${LIVE}`,
+  expired: 'WHERE revokedAt IS NULL AND expiresAt IS NOT NULL AND expiresAt <= ?',
+  revoked: 'WHERE revokedAt IS NOT NULL',
+  all: '',
+};
+
+/** Access grants, newest first, with how many accounts each one let in. */
+app.get('/api/admin/access', async (c) => {
+  const asked = c.req.query('state') ?? 'active';
+  const state = (STATES as readonly string[]).includes(asked) ? asked : 'active';
+  const now = Date.now();
+  const where = STATE_SQL[state];
+  const rows = await c.get('db').all<GrantRow & { accounts: number }>(
+    `SELECT ${GRANT_COLUMNS}, (SELECT COUNT(*) FROM identities i WHERE i.grantId = g.id) AS accounts FROM access_grants g ${where} ORDER BY createdAt DESC LIMIT 500`,
+    ...(where.includes('?') ? [now] : []),
+  );
+  return c.json({ state, grants: rows.map((row) => grantView(row, now, row.accounts)) });
+});
+
+const auditStatement = (c: Context<{ Bindings: Env; Variables: Vars }>, action: string, target: string, detail: Record<string, unknown>) =>
+  c.get('db').prepare(
+    'INSERT INTO admin_audit (id, at, actor, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)',
+    crypto.randomUUID(), Date.now(), c.get('subject'), action, target, JSON.stringify(detail),
+  );
+
+/** Lets one email address or sign-in id create an account while sign-up is closed. The change and its audit row land together. */
+app.post('/api/admin/access', async (c) => {
+  const body = await readJson(c.req.raw);
+  const now = Date.now();
+  const checked = body ? await validateGrant(body, now) : { error: 'Body must be a JSON object under 64 KB' };
+  if ('error' in checked) return c.json({ error: { code: 'VALIDATION_ERROR', message: checked.error } }, 400);
+  const grant = checked.value;
+  const id = crypto.randomUUID();
+  const db = c.get('db');
+  await db.batch([
+    db.prepare(
+      `INSERT INTO access_grants (${GRANT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)`,
+      id, grant.target, grant.emailHint, grant.role, grant.note, now, c.get('subject'), grant.expiresAt,
+    ),
+    auditStatement(c, 'access.grant', id, { role: grant.role, kind: grant.emailHint ? 'email' : 'subject', expiresAt: grant.expiresAt }),
+  ]);
+  const row = await db.first<GrantRow>(`SELECT ${GRANT_COLUMNS} FROM access_grants WHERE id = ?`, id);
+  return c.json(grantView(row!, now), 201);
+});
+
+/** Ends a grant. While sign-up is closed, the accounts it let in stop working within a minute; their data stays. */
+app.post('/api/admin/access/:id/revoke', async (c) => {
+  const body = await readJson(c.req.raw);
+  const checked = body ? validateRevoke(body) : { error: 'Body must be a JSON object under 64 KB' };
+  if ('error' in checked) return c.json({ error: { code: 'VALIDATION_ERROR', message: checked.error } }, 400);
+  const id = c.req.param('id');
+  const db = c.get('db');
+  const before = await db.first<GrantRow>(`SELECT ${GRANT_COLUMNS} FROM access_grants WHERE id = ?`, id);
+  if (!before) return c.json({ error: { code: 'NOT_FOUND', message: 'Grant not found' } }, 404);
+  if (before.revokedAt !== null) return c.json({ error: { code: 'ALREADY_REVOKED', message: 'That grant was already revoked' } }, 409);
+  const now = Date.now();
+  await db.batch([
+    db.prepare('UPDATE access_grants SET revokedAt = ?, revokedBy = ?, revokeReason = ? WHERE id = ? AND revokedAt IS NULL', now, c.get('subject'), checked.value, id),
+    auditStatement(c, 'access.revoke', id, { reason: checked.value }),
+  ]);
+  forgetGrant(id);
+  const row = { ...before, revokedAt: now, revokedBy: c.get('subject'), revokeReason: checked.value };
+  return c.json(grantView(row, now));
 });
 
 const ANALYTICS_DAYS = [1, 7, 30, 90];
@@ -529,7 +596,7 @@ app.delete('/api/:entity/:id', async (c) => {
 
 app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }, 404));
 app.onError((error, c) => {
-  if (error instanceof AuthError) return c.json({ error: { code: error.code, message: error.message } }, error.status as 401 | 503);
+  if (error instanceof AuthError) return c.json({ error: { code: error.code, message: error.message } }, error.status as 401 | 403 | 503);
   const refusal = d1Refusal(error);
   if (refusal === 'daily-limit') {
     noteDailyLimitRefusal();

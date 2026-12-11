@@ -1,9 +1,12 @@
 import type { MeteredDb } from './db';
 
 export type Identity = { provider: string; subject: string };
+/** Gylio's own person id, and the access grant the account was made with (null when sign-up was open, or for admins). */
+export type Account = { userId: string; grantId: string | null };
 
 const CACHE_MS = 60_000;
-const cache = new Map<string, { userId: string; at: number }>();
+const cache = new Map<string, { account: Account; at: number }>();
+const keyOf = (identity: Identity) => `${identity.provider}\u0000${identity.subject}`;
 
 /**
  * Maps a sign-in identity to Gylio's own person id. Records are keyed by that id, never by the
@@ -11,33 +14,37 @@ const cache = new Map<string, { userId: string; at: number }>();
  * The mapping never changes once made, so caching it per isolate is safe; the cache expires so an
  * erased account is not resurrected for long by an isolate that still remembers it.
  */
-export const resolveUserId = async (db: MeteredDb, identity: Identity, options: { allowCreate: boolean } = { allowCreate: true }): Promise<string | null> => {
-  const key = `${identity.provider}\u0000${identity.subject}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.userId;
+export const findAccount = async (db: MeteredDb, identity: Identity): Promise<Account | null> => {
+  const hit = cache.get(keyOf(identity));
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.account;
+  const row = await db.first<{ userId: string; grantId: string | null }>(
+    'SELECT userId, grantId FROM identities WHERE provider = ? AND subject = ?',
+    identity.provider,
+    identity.subject,
+  );
+  if (!row) return null;
+  const account = { userId: row.userId, grantId: row.grantId ?? null };
+  cache.set(keyOf(identity), { account, at: Date.now() });
+  return account;
+};
 
-  const find = () =>
-    db.first<{ userId: string }>('SELECT userId FROM identities WHERE provider = ? AND subject = ?', identity.provider, identity.subject);
-  let row = await find();
-  if (!row && !options.allowCreate) return null;
-  if (!row) {
-    // Two first requests can race; the primary key lets one insert win, and both then read the winner.
-    await db.run(
-      'INSERT OR IGNORE INTO identities (provider, subject, userId, createdAt) VALUES (?, ?, ?, ?)',
-      identity.provider,
-      identity.subject,
-      crypto.randomUUID(),
-      Date.now(),
-    );
-    row = await find();
-  }
-  if (!row) throw new Error('Identity could not be stored');
-  cache.set(key, { userId: row.userId, at: Date.now() });
-  return row.userId;
+/** Makes the account. Two first requests can race; the primary key lets one insert win, and both then read the winner. */
+export const createAccount = async (db: MeteredDb, identity: Identity, grantId: string | null): Promise<Account> => {
+  await db.run(
+    'INSERT OR IGNORE INTO identities (provider, subject, userId, createdAt, grantId) VALUES (?, ?, ?, ?, ?)',
+    identity.provider,
+    identity.subject,
+    crypto.randomUUID(),
+    Date.now(),
+    grantId,
+  );
+  const account = await findAccount(db, identity);
+  if (!account) throw new Error('Identity could not be stored');
+  return account;
 };
 
 export const forgetIdentities = (userId: string): void => {
-  for (const [key, value] of cache) if (value.userId === userId) cache.delete(key);
+  for (const [key, value] of cache) if (value.account.userId === userId) cache.delete(key);
 };
 
 export const resetIdentityCacheForTests = (): void => cache.clear();
