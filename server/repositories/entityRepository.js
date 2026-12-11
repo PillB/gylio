@@ -224,7 +224,7 @@ const createEntityRepository = (models, sqlite, config) => {
 
     async mongoWrite(id, userId, update, expectedVersion) {
       const updated = await mongoModel
-        .findOneAndUpdate({ _id: String(id), userId, ...versionFilter(expectedVersion) }, update, { new: true, runValidators: true })
+        .findOneAndUpdate({ _id: String(id), userId, ...versionFilter(expectedVersion) }, update, { returnDocument: 'after', runValidators: true })
         .lean()
         .exec();
       if (updated) return toApiRecord(updated);
