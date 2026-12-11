@@ -210,9 +210,15 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    # The install and the audit each have their own limit below, so a slow package mirror fails the install step by
-    # name instead of using up the audit's time. The job limit is their sum plus five minutes for the other steps.
-    timeout-minutes: 30
+    # Playwright's own image has the browsers and their system packages installed, so these jobs no longer download
+    # about 176 MB from the Ubuntu mirror on every run; on Dec 11 that mirror took 10 to 15 minutes twice and cancelled
+    # passing WebKit audits. The tag must match @playwright/test in package-lock.json (src/build/ciWorkflows.test.ts),
+    # so a Playwright upgrade also changes this line. User 1001 is the runner's own, which owns the checkout and HOME.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      options: --user 1001
+    # The audit has its own limit below; the job limit adds 10 minutes for the image pull and the other steps.
+    timeout-minutes: 25
     env:
       CI: true
     steps:
@@ -227,11 +233,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
-
-      # Usually under a minute; on Dec 11 the Ubuntu mirror took 15 minutes for WebKit's system packages.
-      - name: Install Chromium for Playwright
-        timeout-minutes: 10
-        run: npx playwright install --with-deps chromium
 
       # Usually 8 to 10 minutes.
       - name: Browser audit
@@ -257,8 +258,12 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    # Install and audit limits below, plus five minutes, as in the Chromium job.
-    timeout-minutes: 40
+    # The same image as the Chromium job, for the same reason.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      options: --user 1001
+    # The audit limit below plus 10 minutes, as in the Chromium job.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -277,10 +282,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
-
-      - name: Install ${{ matrix.browser }} for Playwright
-        timeout-minutes: 10
-        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       # Usually 11 to 18 minutes, WebKit the slower.
       - name: Browser audit

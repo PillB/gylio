@@ -32,18 +32,33 @@ describe('GitHub workflows', () => {
     expect(missing).toEqual([]);
   });
 
-  it('limit the browser install and the browser audit separately, within the job limit, so a slow mirror cannot use up the audit time', () => {
-    const minutes = (text: string) => Number(/\n\s+timeout-minutes: (\d+)/.exec(text)?.[1] ?? NaN);
+  // On Dec 11 the Ubuntu mirror twice took 10 to 15 minutes for the browsers' system packages and cancelled passing
+  // WebKit audits, so the e2e suite runs in Playwright's own image, and any job that still installs browsers limits that step.
+  const minutes = (text: string) => Number(/\n\s+timeout-minutes: (\d+)/.exec(text)?.[1] ?? NaN);
+  const stepsOf = (job: string) => job.split(/\n(?= {6}- name: )/).slice(1);
+  const lockedPlaywright = JSON.parse(fs.readFileSync('package-lock.json', 'utf8')).packages['node_modules/@playwright/test'].version;
+
+  it('run the e2e suite in the Playwright image of the locked version, with an audit limit inside the job limit', () => {
     const problems = workflows.flatMap(({ name, text }) =>
       Object.entries(jobsOf(text)).flatMap(([job, body]) => {
-        const steps = body.split(/\n(?= {6}- name: )/).slice(1);
-        const install = steps.find((step) => step.includes('playwright install'));
-        const audit = steps.find((step) => /npx playwright test\b/.test(step));
-        if (!install && !audit) return [];
-        // A job that installs browsers without running the e2e suite (the Lighthouse paint probe) needs only the install limit.
-        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), install: minutes(install ?? ''), audit: audit ? minutes(audit) : 0 };
-        const fits = limits.install + limits.audit < limits.job;
-        return Number.isNaN(limits.install) || Number.isNaN(limits.audit) || !fits ? [`${name}: ${job} ${JSON.stringify(limits)}`] : [];
+        const audit = stepsOf(body).find((step) => /npx playwright test\b/.test(step));
+        if (!audit) return [];
+        const image = /\n {4}container:\n {6}image: mcr\.microsoft\.com\/playwright:v([\d.]+)-/.exec(body)?.[1] ?? 'none';
+        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), audit: minutes(audit) };
+        const ok = image === lockedPlaywright && limits.audit < limits.job;
+        return ok ? [] : [`${name}: ${job} image ${image} (lock ${lockedPlaywright}) ${JSON.stringify(limits)}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('limit any browser install step separately, within the job limit, so a slow mirror fails that step by name', () => {
+    const problems = workflows.flatMap(({ name, text }) =>
+      Object.entries(jobsOf(text)).flatMap(([job, body]) => {
+        const install = stepsOf(body).find((step) => step.includes('playwright install'));
+        if (!install) return [];
+        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), install: minutes(install) };
+        return limits.install < limits.job ? [] : [`${name}: ${job} ${JSON.stringify(limits)}`];
       }),
     );
     expect(problems).toEqual([]);
