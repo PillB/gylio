@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       expected_asset_path: ${{ steps.expected.outputs.path }}
     steps:
@@ -77,6 +78,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    # Deploy plus at most 12 live checks 10 seconds apart; a hung deploy-pages call otherwise holds the queue for 6 h.
+    timeout-minutes: 10
     needs: build
     env:
       VERIFIED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}

@@ -10,6 +10,12 @@ name: Lighthouse
 # read the uploaded reports, set each budget just beyond the measured median, and change "warn" to "error".
 on:
   workflow_dispatch:
+    inputs:
+      chrome:
+        description: Chrome for Lighthouse (runner = the runner's Google Chrome; playwright = the Chromium the e2e suite paints in)
+        type: choice
+        options: [runner, playwright]
+        default: runner
 
 permissions:
   contents: read
@@ -34,8 +40,33 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Build
         run: npm run build
+      # The build is served by vite preview, the server the e2e suite paints against, instead of lhci's own static
+      # server, so a NO_FCP can no longer be blamed on the server alone.
+      - name: Serve the build
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl --silent --fail --output /dev/null http://localhost:4173/ && exit 0
+            sleep 1
+          done
+          echo "vite preview did not answer on port 4173 within 30 s:"
+          cat "$RUNNER_TEMP/preview.log"
+          exit 1
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      # Evidence on every run: whether a plain Chromium records a first contentful paint on the same URL, and what the
+      # page logged. With NO_FCP, Lighthouse itself reports nothing about the page.
+      - name: Paint probe in Playwright's Chromium
+        run: node scripts/paint-probe.mjs http://localhost:4173/
       - name: Lighthouse, three runs against the build
-        run: npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
+        env:
+          CHROME_CHOICE: ${{ inputs.chrome }}
+        run: |
+          if [ "$CHROME_CHOICE" = "playwright" ]; then
+            export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+          fi
+          echo "Lighthouse Chrome: ${CHROME_PATH:-the runner's Google Chrome} ($("${CHROME_PATH:-google-chrome}" --version))"
+          npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

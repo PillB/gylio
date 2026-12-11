@@ -240,3 +240,23 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** unit and worker tests; headless Chromium against a build with uploads on showed `web_vital` and `client_error` posted and an email address in an error message not sent. Lighthouse workflow failed twice in CI with NO_FCP (LH-1) and is manual-only until fixed.
 - **Status:** done; budgets and real-user figures need a week of traffic.
 - **Retrospective:** worked: the separation test caught my route move at once and the fix was mechanical. Did not: I trusted the monitor's written cadence; the run history showed a third of a percent of it (MON-1). Next: read delivery data before writing an SLO on it.
+
+### STEP-CI-003 · 2026-12-11 · Failed CI runs since November, by cause
+- **Action:** read the failed jobs of all 42 failed runs since 2026-11-01 and the job queue times of December. Nine causes; the open ones are fixed or guarded here, the rest were fixed by named commits.
+
+| Cause | Runs | Status and guard |
+|---|---|---|
+| A new critical advisory (MongoDB driver via Mongoose) in the legacy server failed "Dependency security gates" on every pull request at once; the same happened with proxy-addr in October | 10 | Fixed by #157. Daily `dependency-watch.yml` on main, so a new advisory is a red run on main (emailed) before it fails pull requests that did not cause it. `scripts/audit-budget.mjs` names package, advisory and fix version |
+| The gate read only the legacy server; the shipped app has a high react-router 6 advisory (GHSA-x8j4-g9rr-8j87, ReDoS in matchPath) that no check saw | 0 | The budget now covers app, Worker and server. The router advisory is accepted in the script, printed every run, until react-router-dom 7 |
+| The gate passed when `npm audit` itself failed (no registry): `|| true` wrote an error object that read as zero advisories | 0 | Fails closed with npm's reason |
+| WebKit `language-loading.spec.ts` saw the language file downloaded twice: WebKit fetches again when `import()` starts while the index.html preload is in flight; failed every dependabot run | 10 | Fixed by #155 (44494fb) |
+| `usage-simulation.spec.ts` Rewards race, Chromium | 2 | Fixed by #155 (baa9d1c) |
+| Budget text changed to "spent of planned"; WebKit e2e still matched "/" | 1 | Fixed by #160 (b90c3d0) |
+| Tour card covering its target in WebKit, `repositoryTop` test after AGENT.md, Pages asset parser, route problem page, complexity, sync-offline midnight | 12 | Fixed on main before this round (later runs green; STEP-CI-001, STEP-HARDEN-001) |
+| Lighthouse NO_FCP (LH-1) | 2 | Not reproduced here (no Chrome; installing one was refused). The workflow now serves the build with vite preview, the server the e2e suite paints against, runs `scripts/paint-probe.mjs` first for evidence, and takes a Chrome choice so the runner's Chrome and Playwright's Chromium can be compared |
+| Checks never started on a stacked pull request (`pull_request: branches: [main]`), and queued up to 2 h on December 11 (median 14 min, p90 63 min over 167 jobs; 17 of the plan's 20 runners busy) | n/a | Trigger takes every base. Documentation-only pull requests skip the browser and time-zone jobs (`scripts/ci-scope.mjs`). Every job has `timeout-minutes` (Pages had none), checked by `src/build/ciWorkflows.test.ts` |
+
+- **Artifacts:** `.github/workflows/ci.yml`, `dependency-watch.yml`, `pages.yml`, `lighthouse.yml`, `lighthouserc.json`, `scripts/audit-budget.mjs`, `scripts/ci-scope.mjs`, `scripts/paint-probe.mjs`, `src/build/auditBudget.test.ts`, `ciScope.test.ts`, `ciWorkflows.test.ts`.
+- **Verification:** the new workflow tests fail on main's workflows (no PR trigger for other bases, two Pages jobs without a limit); the budget script exits 1 on the pre-#157 server lock with the MongoDB advisory named, 0 on main, 1 on an npm error report.
+- **Not done:** the react-router 7 upgrade (a planned change of every route); Playwright `workers: 1` in CI keeps each browser job at 10 to 16 minutes, and raising it was not tried because the flake history is in exactly these suites.
+- **Preemption:** push main into open branches one at a time, not all at once; each push starts seven jobs.
