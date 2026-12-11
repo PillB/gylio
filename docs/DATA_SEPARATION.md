@@ -6,27 +6,27 @@ Every route below that can name an object (an id in the path) or return a list r
 
 ## Worker routes (`worker/src/index.ts`)
 
-The owner is set once, in the middleware at line 132 (`c.set('userId', userId)`, line 139), from the verified token. No route reads an owner from anywhere else.
+The owner is set once, in the middleware at line 154 (`c.set('userId', userId)`, line 161), from the verified token. No route reads an owner from anywhere else.
 
 | Method and path | Route at line | Ownership check at line | What the check is |
 |---|---|---|---|
-| `GET /api/v1/health` | 61 | none, on purpose | No person's data; booleans and the allowed origin only. |
-| `POST /api/analytics/events` | 106 | none, on purpose | No person's data: events carry no account id and are stored without one (`analytics_events` has no owner column). Open to visitors, from the app's own address only. |
-| `POST /api/feedback` | 148 | 155 | The report is stored under the owner (`VALUES (?, ?, ...`, owner bound at 164); the daily count is `WHERE userId = ?`. |
-| `GET /api/feedback/mine` | 171 | 173 | `WHERE userId = ?`. The admin's note is left out. |
-| `GET /api/me/admin` | 183 | the sign-in itself | Answers only whether the person signed in may open the admin console (their verified sign-in subject is in `ADMIN_SUBJECTS`). Names no one else and reads no data. |
-| `GET /api/admin/analytics` | 208 | admins only, gate at 186 | Analytics carry no owner. Only sign-in subjects in `ADMIN_SUBJECTS` (set at deploy) pass the gate. |
-| `GET /api/admin/health` | 214 | admins only, gate at 186 | Web vitals and errors from the same owner-less events. Names no one. |
-| `GET /api/admin/feedback` | 220 | admins only, gate at 186 | Every report, on purpose: this is the QA inbox. |
-| `PATCH /api/admin/feedback/:id` | 239 | admins only, gate at 186 | Changes status, severity and the admin's note only. |
-| `GET /api/sync/pull` | 264 | 269 | `WHERE userId = ? AND seq > ?`, owner bound at 270. |
-| `GET /api/me/export` | 280 | 282 | `WHERE userId = ? AND deleted = 0`, owner bound at 283. |
-| `DELETE /api/me` | 291 | 294 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). |
-| `GET /api/:entity/:id` | 305 | 309 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
-| `PUT /api/:entity/:id` | 361 | 325 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
-| | | 398 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
-| | | 403 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
-| `DELETE /api/:entity/:id` | 432 | 449 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
+| `GET /api/v1/health` | 95 | none, on purpose | No person's data; booleans and the allowed origin only. |
+| `POST /api/analytics/events` | 128 | none, on purpose | No person's data: events carry no account id and are stored without one (`analytics_events` has no owner column). Open to visitors, from the app's own address only. |
+| `POST /api/feedback` | 170 | 177 | The report is stored under the owner (`VALUES (?, ?, ...`, owner bound at 186); the daily count is `WHERE userId = ?`. |
+| `GET /api/feedback/mine` | 193 | 195 | `WHERE userId = ?`. The admin's note is left out. |
+| `GET /api/me/admin` | 205 | the sign-in itself | Answers only whether the person signed in may open the admin console (their verified sign-in subject is in `ADMIN_SUBJECTS`). Names no one else and reads no data. |
+| `GET /api/admin/analytics` | 241 | admins only, gate at 208 | Analytics carry no owner. Only sign-in subjects in `ADMIN_SUBJECTS` (set at deploy) pass the gate. |
+| `GET /api/admin/health` | 247 | admins only, gate at 208 | Web vitals and errors from the same owner-less events. Names no one. |
+| `GET /api/admin/feedback` | 253 | admins only, gate at 208 | Every report, on purpose: this is the QA inbox. |
+| `PATCH /api/admin/feedback/:id` | 272 | admins only, gate at 208 | Changes status, severity and the admin's note only. |
+| `GET /api/sync/pull` | 297 | 302 | `WHERE userId = ? AND seq > ?`, owner bound at 303. |
+| `GET /api/me/export` | 321 | 351 | Every page is `WHERE userId = ? AND deleted = 0` (`exportPage`, 351 and 352), owner bound at 322; the reports are `WHERE userId = ?` (325). |
+| `DELETE /api/me` | 355 | 358 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). |
+| `GET /api/:entity/:id` | 369 | 373 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
+| `PUT /api/:entity/:id` | 425 | 389 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
+| | | 462 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
+| | | 467 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
+| `DELETE /api/:entity/:id` | 496 | 513 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
 
 Choices worth knowing about:
 - The same record id may exist under two people. Ids are chosen by the app, so they are only unique per person; a stranger cannot collide with or overwrite yours.
