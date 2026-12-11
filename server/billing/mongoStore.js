@@ -161,7 +161,7 @@ function createMongoStore(connection = mongoose.connection) {
       const doc = await Account.findOneAndUpdate(
         { userId, trialStartedAt: null },
         { $set: { trialStartedAt: startedAt, trialEndsAt: endsAt, updatedAt: startedAt } },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean();
       return cleanAccount(doc);
     },
@@ -222,7 +222,7 @@ function createMongoStore(connection = mongoose.connection) {
       const doc = await Gift.findOneAndUpdate(
         { _id: id, revokedAt: null },
         { $set: { revokedAt, revokedBy } },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean();
       return clean(doc);
     },
@@ -315,7 +315,7 @@ function createMongoStore(connection = mongoose.connection) {
           : await UserState.findOneAndUpdate(
             { userId, version: baseVersion },
             { $set: { data, updatedAt: now }, $inc: { version: 1 } },
-            { new: true }
+            { returnDocument: 'after' }
           );
         return { ok: Boolean(written), state: await store.getUserState(userId) };
       } catch (error) {
@@ -330,7 +330,7 @@ function createMongoStore(connection = mongoose.connection) {
       for (const field of ['status', 'adminNote', 'severity']) {
         if (patch[field] !== undefined) set[field] = patch[field];
       }
-      return clean(await Feedback.findByIdAndUpdate(id, { $set: set }, { new: true }).lean());
+      return clean(await Feedback.findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' }).lean());
     },
   };
   return store;
