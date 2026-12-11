@@ -31,4 +31,15 @@ describe('GitHub workflows', () => {
     );
     expect(missing).toEqual([]);
   });
+
+  it('upload no dot-folder without include-hidden-files, which upload-artifact skips with only a notice', () => {
+    const silent = workflows.flatMap(({ name, text }) =>
+      text
+        .split(/\n(?= {6}- name: )/)
+        .filter((step) => step.includes('actions/upload-artifact@'))
+        .filter((step) => /\n\s+(?:path: |- )\.[\w-]+\//.test(step) && !step.includes('include-hidden-files: true'))
+        .map((step) => `${name}: ${step.trim().split('\n')[0]}`),
+    );
+    expect(silent).toEqual([]);
+  });
 });

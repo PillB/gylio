@@ -1,14 +1,20 @@
 name: Lighthouse
 
-# MANUAL ONLY for now: both CI attempts (with and without an explicit headless flag) ended in Lighthouse error NO_FCP
-# ("the page did not paint"), although the same build paints in Playwright's Chromium. The cause is not yet known and the
-# run could not be reproduced where this was written. Re-enable the pull_request trigger once a run completes.
+# Two runs in November stopped at NO_FCP ("the page did not paint") while Playwright's Chromium painted the same build.
+# On 2026-12-11 the build was served by vite preview at / instead of lhci's own static server at /index.html, and three
+# runs completed in both the runner's Chrome and Playwright's Chromium (docs/wiki/LEDGER.md STEP-CI-003). Which of the
+# two differences mattered was not isolated. The paint probe runs first, so a NO_FCP now comes with evidence. About two
+# minutes on one runner.
 #
 # Lab measurements of the production build against budgets (Google's "good" thresholds for Core Web Vitals). A separate
 # workflow so the required checks keep their names. The assertions in lighthouserc.json start as warnings: they have not
 # been measured on this build yet, and a gate set blind either never fires or blocks every PR. After the first runs,
 # read the uploaded reports, set each budget just beyond the measured median, and change "warn" to "error".
 on:
+  push:
+    branches: [main]
+  pull_request:
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
     inputs:
       chrome:
@@ -21,7 +27,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: lighthouse-${{ github.ref }}
+  # The Chrome choice is in the group, so dispatching both choices at once compares them instead of cancelling one.
+  group: lighthouse-${{ github.ref }}-${{ inputs.chrome }}
   cancel-in-progress: true
 
 jobs:
@@ -62,16 +69,18 @@ jobs:
         env:
           CHROME_CHOICE: ${{ inputs.chrome }}
         run: |
+          chrome=google-chrome
           if [ "$CHROME_CHOICE" = "playwright" ]; then
-            export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+            chrome="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+            export CHROME_PATH="$chrome"
           fi
-          echo "Lighthouse Chrome: ${CHROME_PATH:-the runner's Google Chrome} ($("${CHROME_PATH:-google-chrome}" --version))"
+          echo "Lighthouse Chrome: $("$chrome" --version) at $(command -v "$chrome")"
           npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lighthouse-reports
-          path: .lighthouseci/
+          path: lighthouse-reports/
           if-no-files-found: ignore
           retention-days: 14

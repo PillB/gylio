@@ -15,6 +15,6 @@
         "total-blocking-time": ["warn", { "maxNumericValue": 200 }]
       }
     },
-    "upload": { "target": "filesystem", "outputDir": ".lighthouseci" }
+    "upload": { "target": "filesystem", "outputDir": "lighthouse-reports" }
   }
 }
