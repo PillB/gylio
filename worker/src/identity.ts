@@ -43,6 +43,14 @@ export const createAccount = async (db: MeteredDb, identity: Identity, grantId: 
   return account;
 };
 
+/** Points an existing account at a new access grant, after its first one ended. The person id, and so their data, stay the same. */
+export const rebindGrant = async (db: MeteredDb, identity: Identity, account: Account, grantId: string): Promise<Account> => {
+  await db.run('UPDATE identities SET grantId = ? WHERE provider = ? AND subject = ?', grantId, identity.provider, identity.subject);
+  const rebound = { ...account, grantId };
+  cache.set(keyOf(identity), { account: rebound, at: Date.now() });
+  return rebound;
+};
+
 export const forgetIdentities = (userId: string): void => {
   for (const [key, value] of cache) if (value.account.userId === userId) cache.delete(key);
 };

@@ -140,6 +140,27 @@ describe('getting in while sign-up is closed', () => {
     expect(await code(await pull('user_was_in'))).toBe('ACCESS_ENDED');
   });
 
+  it('lets the same person back in, with the same account and data, when access is given again by id or by email', async () => {
+    const { id } = (await (await grant({ subject: 'user_back', role: 'tester', days: 30 })).json()) as { id: string };
+    expect((await call('/api/tasks/kept', 'user_back', { method: 'PUT', body: JSON.stringify({ title: 'Kept' }) })).status).toBeLessThan(300);
+    const before = await accountOf('user_back');
+    await revoke(id);
+    expect(await code(await pull('user_back'))).toBe('ACCESS_ENDED');
+
+    const again = (await (await grant({ subject: 'user_back', role: 'invited', days: null })).json()) as { id: string };
+    const res = await pull('user_back');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { records: { id: string }[] }).records.map((r) => r.id)).toEqual(['kept']);
+    expect(await accountOf('user_back')).toEqual({ userId: before!.userId, grantId: again.id });
+
+    // Ended again, then given back by the address in the session token instead.
+    await revoke(again.id);
+    expect(await code(await pull('user_back', { claims: { email: 'back@example.org' } }))).toBe('ACCESS_ENDED');
+    await grant({ email: 'back@example.org', role: 'tester', days: 7 });
+    expect((await pull('user_back', { claims: { email: 'back@example.org' } })).status).toBe(200);
+    expect((await accountOf('user_back'))?.userId).toBe(before!.userId);
+  });
+
   it('keeps accounts made while sign-up was open working after it closes', async () => {
     expect((await pull('user_early', { open: true })).status).toBe(200);
     expect((await pull('user_early')).status).toBe(200);

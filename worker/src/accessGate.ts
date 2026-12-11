@@ -5,13 +5,14 @@
  *   sign-up closed         an admin (ADMIN_SUBJECTS), or someone with a live access grant for their sign-in subject
  *                          or the email in their session token, gets an account; everyone else gets 503 SIGNUP_CLOSED
  *                          and nothing is stored for them.
- *   closed, made by grant  works while that grant is live; after a revoke or expiry, 403 ACCESS_ENDED.
+ *   closed, made by grant  works while that grant is live. After a revoke or expiry, a newer live grant for the same
+ *                          subject or email takes its place (same account, same data); with none, 403 ACCESS_ENDED.
  *
  * A grant's liveness is cached per isolate for a minute, so a revoke takes up to a minute to reach every request.
  */
 import { AuthError } from './auth';
 import type { MeteredDb } from './db';
-import { createAccount, findAccount, type Account } from './identity';
+import { createAccount, findAccount, rebindGrant, type Account } from './identity';
 import { emailTarget, LIVE, subjectTarget } from './access';
 
 const CACHE_MS = 60_000;
@@ -45,13 +46,18 @@ const admit = async (db: MeteredDb, identity: GateIdentity, policy: GatePolicy, 
   return createAccount(db, identity, grantId);
 };
 
+// An account made through a grant that has ended: let it in again only if a newer grant covers the same person.
+const renew = async (db: MeteredDb, identity: GateIdentity, account: Account, now: number): Promise<Account> => {
+  const grantId = await liveGrantFor(db, identity, now);
+  if (!grantId) throw new AuthError(403, 'ACCESS_ENDED', 'Your access has ended. Ask the person who invited you to renew it.');
+  return rebindGrant(db, identity, account, grantId);
+};
+
 export const passGate = async (db: MeteredDb, identity: GateIdentity, policy: GatePolicy, now = Date.now()): Promise<Account> => {
   const account = await findAccount(db, identity);
   if (!account) return admit(db, identity, policy, now);
-  if (!policy.signupOpen && !policy.isAdmin && account.grantId && !(await grantIsLive(db, account.grantId, now))) {
-    throw new AuthError(403, 'ACCESS_ENDED', 'Your access has ended. Ask the person who invited you to renew it.');
-  }
-  return account;
+  if (policy.signupOpen || policy.isAdmin || !account.grantId || (await grantIsLive(db, account.grantId, now))) return account;
+  return renew(db, identity, account, now);
 };
 
 /** After a revoke, this isolate stops letting that grant in at once; others follow within a minute. */
