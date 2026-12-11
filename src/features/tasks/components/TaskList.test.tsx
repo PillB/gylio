@@ -159,6 +159,20 @@ describe('TaskList', () => {
     expect(startTask).toHaveBeenLastCalledWith(1);
   });
 
+  it('gives every button on a task card a 44px touch target, the focus starts included', () => {
+    state.tasks = [makeTask(1, 'Write report')];
+    render(<TaskList />);
+    const card = screen.getByRole('listitem');
+    const buttons = within(card).getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/tasks\.startTwoAria/), expect.stringMatching(/tasks\.startTimerAria/)]),
+    );
+    const short = buttons
+      .filter((b) => !(parseInt(b.style.minHeight, 10) >= 44))
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(short).toEqual([]);
+  });
+
   it('filters tasks by the selected view', () => {
     state.tasks = [
       makeTask(1, 'Today task'),

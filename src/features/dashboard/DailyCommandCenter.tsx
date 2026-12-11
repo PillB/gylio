@@ -20,6 +20,7 @@ interface Task {
   plannedDate?: string | null;
   subtasks?: unknown[];
   focusPresetMinutes?: number | null;
+  estimateMin?: number | null;
 }
 
 interface CalendarEvent {

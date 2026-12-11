@@ -3,6 +3,7 @@ import useDB, { type Event, type Task } from '../../../core/hooks/useDB';
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import type { EventPayload } from '../utils/eventFields';
 import { planLinkRepairs } from '../utils/linkRepairs';
+import { toDateKey } from '../utils/calendarDates';
 
 type ScheduleInput = { title: string; startDate: string; endDate: string; taskId: number };
 
@@ -55,11 +56,17 @@ export const useCalendarData = () => {
       .catch(logFailure('refresh calendar data'));
   });
 
-  const setTaskLink = async (taskId: number | null, eventId: number | null) => {
+  /**
+   * Mirrors an event link on its task. Linking also moves the task's planned date to the event's day, so a task put
+   * on Friday's calendar shows under Friday in Tasks too; unlinking leaves the planned date as it is.
+   */
+  const setTaskLink = async (taskId: number | null, eventId: number | null, startDate?: string) => {
     if (!taskId) return;
-    const updated = await updateTask(taskId, { calendarEventId: eventId });
+    const day = eventId != null && startDate ? new Date(startDate) : null;
+    const changes = day && !Number.isNaN(day.getTime()) ? { calendarEventId: eventId, plannedDate: toDateKey(day) } : { calendarEventId: eventId };
+    const updated = await updateTask(taskId, changes);
     if (!updated) return;
-    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, calendarEventId: eventId } : task)));
+    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...changes } : task)));
   };
 
   const insert = async (payload: EventPayload) => {
@@ -73,7 +80,7 @@ export const useCalendarData = () => {
       payload.reminderMinutesBefore
     );
     setEvents((prev) => [created, ...prev]);
-    await setTaskLink(payload.taskId, created.id);
+    await setTaskLink(payload.taskId, created.id, created.startDate);
     return true;
   };
 
@@ -91,7 +98,7 @@ export const useCalendarData = () => {
       if (!updated) return false;
       setEvents((prev) => prev.map((entry) => (entry.id === id ? updated : entry)));
       if (previousTaskId !== payload.taskId) await setTaskLink(previousTaskId, null);
-      await setTaskLink(payload.taskId, updated.id);
+      await setTaskLink(payload.taskId, updated.id, updated.startDate);
       return true;
     } catch (error) {
       return logFailure('update event')(error);
