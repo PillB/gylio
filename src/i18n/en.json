@@ -387,6 +387,7 @@
     "needsLabel": "Needs",
     "wantsLabel": "Wants",
     "planActualHint": "Top bar shows planned, bottom bar shows actual.",
+    "spentOfPlanned": "{{spent}} of {{planned}}",
     "planActualEmpty": "Add a category with a planned amount, and the plan and your spending are compared here.",
     "debtsHeading": "Debts",
     "balanceLabel": "Balance",

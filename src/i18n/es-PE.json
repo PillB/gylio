@@ -387,6 +387,7 @@
     "needsLabel": "Necesidades",
     "wantsLabel": "Deseos",
     "planActualHint": "La barra superior es planificado, la inferior es real.",
+    "spentOfPlanned": "{{spent}} de {{planned}}",
     "planActualEmpty": "Agrega una categoría con un monto planificado y aquí se compara el plan con lo que gastas.",
     "debtsHeading": "Deudas",
     "balanceLabel": "Saldo",
