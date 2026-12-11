@@ -210,7 +210,9 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The install and the audit each have their own limit below, so a slow package mirror fails the install step by
+    # name instead of using up the audit's time. The job limit is their sum plus five minutes for the other steps.
+    timeout-minutes: 30
     env:
       CI: true
     steps:
@@ -226,10 +228,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      # Usually under a minute; on Dec 11 the Ubuntu mirror took 15 minutes for WebKit's system packages.
       - name: Install Chromium for Playwright
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
 
+      # Usually 8 to 10 minutes.
       - name: Browser audit
+        timeout-minutes: 15
         run: npx playwright test --project=chromium
 
       - name: Upload Playwright audit evidence
@@ -251,7 +257,8 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Install and audit limits below, plus five minutes, as in the Chromium job.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -272,9 +279,12 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Install ${{ matrix.browser }} for Playwright
+        timeout-minutes: 10
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
+      # Usually 11 to 18 minutes, WebKit the slower.
       - name: Browser audit
+        timeout-minutes: 25
         run: npx playwright test --project=${{ matrix.browser }}
 
       - name: Upload Playwright audit evidence

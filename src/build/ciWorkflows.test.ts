@@ -32,6 +32,23 @@ describe('GitHub workflows', () => {
     expect(missing).toEqual([]);
   });
 
+  it('limit the browser install and the browser audit separately, within the job limit, so a slow mirror cannot use up the audit time', () => {
+    const minutes = (text: string) => Number(/\n\s+timeout-minutes: (\d+)/.exec(text)?.[1] ?? NaN);
+    const problems = workflows.flatMap(({ name, text }) =>
+      Object.entries(jobsOf(text)).flatMap(([job, body]) => {
+        const steps = body.split(/\n(?= {6}- name: )/).slice(1);
+        const install = steps.find((step) => step.includes('playwright install'));
+        const audit = steps.find((step) => /npx playwright test\b/.test(step));
+        if (!install && !audit) return [];
+        // A job that installs browsers without running the e2e suite (the Lighthouse paint probe) needs only the install limit.
+        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), install: minutes(install ?? ''), audit: audit ? minutes(audit) : 0 };
+        const fits = limits.install + limits.audit < limits.job;
+        return Number.isNaN(limits.install) || Number.isNaN(limits.audit) || !fits ? [`${name}: ${job} ${JSON.stringify(limits)}`] : [];
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
   it('upload no dot-folder without include-hidden-files, which upload-artifact skips with only a notice', () => {
     const silent = workflows.flatMap(({ name, text }) =>
       text

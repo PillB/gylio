@@ -278,3 +278,10 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** the new workflow tests fail on main's workflows (no PR trigger for other bases, two Pages jobs without a limit); the budget script exits 1 on the pre-#157 server lock with the MongoDB advisory named, 0 on main, 1 on an npm error report.
 - **Not done:** Playwright `workers: 1` in CI keeps each browser job at 10 to 16 minutes, and raising it was not tried because the flake history is in exactly these suites.
 - **Preemption:** push main into open branches one at a time, not all at once; each push starts seven jobs.
+
+### STEP-CI-004 · 2026-12-11 · WebKit job cancelled by a slow package mirror
+
+- **Cause:** on #159 (run 48790412824) `npx playwright install --with-deps webkit` took about 15 minutes, against 30 to 70 seconds in the runs before it, because the Azure Ubuntu mirror served WebKit's system packages at around 100 seconds each. The audit then started with 15 of the job's 30 minutes left and was cancelled at test 239 of 262, with every test run so far passing. The other-browsers jobs usually take 11 to 18 minutes for the audit alone, so the headroom was about 11 minutes.
+- **Change:** each browser install step has its own 10 minute limit and each audit step its own limit (Chromium 15, Firefox and WebKit 25); the job limits are their sum plus 5 (30 and 40). Lighthouse's install gets the same 10 minutes and its job 20. A slow mirror now fails the install step by name instead of cancelling a passing audit.
+- **Guard:** `src/build/ciWorkflows.test.ts` fails when a job installs Playwright browsers without a step limit, runs the e2e suite without one, or has a job limit that does not cover both.
+- **Trade-off:** a hung browser job can hold a runner 40 minutes instead of 30. Caching the system packages or running in the Playwright container image would remove the mirror from the path, but the cache needs apt internals and the image pins Playwright's version in a second place, so both were left for when this recurs.
