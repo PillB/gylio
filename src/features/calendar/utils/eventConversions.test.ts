@@ -27,6 +27,13 @@ describe('eventConversions', () => {
     });
   });
 
+  it('uses the person’s own time guess before the focus preset', () => {
+    const task = { id: 14, title: 'History essay draft', focusPresetMinutes: 25, estimateMin: 60 };
+    const start = new Date(2026, 2, 28, 13, 0, 0);
+
+    expect(buildQuickTaskEventInput(task, start).endDate).toBe('2026-03-28T14:00');
+  });
+
   it('falls back to 30 minutes when focus duration is invalid', () => {
     const task = { id: 3, title: 'Inbox reset', focusPresetMinutes: Number.NaN };
     const start = new Date(2026, 2, 28, 18, 10, 0); // 2026-03-28 18:10 local

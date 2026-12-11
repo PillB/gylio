@@ -9,10 +9,15 @@ import { summarize, type SummaryEvent } from './summarize';
 import { readJson } from './readJson';
 import { SCHEMAS, validateRecord } from './schemas';
 import { API_CSP, SECURITY_HEADERS } from './securityHeaders';
-import { analyticsAllowed, recordUsage, retryAfterSeconds, usageState, type UsageEnv } from './usage';
+import { analyticsAllowed, noteDailyLimitRefusal, recordUsage, retryAfterSeconds, usageState, type UsageEnv } from './usage';
+import { d1Refusal, OVERLOADED_RETRY_SECONDS } from './d1Errors';
+import { ANALYTICS_COLUMNS, toSummaryEvent, type AnalyticsRow } from './analyticsQuery';
+import { exportBody } from './exportStream';
+import { pruneAnalytics, type RetentionEnv } from './retention';
 
 type Env = AuthEnv &
-  UsageEnv & {
+  UsageEnv &
+  RetentionEnv & {
     DB: D1Database;
     CORS_ORIGINS?: string;
     MAX_RECORDS_PER_USER?: string;
@@ -57,20 +62,41 @@ app.options('*', (c) => {
   return c.body(null, 204);
 });
 
+const HEALTH_PROBE = `SELECT (SELECT 1 FROM records LIMIT 1) AS r, (SELECT 1 FROM identities LIMIT 1) AS i,
+  (SELECT 1 FROM analytics_events LIMIT 1) AS a, (SELECT 1 FROM feedback_reports LIMIT 1) AS f`;
+
+const SYNC_PAUSED = {
+  error: { code: 'SYNC_PAUSED', message: 'Sync is paused for a while to stay inside the free daily limit. Your changes are saved on this device and will sync later.' },
+};
+/** The one "come back later" answer, whether the meter or D1 itself said the day's allowance is spent. */
+const syncPaused = (c: Context<{ Bindings: Env; Variables: Vars }>) => {
+  c.header('Retry-After', String(retryAfterSeconds()));
+  c.header('Gylio-Usage', 'shed');
+  return c.json(SYNC_PAUSED, 503);
+};
+
+/**
+ * Touches the real tables, not just the binding, so a missing migration reads as not ready. One statement, so a
+ * probe costs one round trip; a missing table fails the whole statement at prepare time. D1 refusing for the daily
+ * limit is a reachable database with no allowance left, not a missing one.
+ */
+const probeDatabase = async (db: MeteredDb): Promise<'ready' | 'refused' | 'missing'> => {
+  try {
+    await db.first(HEALTH_PROBE);
+    return 'ready';
+  } catch (error) {
+    if (d1Refusal(error) !== 'daily-limit') return 'missing';
+    noteDailyLimitRefusal();
+    return 'refused';
+  }
+};
+
 /** Booleans and the allowed origin only: no versions, keys or counts. */
 app.get(HEALTH_PATH, async (c) => {
   const db = c.get('db');
-  let databaseReady = true;
-  try {
-    // Touch the real tables, not just the binding, so a missing migration reads as not ready.
-    await db.first('SELECT 1 FROM records LIMIT 1');
-    await db.first('SELECT 1 FROM identities LIMIT 1');
-    await db.first('SELECT 1 FROM analytics_events LIMIT 1');
-    await db.first('SELECT 1 FROM feedback_reports LIMIT 1');
-  } catch {
-    databaseReady = false;
-  }
-  const usageOk = databaseReady && (await usageState(c.env, db)) !== 'shed';
+  const probe = await probeDatabase(db);
+  const databaseReady = probe !== 'missing';
+  const usageOk = probe === 'ready' && (await usageState(c.env, db)) !== 'shed';
   const authConfigured = Boolean(c.env.CLERK_ISSUER);
   const ok = databaseReady && authConfigured && usageOk;
   return c.json(
@@ -87,11 +113,7 @@ app.get(HEALTH_PATH, async (c) => {
 app.use('/api/*', async (c, next) => {
   if (c.req.path === HEALTH_PATH || c.req.path === '/api/me' || c.req.path.startsWith('/api/me/')) return next();
   const state = await usageState(c.env, c.get('db'));
-  if (state === 'shed') {
-    c.header('Retry-After', String(retryAfterSeconds()));
-    c.header('Gylio-Usage', 'shed');
-    return c.json({ error: { code: 'SYNC_PAUSED', message: 'Sync is paused for a while to stay inside the free daily limit. Your changes are saved on this device and will sync later.' } }, 503);
-  }
+  if (state === 'shed') return syncPaused(c);
   if (state === 'warn') c.header('Gylio-Usage', 'warn');
   return next();
 });
@@ -190,17 +212,28 @@ app.use('/api/admin/*', async (c, next) => {
 
 const ANALYTICS_DAYS = [1, 7, 30, 90];
 const MAX_SUMMARY_EVENTS = 50_000;
+const ANALYTICS_PAGE = 5_000;
 
 const analyticsWindow = async (c: Context<{ Bindings: Env; Variables: Vars }>) => {
   const asked = Number(c.req.query('days'));
   const days = ANALYTICS_DAYS.includes(asked) ? asked : 30;
   const to = Date.now();
   const from = to - days * DAY_MS;
-  const rows = await c.get('db').all<{ name: string; sessionId: string; signedIn: number; props: string; receivedAt: number }>(
-    'SELECT name, sessionId, signedIn, props, receivedAt FROM analytics_events WHERE receivedAt >= ? AND receivedAt <= ? ORDER BY receivedAt LIMIT ?',
-    from, to, MAX_SUMMARY_EVENTS,
-  );
-  const events: SummaryEvent[] = rows.map((row) => ({ ...row, signedIn: row.signedIn === 1, props: JSON.parse(row.props || '{}') }));
+  // Only the properties the summaries read come back (see analyticsQuery.ts), a page at a time, so no single result
+  // nears D1's 50 MB limit and the Worker keeps small objects only, however large the stored props are.
+  const events: SummaryEvent[] = [];
+  let cursor: { receivedAt: number; eventId: string } = { receivedAt: from, eventId: '' };
+  while (events.length < MAX_SUMMARY_EVENTS) {
+    const limit = Math.min(ANALYTICS_PAGE, MAX_SUMMARY_EVENTS - events.length);
+    const rows = await c.get('db').all<AnalyticsRow>(
+      `SELECT ${ANALYTICS_COLUMNS} FROM analytics_events WHERE (receivedAt, eventId) > (?, ?) AND receivedAt <= ? ORDER BY receivedAt, eventId LIMIT ?`,
+      cursor.receivedAt, cursor.eventId, to, limit,
+    );
+    for (const row of rows) events.push(toSummaryEvent(row));
+    if (rows.length < limit) break;
+    const last = rows[rows.length - 1];
+    cursor = { receivedAt: last.receivedAt, eventId: last.eventId };
+  }
   return { days, from, to, events, truncated: events.length >= MAX_SUMMARY_EVENTS };
 };
 
@@ -276,16 +309,47 @@ app.get('/api/sync/pull', async (c) => {
   return c.json({ records: page.map(toRecord), cursor: page.at(-1)?.seq ?? since, hasMore });
 });
 
-/** Everything stored for the signed-in person, as JSON they can keep (data portability). */
+const EXPORT_PAGE = 100;
+
+/**
+ * Everything stored for the signed-in person, as JSON they can keep (data portability). Records are read a page at a
+ * time, and the next page only when the download asks for more (see exportStream.ts): a person may hold
+ * MAX_RECORDS_PER_USER records of up to 64 KB each, which in one query could pass D1's 50 MB result limit and the
+ * Worker's memory. Pages follow the primary key (entity, id), which an edit never changes, so a record edited on
+ * another device during the download is exported once, never twice. The stream's reads are metered when it ends.
+ */
 app.get('/api/me/export', async (c) => {
-  const results = await c.get('db').all<Row>(
-    `SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 ORDER BY entity, seq`,
-    c.get('userId'),
-  );
-  // The reports they wrote, as they wrote them; an admin's note on a report is not theirs.
-  const reports = await c.get('db').all<ReportRow>(`SELECT ${REPORT_COLUMNS} FROM feedback_reports WHERE userId = ? ORDER BY createdAt`, c.get('userId'));
-  return c.json({ exportedAt: Date.now(), records: results.map(toRecord), reports: reports.map((row) => ({ ...toReport(row), adminNote: undefined })) });
+  const userId = c.get('userId');
+  const db = c.get('db');
+  // The reports they wrote, as they wrote them; an admin's note on a report is not theirs. At most a few a day.
+  const reports = await db.all<ReportRow>(`SELECT ${REPORT_COLUMNS} FROM feedback_reports WHERE userId = ? ORDER BY createdAt`, userId);
+  const first = await exportPage(db, userId, null);
+  const env = c.env;
+  const waitUntil = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
+  // Pages after the first are read after this handler returns, past the request's own metering, so they get a meter of their own.
+  const rest = new MeteredDb(env.DB);
+  const body = exportBody<Row>({
+    head: `{"exportedAt":${Date.now()},"records":[`,
+    first,
+    pageSize: EXPORT_PAGE,
+    next: (last) => exportPage(rest, userId, last),
+    encode: (row) => JSON.stringify(toRecord(row)),
+    tail: () => `],"reports":${JSON.stringify(reports.map((row) => ({ ...toReport(row), adminNote: undefined })))}}`,
+    onEnd: () => {
+      try {
+        recordUsage(env, waitUntil, { reads: rest.reads, writes: rest.writes }, false);
+      } catch {
+        // Metering must never fail a request.
+      }
+    },
+  });
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="gylio-export.json"' } });
 });
+
+const exportPage = (db: MeteredDb, userId: string, after: Pick<Row, 'entity' | 'id'> | null) =>
+  after
+    ? db.all<Row>(`SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 AND (entity, id) > (?, ?) ORDER BY entity, id LIMIT ?`, userId, after.entity, after.id, EXPORT_PAGE)
+    : db.all<Row>(`SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 ORDER BY entity, id LIMIT ?`, userId, EXPORT_PAGE);
 
 /** Erases every row for the signed-in person, tombstones, counters, sign-in mapping and reports included (right to erasure). */
 app.delete('/api/me', async (c) => {
@@ -458,8 +522,28 @@ app.delete('/api/:entity/:id', async (c) => {
 app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }, 404));
 app.onError((error, c) => {
   if (error instanceof AuthError) return c.json({ error: { code: error.code, message: error.message } }, error.status as 401 | 503);
+  const refusal = d1Refusal(error);
+  if (refusal === 'daily-limit') {
+    noteDailyLimitRefusal();
+    return syncPaused(c);
+  }
+  if (refusal === 'overloaded') {
+    c.header('Retry-After', String(OVERLOADED_RETRY_SECONDS));
+    return c.json({ error: { code: 'DATABASE_BUSY', message: 'The database is busy. Your changes are saved on this device and will sync shortly.' } }, 503);
+  }
   console.error('Unhandled error', error instanceof Error ? error.message : 'unknown');
   return c.json({ error: { code: 'INTERNAL', message: 'Internal server error' } }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** Daily: drops analytics events older than the retention window (wrangler.jsonc triggers.crons). */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    const db = new MeteredDb(env.DB);
+    try {
+      await pruneAnalytics(env, db);
+    } finally {
+      recordUsage(env, (p) => ctx.waitUntil(p), { reads: db.reads, writes: db.writes }, false);
+    }
+  },
+} satisfies ExportedHandler<Env>;
