@@ -3,7 +3,7 @@
   "welcome": "Bienvenido",
   "tasks": {
     "title": "Tareas",
-    "description": "La señal más clara de un día productivo: terminaste lo que dijiste que harías. Divídelo, empieza pequeño, márcalo.",
+    "description": "Anota lo que quieres hacer, divide las tareas grandes en pasos pequeños y márcalos a medida que avanzas.",
     "chunkedListAria": "Lista de tareas en bloques",
     "chunkLabel": "Bloque {{index}}",
     "empty": "Aún no hay tareas.",
@@ -367,7 +367,7 @@
     "incomeHeading": "Ingresos",
     "debtsOptional": "Plan de pago de deudas (opcional)",
     "remainingLabel": "Restante",
-    "remainingHint": "Presupuesto de base cero: asigna un trabajo a cada sol antes de que empiece el mes. Cuando llega a 0, cada centavo es intencional — ese es todo el punto.",
+    "remainingHint": "Presupuesto base cero: antes de que empiece el mes, asigna cada sol de tus ingresos a una categoría, hasta que el Restante llegue a 0.",
     "incomeSourceLabel": "Fuente de ingreso",
     "incomeAmountLabel": "Monto",
     "addIncome": "Agregar ingreso",
@@ -387,6 +387,7 @@
     "needsLabel": "Necesidades",
     "wantsLabel": "Deseos",
     "planActualHint": "La barra superior es planificado, la inferior es real.",
+    "spentOfPlanned": "{{spent}} de {{planned}}",
     "planActualEmpty": "Agrega una categoría con un monto planificado y aquí se compara el plan con lo que gastas.",
     "debtsHeading": "Deudas",
     "balanceLabel": "Saldo",
@@ -402,7 +403,7 @@
     "payoffExtraHint": "Incluye pago extra del restante: {{extra}}",
     "payoffEmpty": "Agrega deudas y pagos mínimos para simular el pago.",
     "reviewHeading": "Revisión semanal",
-    "reviewHelper": "Un check-in semanal del presupuesto de 5 minutos — incluso solo mirar los números — es lo que separa a quienes se mantienen en curso de quienes se desvían. Regístralo.",
+    "reviewHelper": "Una vez por semana, dedica 5 minutos a comparar lo que gastaste con el plan y registra la revisión aquí.",
     "reviewDisabled": "Activa la gamificación para registrar tu racha semanal de presupuesto.",
     "reviewLogged": "Registrado para esta semana.",
     "logReview": "Registrar revisión semanal",
@@ -412,7 +413,7 @@
       "goal": "Meta",
       "debt": "Deuda"
     },
-    "zeroBasedExplain": "Presupuesto base cero: asigna un trabajo a cada sol. Cuando el Restante llega a cero, cada centavo es intencional — ese es todo el punto.",
+    "zeroBasedExplain": "Presupuesto base cero: asigna cada sol de tus ingresos a una categoría. Cuando el Restante llega a cero, todos tus ingresos tienen un plan.",
     "remainingExplain": "La diferencia entre lo que ganas y lo que has asignado. Tu meta: llegar a cero antes de que termine el mes — no gastando más, sino planificando mejor.",
     "needTooltip": "Lo esencial sin lo que no puedes funcionar: alquiler, comida, transporte, servicios, medicamentos. Si la vida se detiene sin ello, es una Necesidad.",
     "wantTooltip": "Cosas que mejoran tu vida pero no son críticas: comer fuera, streaming, hobbies, ropa extra. No son 'dinero malo' — solo sé honesto sobre lo que son.",
@@ -552,7 +553,7 @@
     "levelSummary": "Nivel {{level}}",
     "xpSummary": "{{points}} XP / {{target}} XP",
     "skipTokensLabel": "Pases de omisión",
-    "skipTokensHelper": "La vida pasa. Un pase conserva tu racha después de un día perdido, sin dar explicaciones.",
+    "skipTokensHelper": "Un pase mantiene tu racha después de un día perdido, sin tener que dar una razón.",
     "streakHeading": "Estado de rachas",
     "focusStreak_one": "Racha de enfoque diario: {{count}} día",
     "focusStreak_other": "Racha de enfoque diario: {{count}} días",
@@ -1280,7 +1281,7 @@
   "calendarScheduleSuggestionNamed": "Programar este bloque para {{title}}",
   "routines": {
     "title": "Rutinas",
-    "description": "Los hábitos se componen. Una rutina de 30 minutos hecha de forma constante durante 90 días crea más cambio que un plan perfecto hecho una vez.",
+    "description": "Una rutina es una lista corta de pasos que repites ciertos días, como alistarte en la mañana o relajarte en la noche.",
     "empty": "Aún no hay rutinas.",
     "emptyHint": "La primera que agregues aparece aquí.",
     "addHeading": "Nueva rutina",
@@ -1488,31 +1489,31 @@
     "keepGoing": "Seguir adelante →",
     "streak": {
       "headline": "Racha de {{days}} días",
-      "sub": "La constancia es el interés compuesto del esfuerzo. Sigue."
+      "sub": "Has vuelto cada día de esta racha."
     },
     "allTasksDone": {
       "headline": "Todo Listo Hoy",
-      "sub": "Te presentaste. Eso es todo el juego."
+      "sub": "Todo lo que planeaste para hoy está marcado."
     },
     "routineComplete": {
       "headline": "Rutina Completa",
-      "sub": "Acabas de ganar tu mañana. Eso se acumula."
+      "sub": "Esta rutina está hecha por hoy."
     },
     "budgetGoal": {
       "headline": "Meta de Presupuesto Alcanzada",
-      "sub": "Una categoría dominada. Cada número que enfrentas, lo posees."
+      "sub": "Esta categoría llegó a la meta que le pusiste."
     },
     "firstTask": {
       "headline": "Primera Tarea Creada",
-      "sub": "Tu cerebro puede relajarse ahora. Está en el sistema."
+      "sub": "Ya está anotada, así que no tienes que tenerla en la cabeza."
     },
     "firstRoutine": {
       "headline": "Primera Rutina Construida",
-      "sub": "La base de tu mañana acaba de hacerse más sólida."
+      "sub": "Tu primera rutina está guardada y aparece los días que toca."
     },
     "levelUp": {
       "headline": "Nivel {{level}} Alcanzado",
-      "sub": "El crecimiento no es lineal — pero estás avanzando."
+      "sub": "Los puntos que ganaste llegaron a un nuevo nivel."
     }
   },
   "streakRecovery": {
@@ -1753,7 +1754,7 @@
   "timerSessionsLabel": "Sesiones antes del descanso largo",
   "timerAutoBreak": "Iniciar descansos automáticamente al terminar el enfoque",
   "timerInsight": "Los sprints cortos (25 min) sirven para la mayoría de tareas; los largos (45 a 90 min) funcionan mejor con descansos más largos. Prueba varias duraciones y quédate con la que te resulte cómoda.",
-  "timerBreakInsight": "Los sprints de enfoque más largos necesitan descansos más largos: 45 min → 15 min de descanso; 90 min → 20 min de descanso. Saltarse los descansos acumula fatiga mental.",
+  "timerBreakInsight": "Los bloques de enfoque más largos van con descansos más largos: para 45 minutos de enfoque, prueba 15 minutos de descanso; para 90, prueba 20.",
   "dailyViewHeading": "Vista diaria",
   "dailyViewDescription": "Muestra un Centro de Comando Diario simplificado en la pestaña de Tareas — solo tus 3 tareas principales, el próximo evento y un recordatorio de presupuesto.",
   "clock": {
