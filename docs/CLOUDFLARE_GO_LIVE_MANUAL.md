@@ -17,7 +17,7 @@ That thread guides, in its order: the separate Free Cloudflare account `gylio`, 
 ## 2. The scripts (nothing to edit by hand)
 | Command (from the repository root) | What it does |
 |---|---|
-| `bash worker/scripts/redeploy.sh` | The everyday command. Stops unless you are on `main` with nothing uncommitted, pulls, installs from the lockfiles, then runs setup. |
+| `bash worker/scripts/redeploy.sh` | The everyday command, in five numbered stages: stops unless you are on `main` with nothing uncommitted, pulls, stops unless CI passed on that commit, installs from the lockfiles, then runs setup and waits until gylio.app serves the new commit. Step by step: [`worker/REDEPLOY.md`](../worker/REDEPLOY.md). |
 | `bash worker/scripts/setup.sh` | Checks the Clerk key and the token, finds or creates the database `gylio` (exact name), writes its id into your local `worker/wrangler.jsonc` ("LOCAL change: do not commit"), applies migrations, builds the site at the root path (always same-origin API, billing off, whatever stray `.env` files are on your Mac), adds `_headers` and security.txt, deploys. |
 | `bash worker/scripts/export.sh [file]` | Backs up the database to a file outside the repository (default `~/gylio-backups/`), readable only by you. |
 | `bash worker/scripts/secret.sh NAME` | Sets one secret at wrangler's own hidden prompt. The only one today is `ADMIN_SUBJECTS` (section 4c). |
