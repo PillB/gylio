@@ -64,7 +64,7 @@ const statusColor = (theme: ThemeTokens, status: SpendingStatus): string =>
 
 type RowProps = { entry: BudgetCategory; spent: number; onRemove: () => void };
 
-/** One category with spent / planned and a progress bar: green below 80%, amber up to 100%, red over. */
+/** One category with what was spent of what was planned, and a progress bar: green below 80%, amber up to 100%, red over. */
 const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -90,7 +90,7 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.sm, flexShrink: 0 }}>
           <span style={{ fontSize: '0.8125rem', color: over ? theme.colors.errorStrong : theme.colors.muted, fontWeight: over ? 700 : 400, whiteSpace: 'nowrap' }}>
-            {spent.toFixed(2)} / {entry.plannedAmount.toFixed(2)}
+            {t('budget.spentOfPlanned', { spent: spent.toFixed(2), planned: entry.plannedAmount.toFixed(2) })}
           </span>
           <button
             type="button"
