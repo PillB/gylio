@@ -3,7 +3,7 @@
   "welcome": "Welcome",
   "tasks": {
     "title": "Tasks",
-    "description": "The clearest signal of a productive day: you finished what you said you would. Break it down, start small, check it off.",
+    "description": "Write down what you want to get done, split big tasks into small steps, and check them off as you go.",
     "chunkedListAria": "Chunked checklist",
     "chunkLabel": "Chunk {{index}}",
     "empty": "No tasks yet.",
@@ -367,7 +367,7 @@
     "incomeHeading": "Income",
     "debtsOptional": "Debt payoff (optional)",
     "remainingLabel": "Remaining",
-    "remainingHint": "Zero-based budgeting: give every dollar a job before the month starts. When this hits 0, every cent is intentional — that's the whole point.",
+    "remainingHint": "Zero-based budgeting: before the month starts, give every dollar of income a category, until Remaining is 0.",
     "incomeSourceLabel": "Income source",
     "incomeAmountLabel": "Amount",
     "addIncome": "Add income",
@@ -387,6 +387,7 @@
     "needsLabel": "Needs",
     "wantsLabel": "Wants",
     "planActualHint": "Top bar shows planned, bottom bar shows actual.",
+    "spentOfPlanned": "{{spent}} of {{planned}}",
     "planActualEmpty": "Add a category with a planned amount, and the plan and your spending are compared here.",
     "debtsHeading": "Debts",
     "balanceLabel": "Balance",
@@ -402,7 +403,7 @@
     "payoffExtraHint": "Includes extra payment from remaining: {{extra}}",
     "payoffEmpty": "Add debts and minimum payments to simulate payoff.",
     "reviewHeading": "Weekly review",
-    "reviewHelper": "A 5-minute weekly budget check-in — even just glancing at the numbers — is what separates people who stay on track from those who drift. Log it.",
+    "reviewHelper": "Once a week, spend 5 minutes comparing what you spent with the plan, then log the review here.",
     "reviewDisabled": "Enable gamification to track your weekly budget streak.",
     "reviewLogged": "Logged for this week.",
     "logReview": "Log weekly review",
@@ -412,7 +413,7 @@
       "goal": "Goal",
       "debt": "Debt"
     },
-    "zeroBasedExplain": "Zero-based budgeting: give every dollar a job. When Remaining hits zero, every cent is intentional — that's the whole point.",
+    "zeroBasedExplain": "Zero-based budgeting: give every dollar of income a category. When Remaining is zero, all of your income has a plan.",
     "remainingExplain": "The gap between what you earn and what you've allocated. Your goal: reach zero before the month ends — not by spending more, but by planning more.",
     "needTooltip": "Essentials you can't function without: rent, groceries, transport, utilities, medication. If life stops without it, it's a Need.",
     "wantTooltip": "Things that improve your life but aren't critical: dining out, streaming, hobbies, clothes beyond basics. Not 'bad money' — just honest about what they are.",
@@ -552,7 +553,7 @@
     "levelSummary": "Level {{level}}",
     "xpSummary": "{{points}} XP / {{target}} XP",
     "skipTokensLabel": "Skip tokens",
-    "skipTokensHelper": "Life happens. A skip token keeps your streak after a missed day, no explanation needed.",
+    "skipTokensHelper": "A skip token keeps your streak going after a missed day, with no reason needed.",
     "streakHeading": "Streak status",
     "focusStreak_one": "Daily focus streak: {{count}} day",
     "focusStreak_other": "Daily focus streak: {{count}} days",
@@ -1281,7 +1282,7 @@
   "calendarScheduleSuggestionNamed": "Schedule this window for {{title}}",
   "routines": {
     "title": "Routines",
-    "description": "Habits compound. A 30-minute morning routine done consistently for 90 days creates more change than a perfect plan done once.",
+    "description": "A routine is a short list of steps you repeat on set days, like getting ready in the morning or winding down at night.",
     "empty": "No routines yet.",
     "emptyHint": "The first one you add shows up here.",
     "addHeading": "New routine",
@@ -1489,31 +1490,31 @@
     "keepGoing": "Keep going →",
     "streak": {
       "headline": "{{days}}-Day Streak",
-      "sub": "Consistency is the compound interest of effort. Keep going."
+      "sub": "You have come back every day of this streak."
     },
     "allTasksDone": {
       "headline": "All Done Today",
-      "sub": "You showed up. That's the whole game."
+      "sub": "Everything you planned for today is checked off."
     },
     "routineComplete": {
       "headline": "Routine Complete",
-      "sub": "You just won your morning. That compounds."
+      "sub": "This routine is done for today."
     },
     "budgetGoal": {
       "headline": "Budget Goal Hit",
-      "sub": "One category owned. Every number you face, you own."
+      "sub": "This category reached the goal you set for it."
     },
     "firstTask": {
       "headline": "First Task Created",
-      "sub": "Your brain can relax now. It's in the system."
+      "sub": "It's written down now, so you don't have to hold it in your head."
     },
     "firstRoutine": {
       "headline": "First Routine Built",
-      "sub": "The backbone of your morning just got stronger."
+      "sub": "Your first routine is saved and shows up on the days it's due."
     },
     "levelUp": {
       "headline": "Level {{level}} Reached",
-      "sub": "Growth is not linear — but you are moving forward."
+      "sub": "The points you have earned reached a new level."
     }
   },
   "streakRecovery": {
@@ -1754,7 +1755,7 @@
   "timerSessionsLabel": "Sessions before long break",
   "timerAutoBreak": "Auto-start breaks when focus ends",
   "timerInsight": "Shorter sprints (25 min) suit most tasks; longer ones (45 to 90 min) work better with longer breaks. Try a few lengths and keep the one that feels right.",
-  "timerBreakInsight": "Longer focus sprints need longer breaks: 45 min → 15 min break; 90 min → 20 min break. Skipping breaks compounds mental fatigue.",
+  "timerBreakInsight": "Longer focus blocks go with longer breaks: for 45 minutes of focus, try a 15-minute break; for 90 minutes, try 20.",
   "dailyViewHeading": "Daily view",
   "dailyViewDescription": "Show a simplified Daily Command Center on the Tasks tab — just your top 3 tasks, next event, and a budget nudge.",
   "clock": {
