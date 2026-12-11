@@ -22,6 +22,19 @@ const makeEvent = (overrides: Partial<CalendarEventLike> = {}): CalendarEventLik
 });
 
 describe('buildScheduleSuggestions', () => {
+  it('plans for the person’s own time guess, not the 25-minute default', () => {
+    const [suggestion] = buildScheduleSuggestions({
+      tasks: [makeTask({ id: 21, title: 'History essay draft', estimateMin: 60 })],
+      events: [],
+      selectedDate: '2026-03-28',
+      timezoneOffsetMinutes: 0,
+    });
+
+    expect(suggestion.durationMinutes).toBe(60);
+    expect(suggestion.startDate).toBe('2026-03-28T08:00:00.000Z');
+    expect(suggestion.endDate).toBe('2026-03-28T09:00:00.000Z');
+  });
+
   it('places unscheduled tasks into free windows in order', () => {
     const tasks = [
       makeTask({ id: 11, title: 'Inbox cleanup', focusPresetMinutes: 25 }),
