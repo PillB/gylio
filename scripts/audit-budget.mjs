@@ -16,12 +16,7 @@ import { pathToFileURL } from 'node:url';
 export const FAILING = ['critical', 'high'];
 
 /** @type {Record<string, string>} */
-export const ACCEPTED = {
-  // react-router 6 matchPath ReDoS. In this single-page app the path comes from the visitor's own address bar, so the
-  // worst case is a link that slows the tab of the person who opens it. Fixed in react-router 7.18.3, a major upgrade
-  // of every route; tracked in docs/wiki/LEDGER.md (STEP-CI-003). Delete this entry when react-router-dom is 7.
-  'GHSA-x8j4-g9rr-8j87': 'react-router 6 to 7 upgrade, planned (docs/wiki/LEDGER.md STEP-CI-003)',
-};
+export const ACCEPTED = {};
 
 const advisoryId = (url) => String(url ?? '').split('/').pop();
 

@@ -247,7 +247,7 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 | Cause | Runs | Status and guard |
 |---|---|---|
 | A new critical advisory (MongoDB driver via Mongoose) in the legacy server failed "Dependency security gates" on every pull request at once; the same happened with proxy-addr in October | 10 | Fixed by #157. Daily `dependency-watch.yml` on main, so a new advisory is a red run on main (emailed) before it fails pull requests that did not cause it. `scripts/audit-budget.mjs` names package, advisory and fix version |
-| The gate read only the legacy server; the shipped app has a high react-router 6 advisory (GHSA-x8j4-g9rr-8j87, ReDoS in matchPath) that no check saw | 0 | The budget now covers app, Worker and server. The router advisory is accepted in the script, printed every run, until react-router-dom 7 |
+| The gate read only the legacy server; the shipped app has a high react-router 6 advisory (GHSA-x8j4-g9rr-8j87, ReDoS in matchPath) that no check saw | 0 | The budget now covers app, Worker and server. Fixed by react-router-dom 7.18.7 (claude/react-router-7); first-load JavaScript 304.2 to 313.8 kB gzipped |
 | The gate passed when `npm audit` itself failed (no registry): `|| true` wrote an error object that read as zero advisories | 0 | Fails closed with npm's reason |
 | WebKit `language-loading.spec.ts` saw the language file downloaded twice: WebKit fetches again when `import()` starts while the index.html preload is in flight; failed every dependabot run | 10 | Fixed by #155 (44494fb) |
 | `usage-simulation.spec.ts` Rewards race, Chromium | 2 | Fixed by #155 (baa9d1c) |
@@ -258,5 +258,5 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 
 - **Artifacts:** `.github/workflows/ci.yml`, `dependency-watch.yml`, `pages.yml`, `lighthouse.yml`, `lighthouserc.json`, `scripts/audit-budget.mjs`, `scripts/ci-scope.mjs`, `scripts/paint-probe.mjs`, `src/build/auditBudget.test.ts`, `ciScope.test.ts`, `ciWorkflows.test.ts`.
 - **Verification:** the new workflow tests fail on main's workflows (no PR trigger for other bases, two Pages jobs without a limit); the budget script exits 1 on the pre-#157 server lock with the MongoDB advisory named, 0 on main, 1 on an npm error report.
-- **Not done:** the react-router 7 upgrade (a planned change of every route); Playwright `workers: 1` in CI keeps each browser job at 10 to 16 minutes, and raising it was not tried because the flake history is in exactly these suites.
+- **Not done:** Playwright `workers: 1` in CI keeps each browser job at 10 to 16 minutes, and raising it was not tried because the flake history is in exactly these suites.
 - **Preemption:** push main into open branches one at a time, not all at once; each push starts seven jobs.
