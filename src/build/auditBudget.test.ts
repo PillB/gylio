@@ -98,13 +98,17 @@ describe('the audit budget run as CI runs it', () => {
     return spawnSync(process.execPath, ['scripts/audit-budget.mjs', ...args], { encoding: 'utf8' });
   };
 
-  it('exits 1 on a high advisory in any of the graphs and 0 when only accepted ones are left', () => {
+  it('exits 1 on a high advisory in any of the graphs, the react-router one included, and 0 on moderates alone', () => {
     const failed = run({ app: report(i18next), worker: report(), server: report(mongodb) });
     expect(failed.status).toBe(1);
     expect(failed.stdout).toContain('server: mongodb critical');
 
-    const passed = run({ app: report(reactRouter, i18next), worker: report(), server: report() });
-    expect(passed.stdout + passed.stderr).toContain('Accepted for now:');
+    const router = run({ app: report(reactRouter), worker: report(), server: report() });
+    expect(router.status).toBe(1);
+    expect(router.stdout).toContain('app: react-router high GHSA-x8j4-g9rr-8j87');
+
+    const passed = run({ app: report(i18next), worker: report(), server: report() });
+    expect(passed.stdout).toContain('No high or critical advisories');
     expect(passed.status).toBe(0);
   });
 
