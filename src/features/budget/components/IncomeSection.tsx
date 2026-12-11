@@ -53,7 +53,7 @@ const IncomeSection: React.FC<Props> = ({ income, remaining, onAdd, onRemove }) 
 
   return (
     <section data-tour="budget-income" style={stackStyle(theme)}>
-      <SectionHeading tooltip={t('budget.zeroBasedExplain', 'Zero-based budgeting: give every dollar a job. When Remaining hits zero, every cent is intentional — that\'s the whole point.')}>
+      <SectionHeading tooltip={t('budget.zeroBasedExplain', 'Zero-based budgeting: give every dollar of income a category. When Remaining is zero, all of your income has a plan.')}>
         {t('budget.incomeHeading', 'Income')}
       </SectionHeading>
       <RemainingPanel remaining={remaining} />
