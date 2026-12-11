@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
+      "url": ["http://localhost:4173/"],
       "numberOfRuns": 3,
       "settings": { "preset": "desktop", "chromeFlags": "--no-sandbox" }
     },
@@ -15,6 +15,6 @@
         "total-blocking-time": ["warn", { "maxNumericValue": 200 }]
       }
     },
-    "upload": { "target": "filesystem", "outputDir": ".lighthouseci" }
+    "upload": { "target": "filesystem", "outputDir": "lighthouse-reports" }
   }
 }

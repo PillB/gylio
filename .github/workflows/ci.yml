@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request, whatever branch it targets. With `branches: [main]` here, a pull request stacked on another
+  # one (base: a feature branch) started no checks at all, and the branch protection waited on checks that never came.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -14,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Twenty jobs run at once on this plan and the three browser audits take 10 to 16 minutes each, so a push to several
+  # pull requests at once queued checks for up to two hours (December 11). A pull request that changes documentation
+  # alone skips the five browser and time-zone jobs; quality still runs every unit test, the document checks included.
+  # A job skipped this way counts as passed for a required check, but a skipped matrix job is listed under its
+  # unexpanded name ("Browser audit (${{ matrix.browser }})"): require the checks of a push to main, not those names.
+  scope:
+    name: What the change touches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Decide which checks this change needs
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci-scope.mjs "$BASE" "$HEAD" >> "$GITHUB_OUTPUT"
+
   worker:
     name: Cloudflare Worker API
     runs-on: ubuntu-latest
@@ -152,7 +176,8 @@ jobs:
   # sit between. Passing in UTC alone hid a streak reset and a recurring task stuck on one date until this job existed.
   time-zones:
     name: Unit tests (time zone ${{ matrix.tz }})
-    needs: quality
+    needs: [quality, scope]
+    if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -182,7 +207,8 @@ jobs:
 
   browser:
     name: Browser and layout audit
-    needs: quality
+    needs: [quality, scope]
+    if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -222,7 +248,8 @@ jobs:
   # so the Chromium check keeps its name and the three run side by side.
   other-browsers:
     name: Browser audit (${{ matrix.browser }})
-    needs: quality
+    needs: [quality, scope]
+    if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -276,14 +303,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install full repository graph
-        run: npm ci --ignore-scripts
-
-      - name: Capture full repository advisory report
-        run: npm audit --omit=dev --json > npm-audit-production.json || true
-
-      - name: Reproducible production API install
-        run: npm ci --ignore-scripts --prefix server
+      - name: Install the app, Worker and legacy server graphs
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix worker
+          npm ci --ignore-scripts --prefix server
 
       - name: Smoke-test isolated production API graph
         run: |
@@ -296,22 +320,18 @@ jobs:
           console.log('Isolated production API graph loads successfully.');
           NODE
 
-      - name: Capture production API audit
-        run: npm audit --omit=dev --prefix server --json > server/npm-audit-production.json || true
-
-      - name: Enforce API high/critical vulnerability budget
+      # `|| true` because npm audit exits 1 when it finds anything; the budget script reads the reports and fails
+      # closed when one could not be produced, with npm's reason.
+      - name: Audit shipped dependencies
         run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const full = JSON.parse(fs.readFileSync('npm-audit-production.json', 'utf8'));
-          const api = JSON.parse(fs.readFileSync('server/npm-audit-production.json', 'utf8'));
-          console.log('Full repository advisory inventory:', full.metadata?.vulnerabilities ?? {});
-          const vulnerabilities = api.metadata?.vulnerabilities ?? {};
-          console.log('Production API vulnerabilities:', vulnerabilities);
-          if ((vulnerabilities.critical ?? 0) > 0 || (vulnerabilities.high ?? 0) > 0) {
-            throw new Error('Production API contains high or critical dependency advisories');
-          }
-          NODE
+          npm audit --omit=dev --json > npm-audit-app.json || true
+          npm audit --omit=dev --prefix worker --json > npm-audit-worker.json || true
+          npm audit --omit=dev --prefix server --json > npm-audit-server.json || true
+
+      # The app at gylio.app and the Worker behind it ship; the server is legacy but still enforced. Accepted advisories
+      # are listed in the script and printed on every run.
+      - name: Enforce high/critical advisory budget
+        run: node scripts/audit-budget.mjs app=npm-audit-app.json worker=npm-audit-worker.json server=npm-audit-server.json
 
       - name: Upload dependency evidence
         if: always()
@@ -319,9 +339,8 @@ jobs:
         with:
           name: dependency-audits
           path: |
-            npm-audit-production.json
-            server/npm-audit-production.json
-            server/package.json
-            server/package-lock.json
+            npm-audit-app.json
+            npm-audit-worker.json
+            npm-audit-server.json
           if-no-files-found: error
           retention-days: 14
