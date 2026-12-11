@@ -33,6 +33,18 @@ describe('the language preload in index.html', () => {
     expect(run()).toEqual([{ href: FILES.en, crossOrigin: '' }]);
   });
 
+  it('marks its link, and marks it again once the browser has loaded or failed it, for the app to wait on', () => {
+    for (const event of ['load', 'error']) {
+      run();
+      const link = document.head.querySelector('link[rel="modulepreload"]')!;
+      expect(link.hasAttribute('data-catalog')).toBe(true);
+      expect(link.hasAttribute('data-settled'), `before ${event}`).toBe(false);
+      link.dispatchEvent(new Event(event));
+      expect(link.hasAttribute('data-settled'), `after ${event}`).toBe(true);
+      document.head.innerHTML = '';
+    }
+  });
+
   it('preloads Spanish for a Spanish browser', () => {
     setBrowser(['fr-FR', 'es-MX']);
     expect(run()).toEqual([{ href: FILES['es-PE'], crossOrigin: '' }]);
