@@ -1489,31 +1489,31 @@
     "keepGoing": "Keep going →",
     "streak": {
       "headline": "{{days}}-Day Streak",
-      "sub": "Consistency is the compound interest of effort. Keep going."
+      "sub": "You have come back every day of this streak."
     },
     "allTasksDone": {
       "headline": "All Done Today",
-      "sub": "You showed up. That's the whole game."
+      "sub": "Everything you planned for today is checked off."
     },
     "routineComplete": {
       "headline": "Routine Complete",
-      "sub": "You just won your morning. That compounds."
+      "sub": "This routine is done for today."
     },
     "budgetGoal": {
       "headline": "Budget Goal Hit",
-      "sub": "One category owned. Every number you face, you own."
+      "sub": "This category reached the goal you set for it."
     },
     "firstTask": {
       "headline": "First Task Created",
-      "sub": "Your brain can relax now. It's in the system."
+      "sub": "It's written down now, so you don't have to hold it in your head."
     },
     "firstRoutine": {
       "headline": "First Routine Built",
-      "sub": "The backbone of your morning just got stronger."
+      "sub": "Your first routine is saved and shows up on the days it's due."
     },
     "levelUp": {
       "headline": "Level {{level}} Reached",
-      "sub": "Growth is not linear — but you are moving forward."
+      "sub": "The points from your tasks and routines reached a new level."
     }
   },
   "streakRecovery": {
