@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 // The operator scripts run against a fake wrangler and a fake token-check API, with and without a real
 // pseudo-terminal (`script`), so the hidden prompt and the [Y/n] flows are exercised for real.
 // Minimum count: a test file that silently loses tests must fail, not shrink.
-const MIN_TESTS = 40;
+const MIN_TESTS = 48;
 let ran = 0;
 afterEach(() => {
   ran += 1;
@@ -96,6 +96,8 @@ const makeRepo = () => {
   cpSync(path.join(workerDir, 'scripts'), path.join(root, 'worker', 'scripts'), { recursive: true });
   for (const f of ['staticFiles.ts', 'securityHeaders.ts']) cpSync(path.join(workerDir, 'src', f), path.join(root, 'worker', 'src', f));
   cpSync(path.join(workerDir, 'wrangler.jsonc'), path.join(root, 'worker', 'wrangler.jsonc'));
+  mkdirSync(path.join(root, 'scripts'), { recursive: true });
+  cpSync(path.join(workerDir, '..', 'scripts', 'smoke-live.mjs'), path.join(root, 'scripts', 'smoke-live.mjs'));
   writeFileSync(path.join(root, 'package.json'), '{"name":"fake-root"}\n');
   const p = paths();
   writeFileSync(p.wrangler, FAKE_WRANGLER);
@@ -123,6 +125,9 @@ const run = (script: string, { env = {}, tty = false, input = '', args = [] }: R
       GYLIO_CF_API_BASE: apiBase,
       GYLIO_NODE_VERSION: 'v24.1.0',
       VITE_CLERK_PUBLISHABLE_KEY: LIVE_KEY,
+      // Off by default here; the "CI and live checks" tests turn each on against the fake GitHub and fake site.
+      GYLIO_SKIP_CI_CHECK: '1',
+      GYLIO_SKIP_LIVE_CHECK: '1',
       ...env,
     };
     const scriptPath = path.join(root, 'worker', 'scripts', script);
@@ -200,6 +205,7 @@ describe('setup: a full run', () => {
     const result = await run('setup.sh', { env: creds });
     expect(existsSync(path.join(root, 'dist', '_headers'))).toBe(true);
     expect(readFileSync(path.join(root, 'dist', '.well-known', 'security.txt'), 'utf8')).toContain('security@gylio.app');
+    expect(JSON.parse(readFileSync(path.join(root, 'dist', 'deployment.json'), 'utf8'))).toMatchObject({ git_sha: 'unknown' });
     expect(result.output).toContain('https://gylio.app/api/v1/health');
     expect(result.output).toMatch(/roll .*token/i);
   });
@@ -618,6 +624,114 @@ describe('redeploy', () => {
     const calls = wranglerCalls();
     expect(calls.filter((c) => c.startsWith('install in')).length).toBe(2);
     expect(calls.indexOf('deploy')).toBeGreaterThan(calls.lastIndexOf(calls.filter((c) => c.startsWith('install in')).at(-1)!));
+  });
+
+  it('prints its five stages in the same order as the PyArcana redeploy', async () => {
+    const result = await run('redeploy.sh', { env: creds });
+    expect(result.code).toBe(0);
+    const stages = [...result.output.matchAll(/^== (\d)\/5 /gm)].map((m) => m[1]);
+    expect(stages).toEqual(['1', '2', '3', '4', '5']);
+    expect(result.output).toContain('CI check SKIPPED');
+    expect(result.output).toContain('Live check SKIPPED');
+  });
+
+  describe('CI and live checks', () => {
+    // One fake server plays GitHub's check-runs API and the live site.
+    let fake: http.Server;
+    let base = '';
+    let checkRuns: { name: string; status: string; conclusion: string | null }[] = [];
+    let liveSha = '';
+    let healthStatus = 200;
+    let askedFor: string[] = [];
+    beforeEach(async () => {
+      askedFor = [];
+      healthStatus = 200;
+      fake = http.createServer((req, res) => {
+        const url = String(req.url);
+        askedFor.push(url);
+        const send = (status: number, type: string, body: string, headers: Record<string, string> = {}) => {
+          res.writeHead(status, { 'content-type': type, ...headers });
+          res.end(body);
+        };
+        if (url.startsWith('/repos/PillB/gylio/commits/')) return send(200, 'application/json', JSON.stringify({ total_count: checkRuns.length, check_runs: checkRuns }));
+        if (url.startsWith('/deployment.json')) return send(200, 'application/json', JSON.stringify({ git_sha: liveSha }));
+        if (url === '/') return send(200, 'text/html', '<div id="root"></div>', { 'strict-transport-security': 'max-age=1', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' });
+        if (url === '/api/v1/health') return send(healthStatus, 'application/json', '{}');
+        if (url === '/api/sync/pull') return send(401, 'application/json', '{}');
+        if (url === '/manifest.json') return send(200, 'application/json', '{"name":"Gylio"}');
+        return send(404, 'text/plain', '');
+      });
+      await new Promise<void>((resolve) => fake.listen(0, '127.0.0.1', resolve));
+      base = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`;
+    });
+    afterEach(() => new Promise((resolve) => fake.close(resolve)));
+
+    const green = [{ name: 'Quality gates', status: 'completed', conclusion: 'success' }, { name: 'Browser audit (webkit)', status: 'completed', conclusion: 'success' }];
+    const withCi = { ...creds, GYLIO_SKIP_CI_CHECK: '', GYLIO_GITHUB_API: '' };
+    const withLive = { GYLIO_SKIP_LIVE_CHECK: '', GYLIO_LIVE_TRIES: '2', GYLIO_LIVE_WAIT_MS: '10' };
+    const head = () => git('rev-parse', 'HEAD').trim();
+    const shortHead = () => git('rev-parse', '--short', 'HEAD').trim();
+
+    it('stops before installing anything when a CI check failed on the commit, and names it', async () => {
+      checkRuns = [green[0], { name: 'Browser audit (webkit)', status: 'completed', conclusion: 'failure' }];
+      const result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('Browser audit (webkit) (failure)');
+      expect(result.output).toContain('Nothing was deployed.');
+      expect(askedFor.some((u) => u.includes(head()))).toBe(true);
+      expect(wranglerCalls()).toEqual([]);
+    });
+
+    it('stops while CI is still running, and when GitHub has no checks for the commit', async () => {
+      checkRuns = [green[0], { name: 'Unit tests', status: 'queued', conclusion: null }];
+      let result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('still running');
+      checkRuns = [];
+      result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('no CI checks');
+      expect(wranglerCalls()).toEqual([]);
+    });
+
+    it('stops when GitHub cannot be reached, instead of deploying unchecked', async () => {
+      const result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: 'http://127.0.0.1:9' } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('Could not reach GitHub');
+      expect(wranglerCalls()).toEqual([]);
+    });
+
+    it('with CI green, deploys and then confirms the live site serves this exact commit', async () => {
+      checkRuns = green;
+      liveSha = shortHead();
+      const result = await run('redeploy.sh', { env: { ...withCi, ...withLive, GYLIO_GITHUB_API: base, GYLIO_LIVE_URL: base } });
+      expect(result.code).toBe(0);
+      expect(result.output).toContain('CI passed');
+      expect(result.output).toContain(`serves commit ${shortHead()}`);
+      expect(result.output).not.toContain('FAIL');
+      expect(JSON.parse(readFileSync(path.join(root, 'dist', 'deployment.json'), 'utf8')).git_sha).toBe(shortHead());
+    });
+
+    it('says the Worker WAS deployed when the site still serves an older commit, never "Nothing was deployed"', async () => {
+      checkRuns = green;
+      liveSha = 'abc1234';
+      const result = await run('redeploy.sh', { env: { ...withCi, ...withLive, GYLIO_GITHUB_API: base, GYLIO_LIVE_URL: base } });
+      expect(result.code).toBe(1);
+      expect(wranglerCalls()).toContain('deploy');
+      expect(result.output).toContain('it serves: abc1234');
+      expect(result.output).toContain('The Worker WAS deployed');
+      expect(result.output).not.toContain('Nothing was deployed');
+    });
+
+    it('fails the live check when health answers 503 on the new commit', async () => {
+      checkRuns = green;
+      liveSha = shortHead();
+      healthStatus = 503;
+      const result = await run('redeploy.sh', { env: { ...withCi, ...withLive, GYLIO_GITHUB_API: base, GYLIO_LIVE_URL: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('FAIL  health answers 200');
+      expect(result.output).toContain('The Worker WAS deployed');
+    });
   });
 
   it('pulls new commits from origin before deploying them', async () => {
