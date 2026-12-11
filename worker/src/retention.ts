@@ -2,8 +2,8 @@
  * Analytics retention: a daily cron deletes analytics events older than ANALYTICS_RETENTION_DAYS.
  *
  * Why: analytics_events only ever grew. Nothing reads past 90 days (the dashboard's longest window), and D1's free
- * plan stops at 5 GB per database. The default of 395 days (13 months) keeps a full year to compare against, which
- * is a choice for the product owner, not a technical need: set ANALYTICS_RETENTION_DAYS at deploy to change it.
+ * plan stops at 5 GB per database. The default of 365 days is the product owner's choice (Pablo, 11 Dec 2026), and the
+ * privacy page states it: set ANALYTICS_RETENTION_DAYS at deploy to change it, and change the privacy page with it.
  *
  * Cost: deletes are chunked so one run writes at most MAX_ROWS_PER_RUN rows (10% of the free daily write
  * allowance) and never runs while the usage meter is shedding sync. If more than that arrives per day, the backlog
@@ -14,7 +14,7 @@ import { usageState, type UsageEnv } from './usage';
 
 export type RetentionEnv = { ANALYTICS_RETENTION_DAYS?: string };
 
-export const DEFAULT_RETENTION_DAYS = 395;
+export const DEFAULT_RETENTION_DAYS = 365;
 /** Shorter than this would cut into the dashboard's 90-day window, so a smaller setting is raised to it. */
 export const MIN_RETENTION_DAYS = 90;
 export const ROWS_PER_CHUNK = 1_000;

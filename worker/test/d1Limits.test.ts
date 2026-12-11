@@ -239,11 +239,11 @@ describe('analytics retention', () => {
   const seedAges = (now: number, days: number[]) =>
     insertEvents(days.map((d, i) => ({ eventId: `ret-${String(i).padStart(6, '0')}`, name: 'task_completed', sessionId: 's', signedIn: false, props: {}, receivedAt: now - d * DAY_MS })));
 
-  it('keeps 395 days by default, honours a shorter setting, and never cuts into the 90-day dashboard', async () => {
+  it('keeps 365 days by default, honours a shorter setting, and never cuts into the 90-day dashboard', async () => {
     const now = Date.now();
-    await seedAges(now, [400, 396, 394, 120, 10]);
+    await seedAges(now, [400, 366, 364, 120, 10]);
     expect(await pruneAnalytics({}, new MeteredDb(e.DB), now)).toMatchObject({ deleted: 2, more: false });
-    expect(await ages(now)).toEqual([394, 120, 10]);
+    expect(await ages(now)).toEqual([364, 120, 10]);
     await pruneAnalytics({ ANALYTICS_RETENTION_DAYS: '100' }, new MeteredDb(e.DB), now);
     expect(await ages(now)).toEqual([10]);
     await seedAges(now, [95, 80]);
