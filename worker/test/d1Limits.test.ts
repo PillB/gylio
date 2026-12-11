@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import worker from '../src/index';
 import { healthSummary } from '../src/health';
 import { MeteredDb } from '../src/db';
-import { MAX_ROWS_PER_RUN, pruneAnalytics } from '../src/retention';
+import { MAX_WRITES_PER_RUN, pruneAnalytics, WRITES_PER_ROW } from '../src/retention';
 import { summarize, type SummaryEvent } from '../src/summarize';
 import { resetUsageForTests } from '../src/usage';
 
@@ -200,7 +200,7 @@ describe('admin analytics and health read narrowed props', () => {
 // ---- Export: streamed in pages, nothing lost, nothing someone else's. ----
 
 describe('export', () => {
-  it('streams every live record in change order across many pages, with the reports, metered as one request', async () => {
+  it('streams every live record in key order across many pages, with the reports, metered as one request', async () => {
     // Create the person through the API (the test cap is 5 records), then add rows past the cap directly.
     expect((await call('/api/tasks/first', 'user_export', { method: 'PUT', body: JSON.stringify({ title: 'First' }) })).status).toBeLessThan(300);
     const { userId } = (await e.DB.prepare("SELECT userId FROM records WHERE id = 'first'").first<{ userId: string }>())!;
@@ -214,10 +214,11 @@ describe('export', () => {
     const res = await call('/api/me/export', 'user_export');
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toMatch(/^application\/json/);
-    const body = (await res.json()) as { exportedAt: number; records: { id: string; seq: number }[]; reports: unknown[] };
+    const body = (await res.json()) as { exportedAt: number; records: { entity: string; id: string; seq: number }[]; reports: unknown[] };
     expect(body.records).toHaveLength(250); // 251 stored, one deleted
     expect(body.records.map((r) => r.id)).not.toContain('t17');
-    expect(body.records.map((r) => r.seq)).toEqual([...body.records.map((r) => r.seq)].sort((a, b) => a - b));
+    const keys = body.records.map((r) => `${r.entity}\u0000${r.id}`);
+    expect(keys).toEqual([...keys].sort());
     expect(new Set(body.records.map((r) => r.id)).size).toBe(250);
     expect(body.reports).toEqual([]);
 
@@ -227,6 +228,36 @@ describe('export', () => {
     const usage = await e.DB.prepare('SELECT COALESCE(SUM(reads),0) AS reads, COALESCE(SUM(requests),0) AS requests FROM usage_day').first<{ reads: number; requests: number }>();
     expect(usage!.requests).toBe(2);
     expect(usage!.reads).toBeGreaterThanOrEqual(251);
+    await e.DB.prepare('DELETE FROM records WHERE userId = ?').bind(userId).run();
+  });
+});
+
+describe('export while another device edits', () => {
+  it('exports a record edited between pages once, not twice', async () => {
+    expect((await call('/api/tasks/a000', 'user_export_edit', { method: 'PUT', body: JSON.stringify({ title: 'First' }) })).status).toBeLessThan(300);
+    const { userId } = (await e.DB.prepare("SELECT userId FROM records WHERE id = 'a000'").first<{ userId: string }>())!;
+    const rows = Array.from({ length: 249 }, (_, i) => [userId, 'tasks', `a${String(i + 1).padStart(3, '0')}`, '{"title":"T"}', 1, 0, 1, 10 + i]);
+    for (let i = 0; i < rows.length; i += 10) {
+      const chunk = rows.slice(i, i + 10);
+      await e.DB.prepare(`INSERT INTO records (userId, entity, id, data, updatedAt, deleted, version, seq) VALUES ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`).bind(...chunk.flat()).run();
+    }
+    // Called in this isolate, so the body is the Worker's own stream and nothing reads ahead of this test.
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(new Request('https://api.test/api/me/export', { headers: { Authorization: `Bearer ${await token('user_export_edit')}` } }), e as never, ctx);
+    const reader = res.body!.getReader();
+    let out = new TextDecoder().decode((await reader.read()).value);
+    // The first page has gone out. Another device now edits a record from it, which gives that record the newest seq.
+    const top = (await e.DB.prepare('SELECT MAX(seq) AS seq FROM records WHERE userId = ?').bind(userId).first<{ seq: number }>())!.seq;
+    await e.DB.prepare("UPDATE records SET seq = ?, data = '{\"title\":\"Edited\"}' WHERE userId = ? AND id = 'a005'").bind(top + 1, userId).run();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      out += new TextDecoder().decode(value);
+    }
+    await waitOnExecutionContext(ctx);
+    const ids = (JSON.parse(out) as { records: { id: string }[] }).records.map((r) => r.id);
+    expect(ids).toHaveLength(250);
+    expect(new Set(ids).size).toBe(250);
     await e.DB.prepare('DELETE FROM records WHERE userId = ?').bind(userId).run();
   });
 });
@@ -253,11 +284,25 @@ describe('analytics retention', () => {
 
   it('writes at most its per-run cap, oldest first, and finishes the backlog on the next run', async () => {
     const now = Date.now();
-    await seedAges(now, [...Array.from({ length: MAX_ROWS_PER_RUN + 500 }, (_, i) => 500 + (i % 50)), 30]);
-    expect(await pruneAnalytics({}, new MeteredDb(e.DB), now)).toMatchObject({ deleted: MAX_ROWS_PER_RUN, more: true });
-    expect(await pruneAnalytics({}, new MeteredDb(e.DB), now)).toMatchObject({ deleted: 500, more: false });
+    const perRun = Math.floor(MAX_WRITES_PER_RUN / WRITES_PER_ROW);
+    await seedAges(now, [...Array.from({ length: perRun + 500 }, (_, i) => 500 + (i % 50)), 30]);
+    const first = new MeteredDb(e.DB);
+    expect(await pruneAnalytics({ USAGE_CACHE_MS: '0' } as never, first, now)).toMatchObject({ deleted: perRun, more: true });
+    expect(first.writes).toBeLessThanOrEqual(MAX_WRITES_PER_RUN);
+    expect(await pruneAnalytics({ USAGE_CACHE_MS: '0' } as never, new MeteredDb(e.DB), now)).toMatchObject({ deleted: 500, more: false });
     expect(await ages(now)).toEqual([30]);
   }, 120_000);
+
+  it('spends only what is left before sync would be shed, counting index writes', async () => {
+    // 85,000 of the 100,000 daily writes are used and sync is shed at 90%, so 5,000 writes are left: 1,666 events.
+    const now = Date.now();
+    await seedAges(now, Array.from({ length: 2_000 }, (_, i) => 400 + (i % 30)));
+    await e.DB.prepare('INSERT INTO usage_day (day, reads, writes, requests) VALUES (?, 0, 85000, 0)').bind(new Date().toISOString().slice(0, 10)).run();
+    expect(await pruneAnalytics({ USAGE_CACHE_MS: '0' } as never, new MeteredDb(e.DB), now)).toMatchObject({ deleted: 1_666, more: true });
+    await e.DB.prepare('UPDATE usage_day SET writes = 89999').run();
+    expect(await pruneAnalytics({ USAGE_CACHE_MS: '0' } as never, new MeteredDb(e.DB), now)).toMatchObject({ deleted: 0, more: true });
+    expect((await ages(now)).length).toBe(334);
+  });
 
   it('does nothing while sync is being shed', async () => {
     const now = Date.now();

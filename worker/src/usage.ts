@@ -92,6 +92,12 @@ export const usageRatio = async (env: UsageEnv, db: MeteredDb): Promise<number> 
   );
 };
 
+/** Rows D1 may still write today before sync is shed, counting what this isolate has not flushed yet. Throws if the meter cannot be read. */
+export const writesLeftBeforeShed = async (env: UsageEnv, db: MeteredDb): Promise<number> => {
+  const stored = await readTotals(env, db);
+  return Math.floor(num(env.USAGE_SHED_AT, 0.9) * num(env.USAGE_WRITE_LIMIT, DEFAULT_LIMITS.writes)) - stored.writes - pending.writes;
+};
+
 export const usageState = async (env: UsageEnv, db: MeteredDb): Promise<UsageState> => {
   if (Date.now() < refusedUntil) return 'shed';
   try {
