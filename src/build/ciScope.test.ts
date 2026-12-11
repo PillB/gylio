@@ -6,19 +6,25 @@ import { describe, expect, it } from 'vitest';
 import { needsAppChecks } from '../../scripts/ci-scope.mjs';
 
 describe('which pull requests run the browser and time-zone checks', () => {
+  // Each case is compared with its files beside the answer, so a failure shows which change was judged wrong.
+  const judged = (files: string[]) => ({ files, app: needsAppChecks(files) });
+
   it('skips them for documentation alone', () => {
-    expect(needsAppChecks(['docs/wiki/LEDGER.md', 'AGENTS.md', 'README.md'])).toBe(false);
+    const files = ['docs/wiki/LEDGER.md', 'AGENTS.md', 'README.md'];
+    expect(judged(files)).toEqual({ files, app: false });
   });
 
-  it('runs them when anything outside the documentation changes, the legal texts the app imports included', () => {
-    expect(needsAppChecks(['docs/wiki/LEDGER.md', 'src/features/legal/content/terms.en.md'])).toBe(true);
-    expect(needsAppChecks(['e2e/README.md'])).toBe(true);
-    expect(needsAppChecks(['package.json'])).toBe(true);
-    expect(needsAppChecks(['.github/workflows/ci.yml'])).toBe(true);
+  it.each([
+    [['docs/wiki/LEDGER.md', 'src/features/legal/content/terms.en.md']],
+    [['e2e/README.md']],
+    [['package.json']],
+    [['.github/workflows/ci.yml']],
+  ])('runs them when anything outside the documentation changes, the legal texts the app imports included: %j', (files) => {
+    expect(judged(files)).toEqual({ files, app: true });
   });
 
   it('runs them when there is nothing to compare', () => {
-    expect(needsAppChecks([])).toBe(true);
+    expect(judged([])).toEqual({ files: [], app: true });
   });
 
   it('reads the changes of a real branch with git, and runs everything when git cannot', () => {
@@ -41,8 +47,8 @@ describe('which pull requests run the browser and time-zone checks', () => {
 
     const script = path.resolve('scripts/ci-scope.mjs');
     const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: repo, encoding: 'utf8' });
-    expect(run(base, docs).stdout.trim()).toBe('app=false');
-    expect(run(base, code).stdout.trim()).toBe('app=true');
+    expect({ range: 'docs only', out: run(base, docs).stdout.trim() }).toEqual({ range: 'docs only', out: 'app=false' });
+    expect({ range: 'with code', out: run(base, code).stdout.trim() }).toEqual({ range: 'with code', out: 'app=true' });
     const unknown = run(base, 'not-a-commit');
     expect(unknown.stdout.trim()).toBe('app=true');
     expect(unknown.stderr).toContain('Could not list the changed files, so every check runs');
