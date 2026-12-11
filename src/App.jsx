@@ -548,7 +548,7 @@ function buildAuthRouter(clerkEnabled) {
         ],
       },
     ],
-    { basename: import.meta.env.BASE_URL, future: { v7_startTransition: true } }
+    { basename: import.meta.env.BASE_URL }
   );
 }
 
@@ -563,7 +563,7 @@ function AppRouterAuthed() {
         <EntitlementProvider>
           <WholeDeviceSaving>
             <SyncRoot>
-              <RouterProvider router={router} future={{ v7_startTransition: true }} />
+              <RouterProvider router={router} />
             </SyncRoot>
           </WholeDeviceSaving>
         </EntitlementProvider>
@@ -580,7 +580,7 @@ function AppRouterNoAuth() {
     <AuthProvider clerkEnabled={false}>
       <EntitlementProvider>
         <AccountSyncProvider>
-          <RouterProvider router={router} future={{ v7_startTransition: true }} />
+          <RouterProvider router={router} />
         </AccountSyncProvider>
       </EntitlementProvider>
     </AuthProvider>
