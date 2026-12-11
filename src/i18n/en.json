@@ -1513,7 +1513,7 @@
     },
     "levelUp": {
       "headline": "Level {{level}} Reached",
-      "sub": "The points from your tasks and routines reached a new level."
+      "sub": "The points you have earned reached a new level."
     }
   },
   "streakRecovery": {
