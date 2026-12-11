@@ -7,7 +7,8 @@
   "tab": {
     "pro": "Acceso Pro",
     "qa": "Bandeja de pruebas",
-    "analytics": "Analítica"
+    "analytics": "Analítica",
+    "access": "Acceso de inicio de sesión"
   },
   "gift": {
     "heading": "Regalar Pro",
@@ -144,5 +145,43 @@
     "noErrors": "No se reportaron errores en este periodo.",
     "noVitals": "Aún no hay mediciones en este periodo.",
     "healthError": "No se pudieron cargar los datos de velocidad y errores."
+  },
+  "access": {
+    "intro": "El registro está cerrado hasta que se indique al titular de los datos en el despliegue. Las personas de esta lista igual pueden crear una cuenta e iniciar sesión.",
+    "heading": "Dar acceso de inicio de sesión",
+    "target": "Correo o identificador de inicio de sesión",
+    "targetHelp": "El identificador empieza con user_ y la persona lo ve en Ajustes, Sincronización, cuando el registro está cerrado. Un correo solo funciona si el token de sesión de Clerk incluye el correo.",
+    "role": "Rol",
+    "roleOption": {
+      "tester": "Tester",
+      "invited": "Usuario invitado"
+    },
+    "duration": "Duración",
+    "durationOption": {
+      "7": "7 días",
+      "30": "30 días",
+      "90": "90 días",
+      "365": "1 año",
+      "none": "Sin fecha de fin"
+    },
+    "note": "Nota privada (opcional)",
+    "submit": "Dar acceso",
+    "granted": "Listo. Esa persona ya puede iniciar sesión.",
+    "listHeading": "Quién tiene acceso",
+    "filter": "Mostrar",
+    "stateOption": {
+      "active": "Activos",
+      "expired": "Vencidos",
+      "revoked": "Quitados",
+      "all": "Todos"
+    },
+    "empty": "Todavía no hay nadie.",
+    "accounts_one": "{{count}} cuenta inició sesión con este acceso",
+    "accounts_other": "{{count}} cuentas iniciaron sesión con este acceso",
+    "expires": "Termina el {{date}}",
+    "noEnd": "Sin fecha de fin",
+    "revokeReason": "Motivo para quitar el acceso",
+    "revoke": "Quitar acceso",
+    "revoked": "Quitado: {{reason}}"
   }
 }

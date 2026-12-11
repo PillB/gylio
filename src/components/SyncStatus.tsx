@@ -10,6 +10,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../core/context/ThemeContext';
 import { useSync } from '../core/sync/SyncContext';
+import { useAppAuth } from '../core/context/AuthContext';
 import { detailFor, noticeFor, type SyncDetail } from '../core/sync/status';
 
 /** A value that only becomes visible once it has stayed the same for `ms`; it disappears at once. */
@@ -115,6 +116,7 @@ export function SyncSettingsSection() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { snapshot, tryNow, retryRefused, claim } = useSync();
+  const { userId } = useAppAuth();
   const button = useButtonStyle();
   if (!snapshot) return null;
   const detail = detailFor(snapshot);
@@ -138,6 +140,11 @@ export function SyncSettingsSection() {
       <p style={{ margin: 0, color: colors.text, fontSize: 14 }}>{t(detail.headlineKey)}</p>
       <SyncFacts detail={detail} economy={snapshot.economy} />
       {detail.needsAccountChoice && <p style={{ margin: 0, color: colors.muted, fontSize: 14 }}>{t('sync.detail.otherAccountHint')}</p>}
+      {detail.showsSignInId && userId && (
+        <p style={{ margin: 0, color: colors.muted, fontSize: 14 }}>
+          {t('sync.detail.signInId')} <code style={{ userSelect: 'all', color: colors.text }}>{userId}</code>
+        </p>
+      )}
       <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap' }}>
         {detail.needsAccountChoice && (
           <button type="button" style={button} onClick={claim}>
