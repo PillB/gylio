@@ -3,6 +3,8 @@
 // Prints one line. Exit 0: all checks completed with success, skipped or neutral. Exit 1: anything else, said plainly.
 // The repository is public, so no token is needed (GitHub allows 60 such requests an hour per address).
 
+import { pathToFileURL } from 'node:url';
+
 const OK = new Set(['success', 'skipped', 'neutral']);
 
 // Fetches the check runs, or returns the line that explains why it could not.
@@ -34,7 +36,7 @@ export async function ciStatus(apiBase, repo, sha, fetchImpl = fetch) {
   return runs ? judgeRuns(repo, sha, runs) : { ok: false, line };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [apiBase, repo, sha] = process.argv.slice(2);
   const { ok, line } = await ciStatus(apiBase, repo, sha);
   console.log(line);

@@ -749,3 +749,27 @@ describe('redeploy', () => {
     expect(existsSync(path.join(root, 'NEWS.md'))).toBe(true);
   });
 });
+
+describe('helper scripts run from any checkout path', () => {
+  // A path with a space or an accent is percent-encoded in import.meta.url but not in process.argv[1].
+  // If the "run as a script" guard compares them raw, the helper does nothing and exits 0, so the CI gate disappears.
+  it.each(['ci-status.mjs', 'live-check.mjs'])('%s still checks, and fails, from a folder named with a space and an accent', (name) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'gylio checkout é '));
+    try {
+      const scripts = path.join(dir, 'worker', 'scripts');
+      mkdirSync(scripts, { recursive: true });
+      cpSync(path.join(__dirname, '..', '..', 'scripts'), scripts, { recursive: true });
+      cpSync(path.join(__dirname, '..', '..', '..', 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+      const args = name === 'ci-status.mjs' ? ['http://127.0.0.1:9', 'o/r', 'abc'] : ['http://127.0.0.1:9', 'abc'];
+      let status = 0;
+      try {
+        execFileSync(process.execPath, [path.join(scripts, name), ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GYLIO_LIVE_TRIES: '1', GYLIO_LIVE_WAIT_MS: '0' }, timeout: 20000 });
+      } catch (error) {
+        status = (error as { status: number }).status;
+      }
+      expect(status).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
