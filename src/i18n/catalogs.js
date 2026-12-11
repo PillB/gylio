@@ -47,15 +47,45 @@ const sessionMemory = () => {
  *   where a failed file is simply imported again.
  * @param {(address: string) => Promise<{ default: { base: object, features: object } }>} options.importAddress
  * @param {{ read: () => Record<string, number>, write: (failed: Record<string, number>) => void }} options.memory
+ * @param {(address: string | undefined) => Promise<void>} [options.waitForPreload] Waits for index.html's preload of a file.
  */
-export const createCatalogLoader = ({ loaders, addresses, importAddress, memory }) => {
+const PRELOAD_WAIT_MS = 15_000;
+
+/**
+ * Resolves once the index.html preload of this file (preloadScript.js) has loaded or failed, or at once when there is
+ * none. WebKit downloads a module a second time when import() starts while its modulepreload is still in flight
+ * (seen in CI: e2e/language-loading.spec.ts, after a reload). Chromium and Firefox share the request, so waiting costs
+ * them nothing: the import finds the module ready. The wait is capped, so a stalled preload cannot hold the app back.
+ *
+ * @param {string | undefined} address The file's address in the build (absolute or root-relative).
+ * @param {Document | undefined} doc
+ */
+export const preloadSettled = (address, doc = typeof document === 'undefined' ? undefined : document) => {
+  // Only the link preloadScript.js made (it carries data-catalog), matched by resolved address: the build gives the
+  // app an absolute URL and index.html a root-relative one.
+  const wanted = address && doc ? new URL(address, doc.baseURI).href : undefined;
+  const link = wanted ? [...doc.querySelectorAll('link[rel="modulepreload"][data-catalog]')].find((l) => l.href === wanted) : undefined;
+  if (!link || link.hasAttribute('data-settled')) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, PRELOAD_WAIT_MS);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+  });
+};
+
+export const createCatalogLoader = ({ loaders, addresses, importAddress, memory, waitForPreload = preloadSettled }) => {
   /** Text already downloaded, by catalogue: asked for again, it is not fetched again. */
   const loaded = {};
   const failed = { ...memory.read() };
 
   const fetchFile = (code) => {
     const attempt = failed[code] ?? 0;
-    return attempt > 0 && addresses?.[code] ? importAddress(`${addresses[code]}?attempt=${attempt}`) : loaders[code]();
+    if (attempt > 0 && addresses?.[code]) return importAddress(`${addresses[code]}?attempt=${attempt}`);
+    return waitForPreload(addresses?.[code]).then(() => loaders[code]());
   };
 
   return (language) => {

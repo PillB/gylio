@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
-import { catalogFor, createCatalogLoader, loadCatalog } from './catalogs.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { catalogFor, createCatalogLoader, loadCatalog, preloadSettled } from './catalogs.js';
 import { mergeCatalog } from './mergeCatalog.js';
 
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(__dirname, `${name}.json`), 'utf8'));
@@ -154,5 +154,80 @@ describe('the memory of failed files', () => {
     await fresh.loadCatalog('en');
     const FAILED_KEY = fresh.FAILED_KEY;
     expect(sessionStorage.getItem(FAILED_KEY)).toBeNull();
+  });
+});
+
+describe('the preload in index.html and the first import of a language file', () => {
+  const ADDRESS = 'https://app.test/gylio/assets/catalog.es-PE-def.js';
+  const file = { default: { base: { settings: 'Configuración' }, features: {} } };
+  afterEach(() => {
+    document.head.innerHTML = '';
+    vi.useRealTimers();
+  });
+  /** The link preloadScript.js writes: root-relative, marked, settled only when the browser says so. */
+  const preloadLink = (href = '/gylio/assets/catalog.es-PE-def.js') => {
+    const base = document.createElement('base');
+    base.href = 'https://app.test/';
+    document.head.appendChild(base);
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.setAttribute('data-catalog', '');
+    link.href = href;
+    document.head.appendChild(link);
+    return link;
+  };
+  const settledYet = async (promise: Promise<void>) => {
+    let settled = false;
+    void promise.then(() => (settled = true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return settled;
+  };
+
+  it('waits while the matching preload is still downloading, and goes on when it loads or fails', async () => {
+    for (const event of ['load', 'error']) {
+      const link = preloadLink();
+      const wait = preloadSettled(ADDRESS);
+      expect(await settledYet(wait), `before ${event}`).toBe(false);
+      link.dispatchEvent(new Event(event));
+      expect(await settledYet(wait), `after ${event}`).toBe(true);
+      document.head.innerHTML = '';
+    }
+  });
+
+  it('does not wait when there is no preload, it already settled, it is for another file, or it was not made by the preload script', async () => {
+    expect(await settledYet(preloadSettled(ADDRESS)), 'no link').toBe(true);
+    preloadLink().setAttribute('data-settled', '');
+    expect(await settledYet(preloadSettled(ADDRESS)), 'settled').toBe(true);
+    document.head.innerHTML = '';
+    preloadLink('/gylio/assets/catalog.en-abc.js');
+    expect(await settledYet(preloadSettled(ADDRESS)), 'other file').toBe(true);
+    document.head.innerHTML = '';
+    preloadLink().removeAttribute('data-catalog');
+    expect(await settledYet(preloadSettled(ADDRESS)), "the bundler's own preload").toBe(true);
+  });
+
+  it('stops waiting after 15 seconds, so a stalled preload cannot hold the app back', async () => {
+    vi.useFakeTimers();
+    preloadLink();
+    let settled = false;
+    void preloadSettled(ADDRESS).then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+  });
+
+  it('imports the file only after the preload settles, on the first attempt', async () => {
+    let release = () => undefined as void;
+    const waitForPreload = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
+    const loaders = { en: vi.fn(() => Promise.resolve(file)), 'es-PE': vi.fn(() => Promise.resolve(file)) };
+    const load = createCatalogLoader({ loaders, addresses: { en: 'x', 'es-PE': ADDRESS }, importAddress: vi.fn(), memory: { read: () => ({}), write: () => undefined }, waitForPreload });
+    const pending = load('es-PE');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(waitForPreload).toHaveBeenCalledWith(ADDRESS);
+    expect(loaders['es-PE'], 'imported while the preload was still in flight').not.toHaveBeenCalled();
+    release();
+    expect((await pending).settings).toBe('Configuración');
+    expect(loaders['es-PE']).toHaveBeenCalledTimes(1);
   });
 });

@@ -13,6 +13,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../core/context/ThemeContext', () => ({ useTheme: () => ({ theme: themes.light }) }));
+const auth = vi.hoisted(() => ({ userId: 'user_2tester' as string | null }));
+vi.mock('../core/context/AuthContext', () => ({ useAppAuth: () => ({ userId: auth.userId }) }));
 
 const base: SyncSnapshot = { state: { kind: 'idle' }, pending: 0, refused: 0, kept: 0, lastSyncedAt: null, economy: false };
 
@@ -149,6 +151,25 @@ describe('SyncSettingsSection', () => {
     expect(screen.queryByRole('button', { name: 'sync.detail.tryNow' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'sync.detail.claim' }));
     expect(rig.calls.claim).toBe(1);
+  });
+
+  it('when sign-up is closed to this account, shows the sign-in id to send to whoever invited them', () => {
+    const rig = fakeEngine({ ...base, state: { kind: 'closed' } });
+    render(<SyncProvider engine={rig.engine}><SyncSettingsSection /></SyncProvider>);
+    expect(screen.getByText('sync.detail.signInId', { exact: false })).toBeTruthy();
+    expect(screen.getByText('user_2tester').tagName).toBe('CODE');
+  });
+
+  it('shows no sign-in id while sync works, or when nobody is signed in', () => {
+    const working = fakeEngine({ ...base, state: waiting('paused') });
+    render(<SyncProvider engine={working.engine}><SyncSettingsSection /></SyncProvider>);
+    expect(screen.queryByText('user_2tester')).toBeNull();
+    cleanup();
+    auth.userId = null;
+    const closed = fakeEngine({ ...base, state: { kind: 'closed' } });
+    render(<SyncProvider engine={closed.engine}><SyncSettingsSection /></SyncProvider>);
+    expect(screen.queryByText('sync.detail.signInId', { exact: false })).toBeNull();
+    auth.userId = 'user_2tester';
   });
 
   it('shows no account choice when there is none to make', () => {

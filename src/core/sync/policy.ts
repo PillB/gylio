@@ -105,6 +105,8 @@ const RULES: Rule[] = [
   ({ input, current }) => (input.status === 409 ? { kind: 'conflict', current } : null),
   ({ input, code }) => (input.status === 401 ? { kind: 'unauthorized', expired: code === 'TOKEN_EXPIRED' } : null),
   ({ input, code }) => (input.status === 503 && code === 'SIGNUP_CLOSED' ? { kind: 'closed' } : null),
+  // Access an admin granted while sign-up is closed has ended: the same for the person as sign-up not being open.
+  ({ input, code }) => (input.status === 403 && code === 'ACCESS_ENDED' ? { kind: 'closed' } : null),
   ({ input, clock, code }) =>
     input.status === 503 && (code === 'SYNC_PAUSED' || input.usage === 'shed')
       ? explainedPause(input, clock, 'paused', SYNC_LIMITS.maxPauseMs)
