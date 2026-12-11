@@ -14,6 +14,7 @@ import { API_CSP, SECURITY_HEADERS } from './securityHeaders';
 import { analyticsAllowed, noteDailyLimitRefusal, recordUsage, retryAfterSeconds, usageState, type UsageEnv } from './usage';
 import { d1Refusal, OVERLOADED_RETRY_SECONDS } from './d1Errors';
 import { ANALYTICS_COLUMNS, toSummaryEvent, type AnalyticsRow } from './analyticsQuery';
+import { exportBody } from './exportStream';
 import { pruneAnalytics, type RetentionEnv } from './retention';
 
 type Env = AuthEnv &
@@ -378,53 +379,44 @@ app.get('/api/sync/pull', async (c) => {
 const EXPORT_PAGE = 100;
 
 /**
- * Everything stored for the signed-in person, as JSON they can keep (data portability). Records are read and sent a
- * page at a time in change order: a person may hold MAX_RECORDS_PER_USER records of up to 64 KB each, which in one
- * query could pass D1's 50 MB result limit and the Worker's memory. The stream's reads are metered when it ends.
+ * Everything stored for the signed-in person, as JSON they can keep (data portability). Records are read a page at a
+ * time, and the next page only when the download asks for more (see exportStream.ts): a person may hold
+ * MAX_RECORDS_PER_USER records of up to 64 KB each, which in one query could pass D1's 50 MB result limit and the
+ * Worker's memory. Pages follow the primary key (entity, id), which an edit never changes, so a record edited on
+ * another device during the download is exported once, never twice. The stream's reads are metered when it ends.
  */
 app.get('/api/me/export', async (c) => {
   const userId = c.get('userId');
   const db = c.get('db');
   // The reports they wrote, as they wrote them; an admin's note on a report is not theirs. At most a few a day.
   const reports = await db.all<ReportRow>(`SELECT ${REPORT_COLUMNS} FROM feedback_reports WHERE userId = ? ORDER BY createdAt`, userId);
-  const first = await exportPage(db, userId, 0);
-  const encoder = new TextEncoder();
+  const first = await exportPage(db, userId, null);
   const env = c.env;
   const waitUntil = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
   // Pages after the first are read after this handler returns, past the request's own metering, so they get a meter of their own.
   const rest = new MeteredDb(env.DB);
-  const body = new ReadableStream<Uint8Array>({
-    async start(controller) {
+  const body = exportBody<Row>({
+    head: `{"exportedAt":${Date.now()},"records":[`,
+    first,
+    pageSize: EXPORT_PAGE,
+    next: (last) => exportPage(rest, userId, last),
+    encode: (row) => JSON.stringify(toRecord(row)),
+    tail: () => `],"reports":${JSON.stringify(reports.map((row) => ({ ...toReport(row), adminNote: undefined })))}}`,
+    onEnd: () => {
       try {
-        controller.enqueue(encoder.encode(`{"exportedAt":${Date.now()},"records":[`));
-        let page = first;
-        let separator = '';
-        while (page.length) {
-          controller.enqueue(encoder.encode(separator + page.map((row) => JSON.stringify(toRecord(row))).join(',')));
-          separator = ',';
-          page = page.length < EXPORT_PAGE ? [] : await exportPage(rest, userId, page[page.length - 1].seq);
-        }
-        const own = reports.map((row) => ({ ...toReport(row), adminNote: undefined }));
-        controller.enqueue(encoder.encode(`],"reports":${JSON.stringify(own)}}`));
-        controller.close();
-      } catch (error) {
-        // The body is already partly sent, so the status cannot change; a cut-off body is invalid JSON, never a short valid file.
-        console.error('Export failed mid-stream', error instanceof Error ? error.message : 'unknown');
-        controller.error(error);
-      } finally {
-        try {
-          recordUsage(env, waitUntil, { reads: rest.reads, writes: rest.writes }, false);
-        } catch {
-          // Metering must never fail a request.
-        }
+        recordUsage(env, waitUntil, { reads: rest.reads, writes: rest.writes }, false);
+      } catch {
+        // Metering must never fail a request.
       }
     },
   });
   return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="gylio-export.json"' } });
 });
 
-const exportPage = (db: MeteredDb, userId: string, afterSeq: number) =>
-  db.all<Row>(`SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 AND seq > ? ORDER BY seq LIMIT ?`, userId, afterSeq, EXPORT_PAGE);
+const exportPage = (db: MeteredDb, userId: string, after: Pick<Row, 'entity' | 'id'> | null) =>
+  after
+    ? db.all<Row>(`SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 AND (entity, id) > (?, ?) ORDER BY entity, id LIMIT ?`, userId, after.entity, after.id, EXPORT_PAGE)
+    : db.all<Row>(`SELECT ${COLUMNS} FROM records WHERE userId = ? AND deleted = 0 ORDER BY entity, id LIMIT ?`, userId, EXPORT_PAGE);
 
 /** Erases every row for the signed-in person, tombstones, counters, sign-in mapping and reports included (right to erasure). */
 app.delete('/api/me', async (c) => {
