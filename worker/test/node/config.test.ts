@@ -27,10 +27,12 @@ describe('wrangler.jsonc', () => {
     expect(config.assets.not_found_handling).toBe('single-page-application');
   });
 
-  it('turns logs on and schedules no cron the code does not run', () => {
+  it('turns logs on, and the one cron is the daily analytics retention the code runs', () => {
     expect(config.observability.enabled).toBe(true);
-    expect(config.triggers).toBeUndefined();
-    expect(read('src/index.ts')).not.toMatch(/scheduled\s*[:(]/);
+    expect(config.triggers).toEqual({ crons: ['23 9 * * *'] });
+    const source = read('src/index.ts');
+    expect(source).toMatch(/async scheduled\(/);
+    expect(source).toMatch(/pruneAnalytics\(env, db\)/);
   });
 
   it('holds public values only, and trusts tokens from the live Clerk instance on our own domain only', () => {

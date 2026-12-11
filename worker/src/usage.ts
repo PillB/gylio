@@ -30,11 +30,20 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 let pending: Totals = { reads: 0, writes: 0, requests: 0 };
 let lastFlush = Date.now();
 let cache: { day: string; at: number; totals: Totals } | null = null;
+// Set when D1 itself refused a query for the daily limit. The meter can lag the platform's own count (it is per
+// isolate and flushes on a timer), so the platform's word wins: shed without touching D1 until the next re-check.
+let refusedUntil = 0;
 
 export const resetUsageForTests = (): void => {
   pending = { reads: 0, writes: 0, requests: 0 };
   lastFlush = Date.now();
   cache = null;
+  refusedUntil = 0;
+};
+
+/** D1 said today's allowance is spent. Shed until the device re-check time (at most an hour, so a raised limit is noticed). */
+export const noteDailyLimitRefusal = (now = Date.now()): void => {
+  refusedUntil = now + retryAfterSeconds(new Date(now)) * 1000;
 };
 
 const UPSERT = `INSERT INTO usage_day (day, reads, writes, requests) VALUES (?, ?, ?, ?)
@@ -45,8 +54,10 @@ export const recordUsage = (
   env: UsageEnv & { DB: D1Database },
   waitUntil: (p: Promise<unknown>) => void,
   cost: { reads: number; writes: number },
+  /** False for work that belongs to a request already counted, such as the rest of a streamed export. */
+  countsAsRequest = true,
 ): void => {
-  pending = { reads: pending.reads + cost.reads, writes: pending.writes + cost.writes, requests: pending.requests + 1 };
+  pending = { reads: pending.reads + cost.reads, writes: pending.writes + cost.writes, requests: pending.requests + (countsAsRequest ? 1 : 0) };
   const due = pending.requests >= num(env.USAGE_FLUSH_EVERY, 20) || Date.now() - lastFlush > MAX_FLUSH_AGE_MS;
   if (!due) return;
   const batch = pending;
@@ -82,6 +93,7 @@ export const usageRatio = async (env: UsageEnv, db: MeteredDb): Promise<number> 
 };
 
 export const usageState = async (env: UsageEnv, db: MeteredDb): Promise<UsageState> => {
+  if (Date.now() < refusedUntil) return 'shed';
   try {
     const ratio = await usageRatio(env, db);
     if (ratio >= num(env.USAGE_SHED_AT, 0.9)) return 'shed';
@@ -97,6 +109,7 @@ export const usageState = async (env: UsageEnv, db: MeteredDb): Promise<UsageSta
  * analytics, which anyone can send, can never be what pauses a person's sync. A meter that cannot be read says no.
  */
 export const analyticsAllowed = async (env: UsageEnv, db: MeteredDb): Promise<boolean> => {
+  if (Date.now() < refusedUntil) return false;
   try {
     return (await usageRatio(env, db)) < num(env.ANALYTICS_STOP_AT, 0.5);
   } catch {

@@ -240,3 +240,21 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Verification:** unit and worker tests; headless Chromium against a build with uploads on showed `web_vital` and `client_error` posted and an email address in an error message not sent. Lighthouse workflow failed twice in CI with NO_FCP (LH-1) and is manual-only until fixed.
 - **Status:** done; budgets and real-user figures need a week of traffic.
 - **Retrospective:** worked: the separation test caught my route move at once and the fix was mechanical. Did not: I trusted the monitor's written cadence; the run history showed a third of a percent of it (MON-1). Next: read delivery data before writing an SLO on it.
+
+## Round D1-1 (2026-12-11): Worker and D1 limits audit
+
+### STEP-D1-1 · 2026-12-11 · D1-1
+- **Action:** checked the six Workers/D1 audit findings (written against 2607e3c) against current main. Five held, one held only in part. Fixed: D1's own daily-limit refusal now gets the 503 `SYNC_PAUSED` answer (and latches shedding until the re-check) instead of a retryable 500; "overloaded" gets 503 `DATABASE_BUSY` with `Retry-After: 30`; health is one statement and tells "out of allowance" from "missing"; admin analytics reads only the props the summaries use, in pages of 5,000; export streams records in pages of 100; a daily cron deletes analytics older than 395 days.
+- **Not changed, on purpose:** erasure stays one batch. The audit called it unbounded, but `MAX_RECORDS_PER_USER` (5,000) caps it, and a resumable 202 protocol has no client. Health stays outside the shed, so it can still report the shed.
+- **Routes compared:** analytics as (a) SQL aggregates, (b) the same JS summaries over narrowed rows. Chose (b): the dashboard output stays byte-for-byte the summaries' and the old server's, and a property test can compare it with the reference; (a) would fork the logic. Export as (a) one query with a byte cap, (b) a paged stream. Chose (b): a cap would hand someone an incomplete copy of their data.
+- **Artifacts:** worker/src/{d1Errors,analyticsQuery,retention}.ts, worker/src/{index,usage}.ts, worker/wrangler.jsonc, worker/test/d1Limits.test.ts, worker/test/node/{config,separation}.test.ts, docs/DATA_SEPARATION.md
+- **Verification:** worker tests and type check. Mutations each failed a test: dropping any one kept prop key (six tried), the keyset tie-break, the export's second page, the refusal latch. The old four-probe health fails the one-statement test.
+- **Status:** done, awaiting CI. Needs the production redeploy to take effect.
+
+#### Retrospective — round D1-1 (2026-12-11)
+| Question | Answer |
+|---|---|
+| What worked? | Checking each claim against the code before fixing: erasure turned out to be bounded already. Mutating the narrowed-props list showed the first random generator almost never drew a countable web vital, so the test passed with a key missing. |
+| What didn't? | A JSON-size bound written from typical values: control characters escape to six bytes, so the first "under 30 MB" claim was wrong for hostile input. Paging fixed it. |
+| What to change next round? | Generators for equivalence tests draw the domain values the code branches on, not free strings. |
+| Drift to watch | A new key read in summarize.ts or health.ts must be added to `KEPT_PROPS`; the property test fails if not. If `MAX_RECORDS_PER_USER` is raised far above 5,000, revisit erasure. |
