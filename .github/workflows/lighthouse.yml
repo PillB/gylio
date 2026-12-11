@@ -21,7 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: lighthouse-${{ github.ref }}
+  # The Chrome choice is in the group, so dispatching both choices at once compares them instead of cancelling one.
+  group: lighthouse-${{ github.ref }}-${{ inputs.chrome }}
   cancel-in-progress: true
 
 jobs:
@@ -62,10 +63,12 @@ jobs:
         env:
           CHROME_CHOICE: ${{ inputs.chrome }}
         run: |
+          chrome=google-chrome
           if [ "$CHROME_CHOICE" = "playwright" ]; then
-            export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+            chrome="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+            export CHROME_PATH="$chrome"
           fi
-          echo "Lighthouse Chrome: ${CHROME_PATH:-the runner's Google Chrome} ($("${CHROME_PATH:-google-chrome}" --version))"
+          echo "Lighthouse Chrome: $("$chrome" --version) at $(command -v "$chrome")"
           npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
       - name: Upload reports
         if: always()
