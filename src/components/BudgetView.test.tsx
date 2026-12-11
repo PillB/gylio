@@ -167,7 +167,9 @@ describe('BudgetView', () => {
   it('marks a category over budget from this month spending only', async () => {
     await renderLoaded();
     // Rent: 1300 spent this month against 1200 planned; August spending ignored.
-    expect(screen.getByText('1300.00 / 1200.00')).toBeTruthy();
+    // The same figures also appear in Planned vs actual; the category row is the one drawn as over.
+    const rows = screen.getAllByText('budget.spentOfPlanned {"spent":"1300.00","planned":"1200.00"}');
+    expect(rows.filter((row) => row.style.fontWeight === '700')).toHaveLength(1);
   });
 
   it('rejects a transaction whose category is not chosen', async () => {
