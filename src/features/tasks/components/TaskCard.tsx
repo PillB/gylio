@@ -112,7 +112,7 @@ const TimerRow: React.FC<TimerRowProps> = ({ task, actions, trailing }) => {
         onClick={() => actions.startTimer(task.id)}
         ariaLabel={t('tasks.startTimerAria', { title: task.title, minutes: actions.focusMinutes })}
       >
-        🍅 {t('tasks.startTimerBtn', { minutes: actions.focusMinutes })}
+        {t('tasks.startTimerBtn', { minutes: actions.focusMinutes })}
       </TimerButton>
       {trailing}
       <FocusSummary task={task} />
