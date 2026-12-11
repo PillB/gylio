@@ -68,10 +68,18 @@ async function finishTask(page: Page, title: string) {
   await expect(box).toBeChecked();
 }
 
+/**
+ * Reads Rewards once its figures are on screen. The navigation changes the address before the new screen has drawn,
+ * so waiting for "Loading…" to be absent can pass on the previous screen (CI on main, 2026-12-08: the text read was
+ * Tasks), or just before Rewards starts loading (the retry read "Loading…"). The progress panel only renders after
+ * Rewards has loaded its figures, so it is the signal to wait for.
+ */
 async function rewardsText(page: Page): Promise<string> {
   await go(page, 'rewards');
-  await expect(page.getByRole('main').getByText('Loading…')).toHaveCount(0);
-  return (await page.getByRole('main').innerText()).replace(/\s+/g, ' ');
+  const main = page.getByRole('main');
+  await expect(main.locator('[data-tour="rewards-progress"]'), 'Rewards progress panel after loading').toBeVisible();
+  await expect(main.getByText('Loading…'), 'Rewards still loading').toHaveCount(0);
+  return (await main.innerText()).replace(/\s+/g, ' ');
 }
 
 test.describe('a first week and a first month, one screen after another', () => {
