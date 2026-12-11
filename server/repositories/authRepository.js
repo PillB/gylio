@@ -68,7 +68,7 @@ const createAuthRepository = (models, sqlite) => {
         const updated = await User.findByIdAndUpdate(
           String(userId),
           { refreshTokenHash: refreshTokenHash || null },
-          { new: true }
+          { returnDocument: 'after' }
         )
           .lean()
           .exec();
