@@ -26,7 +26,12 @@ page.on('response', (response) => {
 let navigation = 'loaded';
 try {
   await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
-  await page.waitForFunction(() => document.getElementById('root')?.childElementCount, null, { timeout: 15_000 });
+  // Wait for the paint entry itself: content in #root does not mean Chromium has painted it yet.
+  await page.waitForFunction(
+    () => performance.getEntriesByType('paint').some((entry) => entry.name === 'first-contentful-paint'),
+    null,
+    { timeout: 15_000 },
+  );
 } catch (error) {
   navigation = `stopped: ${error instanceof Error ? error.message.split('\n')[0] : error}`;
 }
