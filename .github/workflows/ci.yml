@@ -210,6 +210,14 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
+    # Playwright's own image has the browsers and their system packages installed, so these jobs no longer download
+    # about 176 MB from the Ubuntu mirror on every run; on Dec 11 that mirror took 10 to 15 minutes twice and cancelled
+    # passing WebKit audits. The tag must match @playwright/test in package-lock.json (src/build/ciWorkflows.test.ts),
+    # so a Playwright upgrade also changes this line. User 1001 is the runner's own, which owns the checkout and HOME.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      options: --user 1001
+    # The audit has its own limit below; the job limit adds 10 minutes for the image pull and the other steps.
     timeout-minutes: 25
     env:
       CI: true
@@ -226,10 +234,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
-
+      # Usually 8 to 10 minutes.
       - name: Browser audit
+        timeout-minutes: 15
         run: npx playwright test --project=chromium
 
       - name: Upload Playwright audit evidence
@@ -251,7 +258,12 @@ jobs:
     needs: [quality, scope]
     if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The same image as the Chromium job, for the same reason.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      options: --user 1001
+    # The audit limit below plus 10 minutes, as in the Chromium job.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -271,10 +283,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Install ${{ matrix.browser }} for Playwright
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-
+      # Usually 11 to 18 minutes, WebKit the slower.
       - name: Browser audit
+        timeout-minutes: 25
         run: npx playwright test --project=${{ matrix.browser }}
 
       - name: Upload Playwright audit evidence
