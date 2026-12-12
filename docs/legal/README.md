@@ -1,5 +1,19 @@
 # Legal pages: source, license and edits
 
+## Current text (11 Dec 2026)
+
+The Terms of Service and Privacy Policy under `src/features/legal/content/` were rewritten as short pages at the
+owner's request ("minimal, written to protect the company first"). They describe what Gylio actually does: the
+data the Worker stores, the processors (Cloudflare, Clerk, Zoho, a payment provider if one is used), the 365-day
+analytics retention that `worker/src/retention.ts` enforces (`legalDocs.test.ts` checks the two match), and the
+in-app export and deletion. They are not lawyer-reviewed. The data holder is still "Pablo Illescas", the text the
+deploy's sign-up gate looks for.
+
+The history below describes the earlier text, built from a CC0 template by `transform.py`. That script no longer
+produces the current pages and is kept only as a record.
+
+## Earlier text (28 Oct 2026)
+
 The Terms of Service and Privacy Policy under `src/features/legal/content/` are
 the CC0 1.0 boilerplate from
 [Tupperbox/Policy-Templates](https://github.com/Tupperbox/Policy-Templates)

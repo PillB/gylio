@@ -33,6 +33,29 @@ describe('legal documents', () => {
     for (const lang of LANGS) expect(textOf('privacy', lang)).toContain('Pablo Illescas');
   });
 
+  it('states the analytics retention the Worker enforces, in both languages', () => {
+    // worker/src/retention.ts deletes analytics events after DEFAULT_RETENTION_DAYS. A privacy page that promised
+    // a shorter time, or a Worker that kept them longer, would make the page untrue.
+    const retention = readFileSync(join(__dirname, '..', '..', '..', 'worker', 'src', 'retention.ts'), 'utf8');
+    const days = /DEFAULT_RETENTION_DAYS = (\d+)/.exec(retention)?.[1];
+    expect(days).toBeTruthy();
+    expect(textOf('privacy', 'en')).toMatch(new RegExp(`\\*\\*Usage events:\\*\\* ${days} days`));
+    expect(textOf('privacy', 'es-PE')).toMatch(new RegExp(`\\*\\*Eventos de uso:\\*\\* ${days} días`));
+  });
+
+  it('keeps the protections the owner asked for: no advice, warranty, liability cap, Peruvian law', () => {
+    const en = textOf('terms', 'en');
+    const es = textOf('terms', 'es-PE');
+    expect(en).toMatch(/does not give medical, psychological, financial/);
+    expect(es).toMatch(/No da consejo médico, psicológico, financiero/);
+    expect(en).toMatch(/“as is”/);
+    expect(es).toMatch(/“tal cual”/);
+    expect(en).toMatch(/USD 10/);
+    expect(es).toMatch(/USD 10/);
+    expect(en).toMatch(/courts of Lima, Peru/);
+    expect(es).toMatch(/juzgados de Lima, Perú/);
+  });
+
   it('names Paddle and Mercado Pago as payment processors in both languages', () => {
     for (const lang of LANGS) expect(textOf('terms', lang)).toMatch(/Paddle (and|y) Mercado Pago/);
   });
