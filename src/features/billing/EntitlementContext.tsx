@@ -3,16 +3,35 @@
  *
  * The last answer is cached (plan and expiry only, no personal data) so Pro
  * keeps working offline until the moment it would have expired, and so the UI
- * does not flash the free tier on every load. A build without the billing
- * server (serverFeatures.ts) never asks: it would only spend requests on an
- * address that cannot answer, on every focus of the tab.
+ * does not flash the free tier on every load. Two builds ask: the one with the
+ * legacy billing server (serverFeatures.ts) asks /api/billing/entitlement, and
+ * the Cloudflare build (sync/flag.ts) asks the Worker's /api/me/entitlement,
+ * where Pro comes from an admin's grant (worker/src/entitlement.ts). Any other
+ * build never asks: it would only spend requests on an address that cannot
+ * answer, on every focus of the tab.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAppAuth } from '../../core/context/AuthContext';
 import { serverFeaturesEnabled } from '../../core/utils/serverFeatures';
+import { syncEnabled } from '../../core/sync/flag';
 import { billingApi, type Entitlement } from './billingApi';
 
 const CACHE_KEY = 'gylio:entitlement:v1';
+
+type Source = 'server' | 'worker';
+/** Which address can answer in this build, if any. */
+const sourceOf = (): Source | null => (serverFeaturesEnabled() ? 'server' : syncEnabled() ? 'worker' : null);
+const ask = (source: Source) => (source === 'server' ? billingApi.entitlement() : billingApi.workerEntitlement());
+// A focus of the tab asks again at once on the billing server, and on the Worker at most every ten minutes: the
+// Worker's plan counts every request, and a grant rarely changes while the tab is open.
+const FOCUS_GAP_MS: Record<Source, number> = { server: 0, worker: 10 * 60_000 };
+
+// The Worker's sign-in gate answers these when it has ended or never granted this person's access. They are
+// the Worker's final word, not an outage: drop any Pro saved on this device, or a revoked endless grant would
+// keep Pro unlocked here for good.
+const DENIED = new Set(['ACCESS_ENDED', 'SIGNUP_CLOSED']);
+const isDenied = (err: unknown) => typeof err === 'object' && err !== null && DENIED.has(String((err as { code?: unknown }).code));
+const FREE: Entitlement = { plan: 'free', source: null, expiresAt: null, renews: false, isAdmin: false, trial: { eligible: false, endsAt: null }, subscription: null };
 
 type CachedEntitlement = { userId: string; plan: Entitlement['plan']; expiresAt: string | null; source: Entitlement['source']; renews?: boolean };
 
@@ -71,17 +90,23 @@ export function EntitlementProvider({ children }: { children: ReactNode }) {
     if (userId) writeCache(userId, next);
   }, [userId]);
 
+  const lastAsked = useRef(0);
+
   const refresh = useCallback(async () => {
-    if (!userId || !serverFeaturesEnabled()) return null;
+    const source = sourceOf();
+    if (!userId || !source) return null;
     setLoading(true);
+    lastAsked.current = Date.now();
     try {
-      const next = await billingApi.entitlement();
+      const next = await ask(source);
       setEntitlement(next);
       setError(null);
       return next;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'unknown');
-      return null;
+      if (!isDenied(err)) return null;
+      setEntitlement(FREE);
+      return FREE;
     } finally {
       setLoading(false);
     }
@@ -93,10 +118,13 @@ export function EntitlementProvider({ children }: { children: ReactNode }) {
       return;
     }
     setEntitlementState(readCache(userId, Date.now()));
-    if (!serverFeaturesEnabled()) return undefined;
+    const source = sourceOf();
+    if (!source) return undefined;
     void refresh();
     // Pick up purchases and gifts made on another device when the tab regains focus.
-    const onFocus = () => { void refresh(); };
+    const onFocus = () => {
+      if (Date.now() - lastAsked.current >= FOCUS_GAP_MS[source]) void refresh();
+    };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, [userId, refresh]);

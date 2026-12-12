@@ -165,8 +165,11 @@
       "none": "Sin fecha de fin"
     },
     "note": "Nota privada (opcional)",
+    "pro": "También dar Pro mientras dure este acceso",
+    "proHelp": "Pro termina cuando este acceso termina o se quita.",
     "submit": "Dar acceso",
     "granted": "Listo. Esa persona ya puede iniciar sesión.",
+    "grantedPro": "Listo. Esa persona ya puede iniciar sesión y tiene Pro mientras dure este acceso.",
     "listHeading": "Quién tiene acceso",
     "filter": "Mostrar",
     "stateOption": {
@@ -180,6 +183,7 @@
     "accounts_other": "{{count}} cuentas iniciaron sesión con este acceso",
     "expires": "Termina el {{date}}",
     "noEnd": "Sin fecha de fin",
+    "proBadge": "Pro",
     "revokeReason": "Motivo para quitar el acceso",
     "revoke": "Quitar acceso",
     "revoked": "Quitado: {{reason}}"

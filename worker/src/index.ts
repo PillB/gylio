@@ -3,7 +3,8 @@ import { authenticate, AuthError, type AuthEnv } from './auth';
 import { MeteredDb } from './db';
 import { forgetIdentities } from './identity';
 import { forgetGrant, passGate } from './accessGate';
-import { grantView, LIVE, STATES, validateGrant, validateRevoke, type GrantRow } from './access';
+import { grantView, LIVE, sameRequest, STATES, validateGrant, validateRevoke, type GrantRow, type NewGrant } from './access';
+import { entitlementOf } from './entitlement';
 import { ROWS_PER_INSERT, validateEvents, type StoredEvent } from './analytics';
 import { KINDS, REPORTS_PER_DAY, STATUSES, toOwnReport, toReport, validateFeedback, validateTriage, type ReportRow } from './feedback';
 import { healthSummary } from './health';
@@ -28,7 +29,7 @@ type Env = AuthEnv &
     /** Sign-in subjects of the people who may open the admin console, comma-separated. Set at deploy; never committed. */
     ADMIN_SUBJECTS?: string;
   };
-type Vars = { userId: string; subject: string; db: MeteredDb };
+type Vars = { userId: string; subject: string; email: string | undefined; db: MeteredDb };
 
 const MAX_PULL = 200;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -163,6 +164,7 @@ app.use('/api/*', async (c, next) => {
   const { userId } = await passGate(c.get('db'), identity, { signupOpen: signupOpen(c.env), isAdmin: isAdmin(c.env, identity.subject) });
   c.set('userId', userId);
   c.set('subject', identity.subject);
+  c.set('email', identity.email);
   return next();
 });
 
@@ -204,13 +206,20 @@ app.get('/api/feedback/mine', async (c) => {
 /** Whether to offer the admin console to the person signed in. Says nothing about anyone else. */
 app.get('/api/me/admin', (c) => c.json({ admin: isAdmin(c.env, c.get('subject')) }));
 
+/** Whether the person signed in has Pro, and until when: an admin, or a live grant that gives Pro (entitlement.ts). */
+app.get('/api/me/entitlement', async (c) => {
+  const subject = c.get('subject');
+  const email = c.get('email');
+  return c.json(await entitlementOf(c.get('db'), { subject, ...(email ? { email } : {}) }, isAdmin(c.env, subject)));
+});
+
 /** The admin console: only for admins. Everyone else is told no, the same way. */
 app.use('/api/admin/*', async (c, next) => {
   if (!isAdmin(c.env, c.get('subject'))) return c.json({ error: { code: 'FORBIDDEN', message: 'Admins only' } }, 403);
   return next();
 });
 
-const GRANT_COLUMNS = 'id, target, emailHint, role, note, createdAt, createdBy, expiresAt, revokedAt, revokedBy, revokeReason';
+const GRANT_COLUMNS = 'id, target, emailHint, role, note, createdAt, createdBy, expiresAt, revokedAt, revokedBy, revokeReason, pro, requestId';
 const STATE_SQL: Record<string, string> = {
   active: `WHERE ${LIVE}`,
   expired: 'WHERE revokedAt IS NULL AND expiresAt IS NOT NULL AND expiresAt <= ?',
@@ -237,22 +246,46 @@ const auditStatement = (c: Context<{ Bindings: Env; Variables: Vars }>, action: 
     crypto.randomUUID(), Date.now(), c.get('subject'), action, target, JSON.stringify(detail),
   );
 
-/** Lets one email address or sign-in id create an account while sign-up is closed. The change and its audit row land together. */
+/** An earlier grant this admin made with the same requestId, if any (PyArcana's UNIQUE(issued_by, request_id)). */
+const replayOf = (c: Context<{ Bindings: Env; Variables: Vars }>, requestId: string | null) =>
+  requestId === null
+    ? Promise.resolve(null)
+    : c.get('db').first<GrantRow>(`SELECT ${GRANT_COLUMNS} FROM access_grants WHERE createdBy = ? AND requestId = ?`, c.get('subject'), requestId);
+
+/** A replayed request answers with the grant it made (200); a reused key on a different request is refused (409). */
+const replayAnswer = (c: Context<{ Bindings: Env; Variables: Vars }>, row: GrantRow, grant: NewGrant, now: number) =>
+  sameRequest(row, grant, now)
+    ? c.json({ ...grantView(row, now), deduplicated: true }, 200)
+    : c.json({ error: { code: 'IDEMPOTENCY_MISMATCH', message: 'That requestId was already used for a different grant' } }, 409);
+
+/**
+ * Lets one email address or sign-in id create an account while sign-up is closed, and with pro, gives Pro while it
+ * lasts. The grant and its audit row land in one batch, so the audit row exists exactly when this call made the grant.
+ */
 app.post('/api/admin/access', async (c) => {
   const body = await readJson(c.req.raw);
   const now = Date.now();
   const checked = body ? await validateGrant(body, now) : { error: 'Body must be a JSON object under 64 KB' };
   if ('error' in checked) return c.json({ error: { code: 'VALIDATION_ERROR', message: checked.error } }, 400);
   const grant = checked.value;
+  const earlier = await replayOf(c, grant.requestId);
+  if (earlier) return replayAnswer(c, earlier, grant, now);
   const id = crypto.randomUUID();
   const db = c.get('db');
-  await db.batch([
-    db.prepare(
-      `INSERT INTO access_grants (${GRANT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)`,
-      id, grant.target, grant.emailHint, grant.role, grant.note, now, c.get('subject'), grant.expiresAt,
-    ),
-    auditStatement(c, 'access.grant', id, { role: grant.role, kind: grant.emailHint ? 'email' : 'subject', expiresAt: grant.expiresAt }),
-  ]);
+  try {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO access_grants (${GRANT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?)`,
+        id, grant.target, grant.emailHint, grant.role, grant.note, now, c.get('subject'), grant.expiresAt, grant.pro ? 1 : 0, grant.requestId,
+      ),
+      auditStatement(c, 'access.grant', id, { role: grant.role, kind: grant.emailHint ? 'email' : 'subject', expiresAt: grant.expiresAt, pro: grant.pro }),
+    ]);
+  } catch (error) {
+    // Two sends of the same request at once: the second hits the unique index, and answers like a replay.
+    const raced = await replayOf(c, grant.requestId);
+    if (raced) return replayAnswer(c, raced, grant, now);
+    throw error;
+  }
   const row = await db.first<GrantRow>(`SELECT ${GRANT_COLUMNS} FROM access_grants WHERE id = ?`, id);
   return c.json(grantView(row!, now), 201);
 });
@@ -270,7 +303,7 @@ app.post('/api/admin/access/:id/revoke', async (c) => {
   const now = Date.now();
   await db.batch([
     db.prepare('UPDATE access_grants SET revokedAt = ?, revokedBy = ?, revokeReason = ? WHERE id = ? AND revokedAt IS NULL', now, c.get('subject'), checked.value, id),
-    auditStatement(c, 'access.revoke', id, { reason: checked.value }),
+    auditStatement(c, 'access.revoke', id, { reason: checked.value, pro: before.pro === 1 }),
   ]);
   forgetGrant(id);
   const row = { ...before, revokedAt: now, revokedBy: c.get('subject'), revokeReason: checked.value };

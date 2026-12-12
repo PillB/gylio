@@ -3,7 +3,7 @@
  * tests/tester-onboarding.test.mjs).
  *
  *   GET  /api/admin/access             ?state=active|expired|revoked|all (default active)
- *   POST /api/admin/access             {email | subject, role: tester|invited, days: 1..3650 | null, note?}
+ *   POST /api/admin/access             {email | subject, role: tester|invited, days: 1..3650 | null, note?, pro?, requestId?}
  *   POST /api/admin/access/:id/revoke  {reason}
  *
  * A grant names one email address or one sign-in subject (Clerk's user id). The address is matched only at the first
@@ -14,6 +14,10 @@
  * While sign-up is closed, an account made through a grant works only while that grant is live: revoking it, or
  * letting it expire, ends that person's access (their data stays, and a new grant lets them back in). Once sign-up
  * opens, every account works and grants no longer matter.
+ *
+ * `pro: true` also gives Pro while the grant is live, after PyArcana's gift and tester grants (grants.mjs); see
+ * entitlement.ts. `requestId` is PyArcana's idempotency key: the same admin sending the same request twice makes one
+ * grant (200, deduplicated), and reusing a key for a different request is refused (409).
  */
 
 export const ROLES = ['tester', 'invited'] as const;
@@ -24,6 +28,7 @@ export const MAX_DAYS = 3650;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const SUBJECT = /^[A-Za-z0-9_-]{3,64}$/;
+const REQUEST_ID = /^[A-Za-z0-9_-]{8,100}$/;
 
 export type GrantRow = {
   id: string;
@@ -37,9 +42,19 @@ export type GrantRow = {
   revokedAt: number | null;
   revokedBy: string | null;
   revokeReason: string | null;
+  pro: number;
+  requestId: string | null;
 };
 
-export type NewGrant = { target: string; emailHint: string | null; role: Role; note: string | null; expiresAt: number | null };
+export type NewGrant = {
+  target: string;
+  emailHint: string | null;
+  role: Role;
+  note: string | null;
+  expiresAt: number | null;
+  pro: boolean;
+  requestId: string | null;
+};
 type Checked<T> = { value: T } | { error: string };
 
 export const normalizeEmail = (raw: string): string => raw.trim().toLowerCase();
@@ -70,6 +85,20 @@ const shortText = (value: unknown, max: number): Checked<string | null> => {
   return { value: value.trim() || null };
 };
 
+const proOf = (value: unknown): Checked<boolean> =>
+  value === undefined || typeof value === 'boolean' ? { value: value === true } : { error: 'pro must be true or false' };
+
+const requestIdOf = (value: unknown): Checked<string | null> => {
+  if (value === undefined || value === null) return { value: null };
+  return typeof value === 'string' && REQUEST_ID.test(value) ? { value } : { error: 'requestId must be 8 to 100 letters, digits, - or _' };
+};
+
+/** The targets that name this person: their sign-in subject, and the email in their session token when it carries one. */
+export const targetsOf = async (who: { subject: string; email?: string }): Promise<string[]> => [
+  subjectTarget(who.subject),
+  ...(who.email ? [await emailTarget(who.email)] : []),
+];
+
 const targetOf = async (body: Record<string, unknown>): Promise<Checked<{ target: string; emailHint: string | null }>> => {
   const { email, subject } = body;
   if ((email === undefined) === (subject === undefined)) return { error: 'give exactly one of email or subject' };
@@ -87,7 +116,11 @@ export const validateGrant = async (body: Record<string, unknown>, now: number):
   if ('error' in expiresAt) return expiresAt;
   const note = shortText(body.note, 200);
   if ('error' in note) return { error: `note ${note.error}` };
-  return { value: { ...target.value, role: body.role as Role, note: note.value, expiresAt: expiresAt.value } };
+  const pro = proOf(body.pro);
+  if ('error' in pro) return pro;
+  const requestId = requestIdOf(body.requestId);
+  if ('error' in requestId) return requestId;
+  return { value: { ...target.value, role: body.role as Role, note: note.value, expiresAt: expiresAt.value, pro: pro.value, requestId: requestId.value } };
 };
 
 export const validateRevoke = (body: Record<string, unknown>): Checked<string> => {
@@ -113,9 +146,23 @@ export const grantView = (row: GrantRow, now: number, accounts = 0) => ({
   expiresAt: row.expiresAt,
   revokedAt: row.revokedAt,
   revokeReason: row.revokeReason,
+  pro: row.pro === 1,
   state: grantState(row, now),
   accounts,
 });
+
+/**
+ * Whether a stored grant is the one this request asked for, so a replayed requestId can be answered with it. The
+ * expiry is compared as a length (days), because the replay arrives later than the first send.
+ */
+export const sameRequest = (row: GrantRow, grant: NewGrant, now: number): boolean =>
+  row.target === grant.target &&
+  row.role === grant.role &&
+  (row.note ?? null) === grant.note &&
+  (row.pro === 1) === grant.pro &&
+  lengthOf(row.expiresAt, row.createdAt) === lengthOf(grant.expiresAt, now);
+
+const lengthOf = (expiresAt: number | null, from: number): number | null => (expiresAt === null ? null : expiresAt - from);
 
 /** SQL condition and parameters for a live grant (neither revoked nor expired). */
 export const LIVE = 'revokedAt IS NULL AND (expiresAt IS NULL OR expiresAt > ?)';
