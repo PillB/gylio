@@ -33,10 +33,10 @@ afterEach(() => {
 });
 
 describe('the admin console', () => {
-  it('on the Cloudflare site opens on the QA inbox, with no Pro gifts it could not send', async () => {
+  it('on the Cloudflare site opens on the QA inbox, has sign-in access, and no Pro gifts it could not send', async () => {
     vi.stubEnv('VITE_BILLING_ENABLED', 'false');
     render(<AdminPage />);
-    expect(tabNames()).toEqual(['QA inbox', 'Analytics']);
+    expect(tabNames()).toEqual(['QA inbox', 'Analytics', 'Sign-in access']);
     expect(screen.getByRole('tab', { name: 'QA inbox' }).getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('No reports match these filters.')).toBeTruthy();
     expect(api.feedback).toHaveBeenCalledWith({ status: 'new', kind: '' });

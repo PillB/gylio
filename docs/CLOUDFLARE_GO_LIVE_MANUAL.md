@@ -62,12 +62,22 @@ Do not announce sign-up publicly before `signupOpen` shows `true` in the health 
 ## 4c. Open the admin console for yourself (optional, any time after the first deploy)
 The admin console (the QA inbox with everyone's bug reports, and the analytics summary) opens only for the sign-in ids in the `ADMIN_SUBJECTS` secret. With no secret set it opens for no one, which is safe. The list stays out of the repository.
 
-1. Sign in on `https://gylio.app` once, so your account exists.
+1. Sign in on `https://gylio.app` once, so Clerk has your user. While sign-up is closed the app answers that it is closed; that is expected, and once your id is in the list your account is created on the next sign-in.
 2. Clerk dashboard (production instance), Users, open your user, copy the **User ID** (it starts with `user_`).
 3. On your Mac, from the repository root: `bash worker/scripts/secret.sh ADMIN_SUBJECTS`. At the hidden prompt, paste the id. For more than one admin, paste the ids separated by commas, for example `user_aaa,user_bbb`.
 4. Reload Gylio. Settings, About now shows **Admin console**. It takes effect at once, needs no deploy, and stays set across deploys. To remove someone, run the same command with the shorter list.
 
 The Worker checks the list again on every admin request, so the link appearing is never what grants access.
+
+## 4d. Let testers and people you pick sign in while sign-up is closed (optional)
+This works like PyArcana's tester grants. While sign-up is closed, a person you grant access to can sign in and get an account; everyone else still gets "sign-up is closed". Once sign-up opens, grants stop mattering.
+
+1. Redeploy once (section 4 script), which adds the new tables.
+2. Admin console, **Sign-in access** tab. Type the person's **sign-in id** (Clerk, Users, User ID, starts with `user_`), or their email address. Pick a role (tester or invited), a length (7, 30, 90, 365 days or no end) and an optional private note. Press **Give access**.
+3. Someone who tried to sign in before you granted them sees their sign-in id in Settings, Sync, so they can send it to you.
+4. To end access, open the list, write a reason and press **Remove access**. Their data stays; they can no longer sync until you grant again or sign-up opens. It takes effect within a minute.
+
+Granting by email needs the address in the sign-in token, which Clerk leaves out by default. Clerk dashboard, Sessions, Customize session token, add `{"email": "{{user.primary_email_address}}"}`. Without it, grant by sign-in id. The Worker stores only a hash of the address and a short hint such as `a...@gmail.com`, and compares addresses exactly apart from letter case (it does not treat `a.b@gmail.com` and `ab@gmail.com` as the same person). Every grant and removal is written to an admin audit table with who did it.
 
 ## 5. Protect it (free)
 0. GitHub, repository Settings, Rules, Rulesets: create a ruleset for the `main` branch with "Restrict deletions" and "Block force pushes" on, and "Require a pull request before merging" with "Require review from Code Owners" (the owners are listed in `.github/CODEOWNERS`) and the CI checks required. This cannot be done from code; it is the one repository setting that stops a mistaken push from reaching the deploy path. Because you are the only owner, GitHub will let you bypass the review for yourself; that is acceptable and keeps you from locking yourself out.
@@ -84,6 +94,7 @@ What the Cloudflare build calls, all on `https://gylio.app` and all under `/api/
 - `POST /api/feedback` and `GET /api/feedback/mine`: sending a bug report, idea or question from the Feedback button or the report page, and seeing what happened to your own, signed in only. At most 20 reports a day per person.
 - `GET /api/me/admin`: whether to show the admin console to the person signed in (section 4c), asked once per visit when Settings or the console opens.
 - `GET /api/admin/feedback`, `PATCH /api/admin/feedback/<id>` and `GET /api/admin/analytics?days=<n>`: the admin console (QA inbox, triage and the analytics summary), for the ids in `ADMIN_SUBJECTS` only; everyone else gets 403.
+- `GET /api/admin/access?state=<active|expired|revoked|all>`, `POST /api/admin/access` and `POST /api/admin/access/<id>/revoke`: sign-in access grants (section 4d), admins only.
 - `POST /api/analytics/events`: product-analytics events (what happened, never who: no account id and nothing a person typed), signed in or not, from `https://gylio.app` only. The Worker stops taking them at half of any daily allowance, so they can never be what pauses sync; the app keeps them queued and sends them later.
 - `GET /api/v1/health`: only the deploy scripts and your checks; the app never calls it.
 - `GET /api/me/export` and `DELETE /api/me` exist on the Worker for the account thread; the app does not call them yet.

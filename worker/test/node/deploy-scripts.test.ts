@@ -636,16 +636,18 @@ describe('redeploy', () => {
   });
 
   describe('CI and live checks', () => {
-    // One fake server plays GitHub's check-runs API and the live site.
+    // One fake server plays GitHub's check-runs and workflow-runs APIs and the live site.
     let fake: http.Server;
     let base = '';
-    let checkRuns: { name: string; status: string; conclusion: string | null }[] = [];
+    let checkRuns: { name: string; status: string; conclusion: string | null; check_suite?: { id: number } }[] = [];
+    let workflowRuns: { name: string; event: string; check_suite_id: number }[] | null = [];
     let liveSha = '';
     let healthStatus = 200;
     let askedFor: string[] = [];
     beforeEach(async () => {
       askedFor = [];
       healthStatus = 200;
+      workflowRuns = [];
       fake = http.createServer((req, res) => {
         const url = String(req.url);
         askedFor.push(url);
@@ -653,6 +655,9 @@ describe('redeploy', () => {
           res.writeHead(status, { 'content-type': type, ...headers });
           res.end(body);
         };
+        if (url.startsWith('/repos/PillB/gylio/actions/runs?head_sha=')) {
+          return workflowRuns ? send(200, 'application/json', JSON.stringify({ workflow_runs: workflowRuns })) : send(500, 'application/json', '{}');
+        }
         if (url.startsWith('/repos/PillB/gylio/commits/')) return send(200, 'application/json', JSON.stringify({ total_count: checkRuns.length, check_runs: checkRuns }));
         if (url.startsWith('/deployment.json')) return send(200, 'application/json', JSON.stringify({ git_sha: liveSha }));
         if (url === '/') return send(200, 'text/html', '<div id="root"></div>', { 'strict-transport-security': 'max-age=1', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' });
@@ -689,6 +694,46 @@ describe('redeploy', () => {
       expect(result.output).toContain('still running');
       checkRuns = [];
       result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('no CI checks');
+      expect(wranglerCalls()).toEqual([]);
+    });
+
+    // The synthetic monitor runs on a timer and lands its check on main's newest commit. When gylio.app is down it
+    // fails, and counting it would block the deploy that fixes the site.
+    const ciSuite = { check_suite: { id: 1 } };
+    const monitorFailed = { name: 'smoke', status: 'completed', conclusion: 'failure', check_suite: { id: 9 } };
+    const monitorRun = { name: 'Synthetic monitor', event: 'schedule', check_suite_id: 9 };
+
+    it('sets aside a failed scheduled monitor on the commit, says so, and deploys', async () => {
+      checkRuns = [...green.map((r) => ({ ...r, ...ciSuite })), monitorFailed];
+      workflowRuns = [{ name: 'CI', event: 'push', check_suite_id: 1 }, monitorRun];
+      liveSha = shortHead();
+      const result = await run('redeploy.sh', { env: { ...withCi, ...withLive, GYLIO_GITHUB_API: base, GYLIO_LIVE_URL: base } });
+      expect(result.code).toBe(0);
+      expect(result.output).toContain('CI passed on');
+      expect(result.output).toContain('2 checks green. Set aside, because they test the live site and not this commit: Synthetic monitor.');
+      expect(wranglerCalls()).toContain('deploy');
+    });
+
+    it('still stops on a failed check of the push, and on the monitor when GitHub will not say what started it', async () => {
+      checkRuns = [green[0], { name: 'Browser audit (webkit)', status: 'completed', conclusion: 'failure', ...ciSuite }, monitorFailed];
+      workflowRuns = [{ name: 'CI', event: 'push', check_suite_id: 1 }, monitorRun];
+      let result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('Failed: Browser audit (webkit) (failure).');
+      checkRuns = [...green.map((r) => ({ ...r, ...ciSuite })), monitorFailed];
+      workflowRuns = null;
+      result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
+      expect(result.code).toBe(1);
+      expect(result.output).toContain('Failed: smoke (failure).');
+      expect(wranglerCalls()).toEqual([]);
+    });
+
+    it('does not count scheduled runs as CI: a commit with only the monitor has no CI checks yet', async () => {
+      checkRuns = [{ ...monitorFailed, conclusion: 'success' }];
+      workflowRuns = [monitorRun];
+      const result = await run('redeploy.sh', { env: { ...withCi, GYLIO_GITHUB_API: base } });
       expect(result.code).toBe(1);
       expect(result.output).toContain('no CI checks');
       expect(wranglerCalls()).toEqual([]);

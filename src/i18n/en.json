@@ -1271,7 +1271,8 @@
       "economy": "Sync is running gently today to stay inside the free limits.",
       "otherAccount": "This device still holds data from a different account, so nothing is sent yet. Nothing has been lost or changed.",
       "claim": "Add this device's data to this account",
-      "otherAccountHint": "If you would rather keep them apart, sign out from the profile menu and sign back in to the other account."
+      "otherAccountHint": "If you would rather keep them apart, sign out from the profile menu and sign back in to the other account.",
+      "signInId": "Invited to try Gylio early? Send this sign-in id to the person who invited you:"
     }
   },
   "calendarSuggestedFocusHeading": "Suggested focus windows",

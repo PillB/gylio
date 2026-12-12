@@ -35,3 +35,4 @@ playwright-report/
 # Build / cache
 .vite/
 .lighthouseci/
+lighthouse-reports/

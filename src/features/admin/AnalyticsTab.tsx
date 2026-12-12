@@ -1,12 +1,15 @@
 /**
  * AnalyticsTab — what people do in Gylio, from the events the app sends
  * (no personal data). Summary first, then the funnel, A/B tests, ads, all events.
+ * Each A/B test gets a readout that follows docs/billing/AB_TESTING.md: split check first, no result before the
+ * planned size. Activation is the share of sessions that did the first useful thing.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { adminApi, type AnalyticsSummary, type RoutineLimitRow } from '../billing/billingApi';
 import { HealthSection } from './HealthSection';
+import { PLANNED_PER_ARM, readExperiments, type Readout } from '../experiments/readout';
 
 const RANGES = [1, 7, 30, 90];
 const pct = (x: number, locale: string) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(x);
@@ -40,6 +43,41 @@ function RoutineLimitTable({ rows = [] }: { rows?: RoutineLimitRow[] }) {
   );
 }
 
+const ACTIVATION_EVENTS = ['task_completed', 'routine_created'];
+
+/** Share of sessions in the period that completed a task or made a routine (Hormozi lens: activation). */
+function ActivationTable({ data }: { data: AnalyticsSummary }) {
+  const { t, i18n } = useTranslation();
+  const n = (x: number) => new Intl.NumberFormat(i18n.language).format(x);
+  const rows = ACTIVATION_EVENTS.map((name) => {
+    const sessions = data.totals.find((r) => r.name === name)?.sessions ?? 0;
+    return [t(`admin.analytics.activation.${name}`), n(sessions), data.sessions ? pct(sessions / data.sessions, i18n.language) : '—'];
+  });
+  return <Table caption={t('admin.analytics.activation.heading')} headers={['', t('admin.analytics.sessions'), '%']} rows={rows} />;
+}
+
+function verdictText(r: Readout, t: (key: string, options?: Record<string, unknown>) => string, locale: string): string {
+  const n = (x: number) => new Intl.NumberFormat(locale).format(x);
+  const options = {
+    smallest: n(r.smallestArm), planned: n(r.planned),
+    variant: r.leader?.variant, control: r.leader?.control,
+    difference: r.leader ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(r.leader.difference) * 100) : '',
+    p: r.leader?.pValue != null ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(r.leader.pValue) : '',
+  };
+  return t(`admin.analytics.readout.${r.verdict}`, options);
+}
+
+/** What may be concluded from each test today. */
+function ReadoutTable({ data }: { data: AnalyticsSummary }) {
+  const { t, i18n } = useTranslation();
+  const k = (key: string) => t(`admin.analytics.${key}`);
+  const readouts = readExperiments(data.experiments);
+  return (
+    <Table caption={k('readout.heading')} headers={[k('experiment'), k('readout.verdict')]}
+      rows={readouts.map((r) => [r.experiment, verdictText(r, t, i18n.language)])} />
+  );
+}
+
 function Sections({ data }: { data: AnalyticsSummary }) {
   const { t, i18n } = useTranslation();
   const n = (x: number) => new Intl.NumberFormat(i18n.language).format(x);
@@ -51,7 +89,9 @@ function Sections({ data }: { data: AnalyticsSummary }) {
       <Table caption={t('admin.analytics.abHeading')}
         headers={[t('admin.analytics.experiment'), t('admin.analytics.variant'), t('admin.analytics.exposed'), t('admin.analytics.trials'), t('admin.analytics.trialRate')]}
         rows={data.experiments.map((e) => [e.experiment, e.variant, n(e.exposed), n(e.trials), pct(e.trialRate, i18n.language)])} />
-      <p style={{ margin: 0, fontSize: '0.8125rem' }}>{t('admin.analytics.abNote')}</p>
+      <ReadoutTable data={data} />
+      <p style={{ margin: 0, fontSize: '0.8125rem' }}>{t('admin.analytics.abNote', { planned: n(PLANNED_PER_ARM) })}</p>
+      <ActivationTable data={data} />
       <RoutineLimitTable rows={data.routineLimit} />
       <Table caption={t('admin.analytics.adsHeading')}
         headers={[t('admin.analytics.provider'), t('admin.analytics.placement'), t('admin.analytics.impressions'), t('admin.analytics.clicks'), t('admin.analytics.ctr')]}
