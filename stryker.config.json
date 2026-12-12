@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/features/experiments/analysis.ts",
+    "src/features/experiments/experiments.ts",
+    "src/core/sync/policy.ts",
+    "src/core/sync/conflict.ts",
+    "src/core/utils/dateKey.ts",
+    "src/core/utils/rewardLedger.ts",
+    "src/features/budget/utils/budgetTotals.ts",
+    "src/features/budget/utils/budgetValidation.ts",
+    "src/features/budget/utils/debtPayoff.ts",
+    "src/features/calendar/utils/eventForm.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "thresholds": { "high": 85, "low": 70, "break": 60 },
+  "concurrency": 4,
+  "timeoutMS": 20000,
+  "tempDirName": ".stryker-tmp"
+}

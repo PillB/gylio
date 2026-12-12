@@ -217,8 +217,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-resolute
       options: --user 1001
-    # The audit has its own limit below; the job limit adds 10 minutes for the image pull and the other steps.
-    timeout-minutes: 25
+    # The audit has its own limit below; the job limit adds 15 minutes for the image pull, the
+    # screenshot comparison (5) and the other steps.
+    timeout-minutes: 30
     env:
       CI: true
     steps:
@@ -238,6 +239,37 @@ jobs:
       - name: Browser audit
         timeout-minutes: 15
         run: npx playwright test --project=chromium
+
+      # Screenshot comparison of the main screens (e2e/visual.spec.ts). The reference images come from the newest push
+      # to main, kept in the Actions cache. A push to main rewrites them from its own commit and then compares a second
+      # run with them, so a screen that does not render the same way twice fails on main instead of on later PRs.
+      - name: Restore reference screenshots from main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .visual-baselines
+          key: visual-baselines-${{ github.sha }}
+          restore-keys: visual-baselines-
+
+      - name: Screenshot comparison
+        timeout-minutes: 5
+        env:
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          export VISUAL_BASELINES="$PWD/.visual-baselines"
+          if [ "$ON_MAIN" = "true" ]; then
+            npx playwright test e2e/visual.spec.ts --project=chromium --update-snapshots=all
+            npx playwright test e2e/visual.spec.ts --project=chromium --update-snapshots=none
+          else
+            npx playwright test e2e/visual.spec.ts --project=chromium --update-snapshots=missing
+          fi
+          echo "Reference screenshots: $(ls "$VISUAL_BASELINES" 2>/dev/null | wc -l)"
+
+      - name: Keep the reference screenshots of this main commit
+        if: github.ref == 'refs/heads/main' && success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .visual-baselines
+          key: visual-baselines-${{ github.sha }}
 
       - name: Upload Playwright audit evidence
         if: always()
