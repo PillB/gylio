@@ -97,7 +97,7 @@ export function track(name: string, props?: Record<string, unknown>): void {
   writeQueue(queue);
 
   // Delivery: upload.ts drains this queue to the Gylio API (POST
-  // /api/analytics/events) every 20s and on page hide when the build has a
+  // /api/analytics/events) every 60s and on page hide when the build has a
   // backend (VITE_BILLING_ENABLED=true). Static previews keep events local.
 }
 
