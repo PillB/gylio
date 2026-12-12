@@ -62,7 +62,7 @@ function verdictText(r: Readout, t: (key: string, options?: Record<string, unkno
     smallest: n(r.smallestArm), planned: n(r.planned),
     variant: r.leader?.variant, control: r.leader?.control,
     difference: r.leader ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(r.leader.difference) * 100) : '',
-    p: r.leader ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(r.leader.pValue) : '',
+    p: r.leader?.pValue != null ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(r.leader.pValue) : '',
   };
   return t(`admin.analytics.readout.${r.verdict}`, options);
 }

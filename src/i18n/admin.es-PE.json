@@ -151,6 +151,7 @@
       "no_data": "Todavía nadie ha visto esta prueba.",
       "split_off": "Los grupos no tienen el tamaño que espera el plan, así que el resultado no es confiable. Revisa cómo se asigna a las personas y cómo se registran las vistas antes de leerlo.",
       "collecting": "Aún recogiendo datos: el grupo más pequeño tiene {{smallest}} de las {{planned}} sesiones previstas.",
+      "plan_reached": "Se alcanzó el tamaño previsto. {{variant}} difiere de {{control}} en {{difference}} puntos de tasa de prueba. Sin prueba de significancia: son sesiones, y una persona puede tener varias.",
       "no_difference": "No hay una diferencia clara con {{control}} al tamaño previsto.",
       "variant_better": "{{variant}} tiene una tasa de prueba {{difference}} puntos más alta que {{control}} (p = {{p}}).",
       "variant_worse": "{{variant}} tiene una tasa de prueba {{difference}} puntos más baja que {{control}} (p = {{p}})."

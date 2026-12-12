@@ -151,6 +151,7 @@
       "no_data": "No one has been shown this test yet.",
       "split_off": "The groups are not the size the plan expects, so the result can't be trusted. Check how people are assigned and how views are recorded before reading it.",
       "collecting": "Still collecting: the smallest group has {{smallest}} of the {{planned}} sessions planned.",
+      "plan_reached": "Planned size reached. {{variant}} differs from {{control}} by {{difference}} points in trial rate. Not tested for significance: these are sessions, and one person can have several.",
       "no_difference": "No clear difference from {{control}} at the planned size.",
       "variant_better": "{{variant}} has a trial rate {{difference}} points higher than {{control}} (p = {{p}}).",
       "variant_worse": "{{variant}} has a trial rate {{difference}} points lower than {{control}} (p = {{p}})."

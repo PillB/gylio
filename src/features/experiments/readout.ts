@@ -6,13 +6,21 @@
  * data being read, because sizing a test from its own early numbers is a form of peeking. Several variants against
  * one control are compared with a Bonferroni-adjusted threshold, so a three-arm test is not twice as likely to show a
  * false winner as a two-arm one.
+ *
+ * Exposures arrive counted by session, while a person keeps their variant across sessions. Sessions of one person are
+ * not independent, so a p-value over sessions is too small and its verdict would be miscalibrated. Session counts
+ * therefore stop at 'plan_reached' with the observed difference and no significance call; the test verdicts run only
+ * on counts by assigned person, which the analytics do not collect today.
  */
 import { EXPERIMENTS } from './experiments';
 import { chiSquareSurvival, sampleRatioMismatch } from './analysis';
 
 export type ExposureRow = { experiment: string; variant: string; exposed: number; trials: number };
 
-export type Verdict = 'no_data' | 'split_off' | 'collecting' | 'no_difference' | 'variant_better' | 'variant_worse';
+export type Verdict = 'no_data' | 'split_off' | 'collecting' | 'plan_reached' | 'no_difference' | 'variant_better' | 'variant_worse';
+
+/** What one exposure row counts: browser sessions, or people (the unit that is assigned a variant). */
+export type Unit = 'session' | 'person';
 
 export type Readout = {
   experiment: string;
@@ -23,7 +31,7 @@ export type Readout = {
   /** p-value of the sample ratio check, when it could be run. */
   splitPValue: number | null;
   /** Only once every variant has reached the planned size. */
-  leader: { variant: string; control: string; difference: number; pValue: number } | null;
+  leader: { variant: string; control: string; difference: number; pValue: number | null } | null;
 };
 
 /** Sessions per variant set in advance; the admin note quotes this number. */
@@ -61,11 +69,20 @@ function leaderOf(arms: readonly ExposureRow[]): NonNullable<Readout['leader']> 
 }
 
 function verdictOf(leader: NonNullable<Readout['leader']>, comparisons: number): Verdict {
-  if (leader.pValue >= ALPHA / comparisons) return 'no_difference';
+  if (leader.pValue === null || leader.pValue >= ALPHA / comparisons) return 'no_difference';
   return leader.difference > 0 ? 'variant_better' : 'variant_worse';
 }
 
-export function readExperiment(rows: readonly ExposureRow[], experiment: string): Readout {
+/** The variant furthest from the control in trial rate, without a test: for session counts. */
+function largestDifferenceOf(arms: readonly ExposureRow[]): NonNullable<Readout['leader']> {
+  const [control, ...rest] = arms;
+  const rate = (r: ExposureRow) => r.trials / r.exposed;
+  return rest
+    .map((r) => ({ variant: r.variant, control: control.variant, difference: rate(r) - rate(control), pValue: null }))
+    .reduce((best, next) => (Math.abs(next.difference) > Math.abs(best.difference) ? next : best));
+}
+
+export function readExperiment(rows: readonly ExposureRow[], experiment: string, unit: Unit = 'session'): Readout {
   const { arms, weights } = armsOf(rows, experiment);
   const planned = PLANS[experiment] ?? PLANNED_PER_ARM;
   const smallestArm = arms.length ? Math.min(...arms.map((a) => a.exposed)) : 0;
@@ -75,11 +92,12 @@ export function readExperiment(rows: readonly ExposureRow[], experiment: string)
   const split = sampleRatioMismatch(arms.map((a) => a.exposed), weights);
   if (split.mismatch) return { ...base, splitPValue: split.pValue, verdict: 'split_off' };
   if (smallestArm < planned) return { ...base, splitPValue: split.pValue, verdict: 'collecting' };
+  if (unit === 'session') return { ...base, splitPValue: split.pValue, leader: largestDifferenceOf(arms), verdict: 'plan_reached' };
   const leader = leaderOf(arms);
   return { ...base, splitPValue: split.pValue, leader, verdict: verdictOf(leader, arms.length - 1) };
 }
 
 /** One readout per test that has any exposure, in name order. */
-export function readExperiments(rows: readonly ExposureRow[]): Readout[] {
-  return [...new Set(rows.map((r) => r.experiment))].sort().map((name) => readExperiment(rows, name));
+export function readExperiments(rows: readonly ExposureRow[], unit: Unit = 'session'): Readout[] {
+  return [...new Set(rows.map((r) => r.experiment))].sort().map((name) => readExperiment(rows, name, unit));
 }

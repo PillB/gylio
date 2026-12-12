@@ -43,27 +43,42 @@ describe('readExperiment', () => {
     expect(result).toMatchObject({ verdict: 'collecting', smallestArm: n - 1, planned: n, leader: null });
   });
 
+  // Exposures counted by session: one person's sessions are not independent, so no significance call is made.
+  it('on session counts, stops at the planned size with the largest difference and no p-value, however large', () => {
+    const rows = [
+      row('routine_free_limit', 'three', 8000, 400),
+      row('routine_free_limit', 'three_plus_surprise', 8000, 1600),
+      row('routine_free_limit', 'five', 8000, 500),
+    ];
+    const result = readExperiment(rows, 'routine_free_limit');
+    expect(result.verdict).toBe('plan_reached');
+    expect(result.leader).toMatchObject({ variant: 'three_plus_surprise', control: 'three', pValue: null });
+    expect(result.leader?.difference).toBeCloseTo(0.15, 6);
+    expect(readExperiments(rows).map((r) => r.verdict)).toEqual(['plan_reached']);
+    expect(readExperiments(rows, 'person').map((r) => r.verdict)).toEqual(['variant_better']);
+  });
+
   it('names the better variant against the control once both are at size', () => {
-    const result = readExperiment([row('trial_cta_copy', 'try_free_no_card', 8000, 900), row('trial_cta_copy', 'start_trial', 8000, 800)], 'trial_cta_copy');
+    const result = readExperiment([row('trial_cta_copy', 'try_free_no_card', 8000, 900), row('trial_cta_copy', 'start_trial', 8000, 800)], 'trial_cta_copy', 'person');
     expect(result.verdict).toBe('variant_better');
     expect(result.leader).toMatchObject({ variant: 'try_free_no_card', control: 'start_trial' });
     expect(result.leader?.difference).toBeCloseTo(0.0125, 6);
   });
 
   it('reports a worse variant and a non-difference as such', () => {
-    const worse = readExperiment([row('trial_cta_copy', 'start_trial', 8000, 800), row('trial_cta_copy', 'try_free_no_card', 8000, 700)], 'trial_cta_copy');
-    const same = readExperiment([row('trial_cta_copy', 'start_trial', 8000, 800), row('trial_cta_copy', 'try_free_no_card', 8000, 820)], 'trial_cta_copy');
+    const worse = readExperiment([row('trial_cta_copy', 'start_trial', 8000, 800), row('trial_cta_copy', 'try_free_no_card', 8000, 700)], 'trial_cta_copy', 'person');
+    const same = readExperiment([row('trial_cta_copy', 'start_trial', 8000, 800), row('trial_cta_copy', 'try_free_no_card', 8000, 820)], 'trial_cta_copy', 'person');
     expect(worse.verdict).toBe('variant_worse');
     expect(same.verdict).toBe('no_difference');
   });
 
   it('raises the bar for each extra variant, so p = 0.039 wins with two arms but not with three', () => {
-    const two = readExperiment([row('budget_quick_add', 'none', 8000, 800), row('budget_quick_add', 'top', 8000, 880)], 'budget_quick_add');
+    const two = readExperiment([row('budget_quick_add', 'none', 8000, 800), row('budget_quick_add', 'top', 8000, 880)], 'budget_quick_add', 'person');
     const three = readExperiment([
       row('routine_free_limit', 'three', 8000, 800),
       row('routine_free_limit', 'three_plus_surprise', 8000, 880),
       row('routine_free_limit', 'five', 8000, 820),
-    ], 'routine_free_limit');
+    ], 'routine_free_limit', 'person');
     expect(two.leader?.pValue).toBeCloseTo(0.0391, 3);
     expect(two.verdict).toBe('variant_better');
     expect(three.leader?.variant).toBe('three_plus_surprise');
@@ -73,7 +88,7 @@ describe('readExperiment', () => {
   it('uses a per-test plan when one is written down', () => {
     PLANS.calendar_default_phone = 500;
     try {
-      const result = readExperiment([row('calendar_default_phone', 'day', 600, 60), row('calendar_default_phone', 'week', 600, 61)], 'calendar_default_phone');
+      const result = readExperiment([row('calendar_default_phone', 'day', 600, 60), row('calendar_default_phone', 'week', 600, 61)], 'calendar_default_phone', 'person');
       expect(result).toMatchObject({ planned: 500, verdict: 'no_difference' });
     } finally {
       delete PLANS.calendar_default_phone;
