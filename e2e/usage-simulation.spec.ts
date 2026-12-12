@@ -68,10 +68,18 @@ async function finishTask(page: Page, title: string) {
   await expect(box).toBeChecked();
 }
 
+/**
+ * Reads Rewards once its figures are on screen. The navigation changes the address before the new screen has drawn,
+ * so waiting for "Loading…" to be absent can pass on the previous screen (CI on main, 2026-12-08: the text read was
+ * Tasks), or just before Rewards starts loading (the retry read "Loading…"). The progress panel only renders after
+ * Rewards has loaded its figures, so it is the signal to wait for.
+ */
 async function rewardsText(page: Page): Promise<string> {
   await go(page, 'rewards');
-  await expect(page.getByRole('main').getByText('Loading…')).toHaveCount(0);
-  return (await page.getByRole('main').innerText()).replace(/\s+/g, ' ');
+  const main = page.getByRole('main');
+  await expect(main.locator('[data-tour="rewards-progress"]'), 'Rewards progress panel after loading').toBeVisible();
+  await expect(main.getByText('Loading…'), 'Rewards still loading').toHaveCount(0);
+  return (await main.innerText()).replace(/\s+/g, ' ');
 }
 
 test.describe('a first week and a first month, one screen after another', () => {
@@ -172,22 +180,22 @@ test.describe('a first week and a first month, one screen after another', () => 
     await page.locator('select').filter({ hasText: 'Select category' }).selectOption({ label: 'Food & Groceries' });
     await page.getByLabel(/^date/i).first().fill('2026-11-02');
     await page.getByRole('button', { name: /add transaction/i }).click();
-    await expect(page.getByText(/85\.50\s*\/\s*300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
     await everyScreenStillWorks(page, 'november budget');
 
     // Every screen has been visited; the figures are the same when the person comes back to the budget.
     await go(page, 'budget');
     await period.fill('2026-11');
-    await expect(page.getByText(/85\.50\s*\/\s*300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
 
     // December: a new month is empty, and November is untouched after a reload and a day count of 30.
     await nextDay(page, '2026-12-01', 'budget');
     await period.fill('2026-12');
     await expect(page.getByText('Salary', { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/85\.50\s*\/\s*300\.00/).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true })).toHaveCount(0);
     await period.fill('2026-11');
     await expect(page.getByText('Salary', { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText(/85\.50\s*\/\s*300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
     await everyScreenStillWorks(page, 'month rolled over');
     expect(problems).toEqual([]);
   });

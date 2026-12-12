@@ -4,7 +4,7 @@ import './styles/fonts.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { ClerkProvider } from '@clerk/clerk-react';
+import { LocalizedClerkProvider } from './core/account/LocalizedClerkProvider';
 
 import App from './App.jsx';
 import { OnboardingFlowProvider } from './hooks/useOnboardingFlow.jsx';
@@ -31,31 +31,34 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 const providers = (
+  <ThemeProvider>
+    <ToastProvider>
+      <TaskTimerProvider>
+        <TimeTrackerProvider>
+        <TimeTrackerBar />
+        <GuidedTourProvider>
+          <OnboardingFlowProvider>
+            <AccessibilityProvider>
+              <App clerkEnabled={Boolean(PUBLISHABLE_KEY)} />
+              <LegalFooter />
+              <ToastStack />
+            </AccessibilityProvider>
+          </OnboardingFlowProvider>
+        </GuidedTourProvider>
+        </TimeTrackerProvider>
+      </TaskTimerProvider>
+    </ToastProvider>
+  </ThemeProvider>
+);
+
+// Clerk sits inside the i18n provider so its sign-in and sign-up cards follow the language picker.
+const app = (
   <React.StrictMode>
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider>
-        <ToastProvider>
-          <TaskTimerProvider>
-            <TimeTrackerProvider>
-            <TimeTrackerBar />
-            <GuidedTourProvider>
-              <OnboardingFlowProvider>
-                <AccessibilityProvider>
-                  <App clerkEnabled={Boolean(PUBLISHABLE_KEY)} />
-                  <LegalFooter />
-                  <ToastStack />
-                </AccessibilityProvider>
-              </OnboardingFlowProvider>
-            </GuidedTourProvider>
-            </TimeTrackerProvider>
-          </TaskTimerProvider>
-        </ToastProvider>
-      </ThemeProvider>
+      {PUBLISHABLE_KEY ? <LocalizedClerkProvider publishableKey={PUBLISHABLE_KEY}>{providers}</LocalizedClerkProvider> : providers}
     </I18nextProvider>
   </React.StrictMode>
 );
-
-const app = PUBLISHABLE_KEY ? <ClerkProvider publishableKey={PUBLISHABLE_KEY}>{providers}</ClerkProvider> : providers;
 
 // The text for the person's language is fetched on its own (src/i18n/catalogs.js). The app is drawn once it is in,
 // so no screen shows keys in place of words; if it cannot be fetched, a plain page offers a reload.

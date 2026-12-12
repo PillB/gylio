@@ -12,6 +12,9 @@ NODE_MIN_MINOR=18
 DATABASE_NAME="gylio"
 PLACEHOLDER_PREFIX="TODO_"
 CF_API_BASE="${GYLIO_CF_API_BASE:-https://api.cloudflare.com/client/v4}"
+GITHUB_REPO="PillB/gylio"
+GITHUB_API="${GYLIO_GITHUB_API:-https://api.github.com}"
+LIVE_URL="${GYLIO_LIVE_URL:-https://gylio.app}"
 
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKER_DIR="$(cd "$LIB_DIR/.." && pwd)"
@@ -267,6 +270,38 @@ check_privacy_page() {
     HOLDER_NOTE="The built privacy page does not name the holder."
     HOLDER_VALUE=""
   fi
+}
+
+# The step number goes in front of each stage, as in PyArcana's redeploy, so a stop says how far it got.
+stage() { printf '\n== %s\n' "$*"; }
+
+# A stop after `wrangler deploy` ran: the new version may be live, so "Nothing was deployed" would be false.
+stop_after_deploy() {
+  printf 'Stopped: %s\n' "$*" >&2
+  printf 'The Worker WAS deployed. Look at %s/api/v1/health now. To go back: Cloudflare dashboard, Workers & Pages, gylio-api, Deployments, roll back.\n' "$LIVE_URL" >&2
+  exit 1
+}
+
+# Stops unless every CI check on this exact commit finished green on GitHub. GYLIO_SKIP_CI_CHECK=1 skips it, out loud.
+check_ci_green() {
+  local sha="$1" line
+  if [ "${GYLIO_SKIP_CI_CHECK:-}" = 1 ]; then
+    say "CI check SKIPPED (GYLIO_SKIP_CI_CHECK=1): deploying $sha without asking GitHub whether its checks passed."
+    return 0
+  fi
+  line="$(node "$LIB_DIR/ci-status.mjs" "$GITHUB_API" "$GITHUB_REPO" "$sha")" || die "$line"
+  say "$line"
+}
+
+# After the deploy: waits until the site serves this commit, then runs the synthetic checks. GYLIO_SKIP_LIVE_CHECK=1 skips it.
+check_live() {
+  local sha="$1"
+  if [ "${GYLIO_SKIP_LIVE_CHECK:-}" = 1 ]; then
+    say "Live check SKIPPED (GYLIO_SKIP_LIVE_CHECK=1): open $LIVE_URL/deployment.json and $LIVE_URL/api/v1/health yourself."
+    return 0
+  fi
+  say "Checking that $LIVE_URL serves commit $sha (up to three minutes)..."
+  node "$LIB_DIR/live-check.mjs" "$LIVE_URL" "$sha" || stop_after_deploy "$LIVE_URL does not serve commit $sha with every check passing (see the FAIL lines above)."
 }
 
 remind_roll_token() {

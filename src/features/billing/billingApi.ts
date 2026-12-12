@@ -153,10 +153,36 @@ export type AnalyticsSummary = {
   daily: { day: string; events: number; sessions: number }[];
 };
 
+export type HealthSummary = {
+  days: number;
+  truncated: boolean;
+  sessions: number;
+  vitals: { metric: string; samples: number; p75: number | null; good: number; poor: number }[];
+  errors: { total: number; sessions: number; kinds: { kind: string; count: number }[] };
+  crashFreeSessions: number | null;
+};
+
+/** An access grant on the Cloudflare Worker: who may sign in while sign-up is closed (worker/src/access.ts). */
+export type AccessGrant = {
+  id: string;
+  who: string | null;
+  kind: 'email' | 'subject';
+  role: 'tester' | 'invited';
+  note: string | null;
+  createdAt: number;
+  expiresAt: number | null;
+  revokedAt: number | null;
+  revokeReason: string | null;
+  state: 'active' | 'expired' | 'revoked';
+  accounts: number;
+};
+export type AccessGrantRequest = { email?: string; subject?: string; role: AccessGrant['role']; days: number | null; note?: string };
+
 export const adminApi = {
   /** Whether the person signed in may open the admin console (the Cloudflare Worker; the full server says it in the entitlement). */
   me: () => request<{ admin: boolean }>('/api/me/admin'),
   analytics: (days: number) => request<AnalyticsSummary>(`/api/admin/analytics?days=${days}`),
+  health: (days: number) => request<HealthSummary>(`/api/admin/health?days=${days}`),
   proAccess: () => request<{ users: ProUser[]; gifts: Gift[] }>('/api/admin/pro-access'),
   grantGift: (gift: GiftRequest) => request<Gift>('/api/admin/gifts', { method: 'POST', body: gift }),
   revokeGift: (id: string) => request<Gift>(`/api/admin/gifts/${encodeURIComponent(id)}/revoke`, { method: 'POST', body: {} }),
@@ -165,6 +191,11 @@ export const adminApi = {
     const qs = query.toString();
     return request<{ reports: FeedbackReport[] }>(`/api/admin/feedback${qs ? `?${qs}` : ''}`);
   },
+  accessGrants: (state: 'active' | 'expired' | 'revoked' | 'all' = 'active') =>
+    request<{ state: string; grants: AccessGrant[] }>(`/api/admin/access?state=${state}`),
+  grantAccess: (grant: AccessGrantRequest) => request<AccessGrant>('/api/admin/access', { method: 'POST', body: grant }),
+  revokeAccess: (id: string, reason: string) =>
+    request<AccessGrant>(`/api/admin/access/${encodeURIComponent(id)}/revoke`, { method: 'POST', body: { reason } }),
   triage: (id: string, patch: { status?: FeedbackStatus; adminNote?: string; severity?: Severity | null }) =>
     request<FeedbackReport>(`/api/admin/feedback/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
 };

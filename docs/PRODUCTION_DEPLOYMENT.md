@@ -17,7 +17,7 @@ Sign-in: Clerk (its own host, clerk.gylio.app)
 
 | Where | What | Deployed by |
 | --- | --- | --- |
-| `https://gylio.app` | Production: site, API and database | `bash worker/scripts/redeploy.sh`, run from `main` on the maintainer's machine ([`CLOUDFLARE_GO_LIVE_MANUAL.md`](CLOUDFLARE_GO_LIVE_MANUAL.md)) |
+| `https://gylio.app` | Production: site, API and database | `bash worker/scripts/redeploy.sh`, run from `main` on the maintainer's machine (first deploy: [`CLOUDFLARE_GO_LIVE_MANUAL.md`](CLOUDFLARE_GO_LIVE_MANUAL.md); every later one: [`worker/REDEPLOY.md`](../worker/REDEPLOY.md)) |
 | GitHub Pages, `/gylio/` | Preview of `main`, no sign-in and no API | `.github/workflows/pages.yml`, only after CI passed on that exact commit |
 
 There are no other hosts. Hosting files for other services (`firebase.json`, `vercel.json`) and the guides for them were removed on 2026-11-11: nothing was deployed there, and they described a different, cross-origin setup.

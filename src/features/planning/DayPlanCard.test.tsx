@@ -52,6 +52,13 @@ describe('DayPlanCard', () => {
     expect(screen.getByRole('status').textContent).toContain('1 of 1 fit today');
   });
 
+  it('counts a task by the person’s own time guess, so a long guess moves it to Later', () => {
+    // Low energy leaves 90 min. The preset alone (25) would fit; the guess (120) does not.
+    render(<DayPlanCard tasks={[{ id: 9, title: 'Thesis chapter', priority: 'high', focusPresetMinutes: 25, estimateMin: 120 }]} variant="cap" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Low' }));
+    expect(screen.getByLabelText('Moved to later').textContent).toBe('Thesis chapter');
+  });
+
   it('renders nothing with no tasks', () => {
     const { container } = render(<DayPlanCard tasks={[]} />);
     expect(container.textContent).toBe('');

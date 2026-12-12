@@ -36,11 +36,15 @@ const bearer = (header: string | undefined): string | null => {
   return scheme?.toLowerCase() === 'bearer' && token && rest.length === 0 ? token : null;
 };
 
-/** Returns the sign-in identity of a valid RS256 session token: Clerk's stable `sub`, never the email. */
+/**
+ * Returns the sign-in identity of a valid RS256 session token: Clerk's stable `sub`. Accounts are keyed by that,
+ * never by the email. `email` is there only when the Clerk session token was customised to carry the primary
+ * address; it is used once, to match an admin's access grant at the first sign-in while sign-up is closed (access.ts).
+ */
 export const authenticate = async (
   env: AuthEnv,
   authorization: string | undefined,
-): Promise<{ provider: 'clerk'; subject: string }> => {
+): Promise<{ provider: 'clerk'; subject: string; email?: string }> => {
   const issuer = (env.CLERK_ISSUER ?? '').trim().replace(/\/+$/, '');
   if (!issuer) throw new AuthError(503, 'AUTH_NOT_CONFIGURED', 'Authentication is not configured on this server');
   const token = bearer(authorization);
@@ -59,5 +63,6 @@ export const authenticate = async (
     throw new AuthError(401, 'UNAUTHORIZED', 'Token authorized party is not allowed');
   }
   if (typeof payload.sub !== 'string' || !payload.sub) throw new AuthError(401, 'UNAUTHORIZED', 'Token has no subject');
-  return { provider: 'clerk', subject: payload.sub };
+  const email = typeof payload.email === 'string' && payload.email.includes('@') ? payload.email : undefined;
+  return { provider: 'clerk', subject: payload.sub, ...(email ? { email } : {}) };
 };

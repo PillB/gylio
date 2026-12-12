@@ -7,7 +7,8 @@ import { LANGUAGE_KEY, firstLanguageFile } from './detection.js';
  * text is in (i18n.js, `ready`), so on a slow line this saves one whole round trip before the first screen.
  *
  * It looks at the same codes, in the same order, as i18next's language detector (detection.js) and preloads that
- * one file, under the address the app will import. After a failed download the app imports a new address
+ * one file, under the address the app will import, and marks the link when it settles so the app can wait for it
+ * (catalogs.js, preloadSettled). After a failed download the app imports a new address
  * (catalogs.js), so then it preloads nothing. Storage that throws counts as empty, as it does for the detector.
  *
  * @param {Record<string, string>} files Each language file's address in the build, by catalogue name.
@@ -28,5 +29,7 @@ export const languagePreloadScript = (files) =>
   link.rel = 'modulepreload';
   link.crossOrigin = '';
   link.href = file;
+  link.setAttribute('data-catalog', '');
+  link.onload = link.onerror = function () { link.setAttribute('data-settled', ''); };
   document.head.appendChild(link);
 })(${JSON.stringify(files)}, ${firstLanguageFile.toString()});`;

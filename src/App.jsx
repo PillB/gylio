@@ -52,7 +52,8 @@ import TrialBanner from './features/billing/TrialBanner';
 import FeedbackButton from './features/feedback/FeedbackButton';
 import { reportsEnabled, serverFeaturesEnabled } from './core/utils/serverFeatures';
 import { installErrorCapture } from './features/feedback/diagnostics';
-import { startAnalyticsUpload } from './core/analytics/upload';
+import { analyticsUploadEnabled, startAnalyticsUpload } from './core/analytics/upload';
+import { startHealthTelemetry } from './core/analytics/health';
 import { AccountSyncProvider } from './features/account/AccountSyncContext';
 import SyncConflictBanner from './features/account/SyncConflictBanner';
 import { NotFoundPage, RouteErrorPage } from './features/routeProblem/RouteProblem';
@@ -547,7 +548,7 @@ function buildAuthRouter(clerkEnabled) {
         ],
       },
     ],
-    { basename: import.meta.env.BASE_URL, future: { v7_startTransition: true } }
+    { basename: import.meta.env.BASE_URL }
   );
 }
 
@@ -562,7 +563,7 @@ function AppRouterAuthed() {
         <EntitlementProvider>
           <WholeDeviceSaving>
             <SyncRoot>
-              <RouterProvider router={router} future={{ v7_startTransition: true }} />
+              <RouterProvider router={router} />
             </SyncRoot>
           </WholeDeviceSaving>
         </EntitlementProvider>
@@ -579,7 +580,7 @@ function AppRouterNoAuth() {
     <AuthProvider clerkEnabled={false}>
       <EntitlementProvider>
         <AccountSyncProvider>
-          <RouterProvider router={router} future={{ v7_startTransition: true }} />
+          <RouterProvider router={router} />
         </AccountSyncProvider>
       </EntitlementProvider>
     </AuthProvider>
@@ -599,7 +600,13 @@ export default function App({ clerkEnabled = false }) {
       appOpenTracked = true;
       track(Events.APP_OPEN, { clerkEnabled });
     }
-    return startAnalyticsUpload();
+    const stopUpload = startAnalyticsUpload();
+    // Only where events have somewhere to go; a static preview would just fill its local queue.
+    const stopHealth = analyticsUploadEnabled() ? startHealthTelemetry(track) : () => undefined;
+    return () => {
+      stopUpload?.();
+      stopHealth();
+    };
   }, [clerkEnabled]);
 
   return clerkEnabled ? <AppRouterAuthed /> : <AppRouterNoAuth />;

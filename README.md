@@ -185,7 +185,7 @@ The root dependency advisory inventory is still retained as engineering debt evi
 
 | Where | What | How |
 | --- | --- | --- |
-| `https://gylio.app` | Production: the site and the Worker API on one origin, data in Cloudflare D1 | `bash worker/scripts/redeploy.sh` from `main`, on the maintainer's machine; see [`docs/CLOUDFLARE_GO_LIVE_MANUAL.md`](docs/CLOUDFLARE_GO_LIVE_MANUAL.md) |
+| `https://gylio.app` | Production: the site and the Worker API on one origin, data in Cloudflare D1 | `bash worker/scripts/redeploy.sh` from `main`, on the maintainer's machine; first deploy: [`docs/CLOUDFLARE_GO_LIVE_MANUAL.md`](docs/CLOUDFLARE_GO_LIVE_MANUAL.md), every later one: [`worker/REDEPLOY.md`](worker/REDEPLOY.md) |
 | GitHub Pages, under `/gylio/` | Preview of `main` without the API | `.github/workflows/pages.yml`, after CI passes on the exact commit |
 
 The older Express API in `server/` is not deployed anywhere. [`docs/PRODUCTION_DEPLOYMENT.md`](docs/PRODUCTION_DEPLOYMENT.md) has the details, including the smoke test after a deploy.
