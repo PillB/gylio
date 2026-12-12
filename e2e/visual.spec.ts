@@ -6,8 +6,9 @@
  * them, and keeps them in the Actions cache; a pull request compares itself with the newest main. A difference fails
  * the pull request, and the expected, actual and diff images are in the uploaded audit evidence.
  *
- * Determinism: Lima time zone, a fixed clock, English, reduced motion, animations off, fonts settled, and the same
- * Playwright image as every other browser job.
+ * Determinism: Lima time zone, a fixed clock, English, reduced motion, animations off, fonts settled, one fixed
+ * anonymous id (A/B variants are assigned from it, and the pricing page shows one), and the same Playwright image as
+ * every other browser job.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -25,6 +26,7 @@ async function openSettled(page: Page, route: string) {
   await page.clock.setFixedTime(FIXED_NOW);
   await page.addInitScript(() => {
     localStorage.setItem('gylio_lang', 'en');
+    localStorage.setItem('gylio:anonId', '00000000-0000-4000-8000-000000000001');
     localStorage.setItem('onboardingFlowState', JSON.stringify({
       isOnboardingComplete: true,
       currentStep: 4,

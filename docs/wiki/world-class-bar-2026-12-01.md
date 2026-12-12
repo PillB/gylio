@@ -111,14 +111,14 @@ A 4 means best in class for a one-person product, with a test or a check that ke
 | 11 | Synthetic monitoring | 3 | 3 | Same cap. A Cloudflare cron probe would fix the cadence but costs Worker requests from the same daily allowance that ran out on Dec 11; a hosted probe costs money. Owner's decision. |
 | 12 | Real-user monitoring | 3 | 3 | Collected, but no real-visitor volume to read yet. |
 | 13 | Live production verification | 2 | 2 | Not 3 until a signed-in run on production with two accounts; sign-up is closed until the data holder is named. Owner's step. |
-| 14 | Experiment rigor | 3 | 4 | The admin page now applies the protocol to live numbers: split check, planned size, one Bonferroni-adjusted comparison (ledger STEP-BAR-301). |
+| 14 | Experiment rigor | 3 | 3 | The admin page now applies the protocol to live numbers: split check, planned size, and a Bonferroni-adjusted comparison (ledger STEP-BAR-301). Not 4: the analytics count sessions while a person keeps one variant, so the readout shows the difference without a significance call. A 4 needs counts by assigned person (a per-test pseudonymous id in exposure events, the owner's privacy decision) and a frozen analysis window or a sequential method. |
 | 15 | Evidence-backed behaviour science | 3 | 3 | Unchanged. Not 4: no outcome study with real users (the Connection Lab transfer evaluation in issue #125 is the plan). |
 | 16 | Security and threat model | 3 | 3 | `docs/THREAT_MODEL.md`: STRIDE over every route, each threat tied to the test that guards it, and a test that fails when a route is added without a row. Not 4: the development tools carry 7 critical and 13 high advisories (vitest 4 through tinypool, mongodb-memory-server and sqlite3 for the old server's tests, cross-spawn). None ships (the shipped graphs: Worker 0, app 1 moderate), but they run in CI with repository access. |
 | 17 | Eval dashboards and reporting | 3 | 4 | Experiment readout and activation in the admin analytics; Lighthouse and mutation scores in each job summary. |
 | 18 | Drift and robustness | 4 | 4 | Unchanged. |
 | 19 | Process memory | 4 | 4 | Unchanged. |
 
-**3.2** average once #170 and #171 merge (2.6 on Dec 7, 1.9 on Dec 1): five dimensions at 4, thirteen at 3, live production verification at 2. Rows 3, 6, 8, 9, 14 and 17 count only after those two merge.
+**3.2** average once #170 and #171 merge (2.6 on Dec 7, 1.9 on Dec 1): four dimensions at 4, fourteen at 3, live production verification at 2. Rows 3, 6, 8, 9, 14 and 17 count only after those two merge.
 
 ### What stands between each remaining dimension and a 4
 
@@ -129,6 +129,7 @@ A 4 means best in class for a one-person product, with a test or a check that ke
 | 10, 11 | A probe that runs every few minutes | Owner: pay for a hosted probe, or accept the Worker requests of a cron probe |
 | 12, 15 | Real visitors, then an outcome study | Traffic first |
 | 9 | An alert on errors | Owner: a Cloudflare notification on Worker errors (dashboard setting) |
+| 14 | Counts by assigned person, then a frozen window or sequential testing | Owner: allow a per-test pseudonymous id in exposure events; then code |
 | 2, 4, 6 | More generated-input tests (sync), admin API shapes checked both ways, a second browser for screenshots | Code; next round |
 | 3 | 85% on the same modules, then the Worker's validators in scope | Code; next round |
 | 8 | Field vitals at volume, and a phone-profile Lighthouse run | Traffic first; the phone run is code |
