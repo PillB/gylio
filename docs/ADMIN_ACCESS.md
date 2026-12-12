@@ -3,7 +3,7 @@
 The access policy for the Cloudflare Worker at `https://gylio.app`, written for the owner and for anyone reviewing a change to it. The code is `worker/src/access.ts`, `worker/src/accessGate.ts`, `worker/src/entitlement.ts` and the admin routes in `worker/src/index.ts`; the console is `src/features/admin/AccessTab.tsx`. The tests that pin each rule are in `worker/test/access.test.ts`.
 
 ## Who is an admin
-Only the sign-in subjects (Clerk user ids, `user_...`) listed in the Worker secret `ADMIN_SUBJECTS`. The list is set from the owner's Mac with `bash worker/scripts/secret.sh ADMIN_SUBJECTS` (go-live manual, section 4c) and is never stored in the database or the repository. Admin is never a grant: no request, including one from an admin, can make someone else an admin. Every admin route checks the list on every call; the app hiding or showing the console decides nothing.
+Only the sign-in subjects (Clerk user ids, `user_...`) listed in the Worker secret `ADMIN_SUBJECTS`. The list is set from the owner's Mac with `bash worker/scripts/secret.sh ADMIN_SUBJECTS` (go-live manual, section 4c) and is never stored in the database or the repository. Admin is never a grant: no request, including one from an admin, can make someone else an admin. Every admin route checks the list on every call; the app hiding or showing the console decides nothing. A signed-in person who is not an admin gets 403 from every admin route, including one who holds a Pro grant. While sign-up is closed, someone with no account is stopped earlier, with 503 `SIGNUP_CLOSED`, and never reaches the admin check.
 
 ## Who may sign in
 - **Sign-up open** (the data holder is named at deploy): anyone signed in gets an account. Grants no longer decide access.

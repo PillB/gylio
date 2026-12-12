@@ -275,6 +275,50 @@ describe('Pro from a grant', () => {
   });
 });
 
+describe('gaps the validation panel found', () => {
+  const ADMIN_ROUTES: [string, string, string?][] = [
+    ['GET', '/api/admin/access'],
+    ['POST', '/api/admin/access', JSON.stringify({ subject: 'user_victim', role: 'tester', days: 30, pro: true })],
+    ['POST', '/api/admin/access/any-id/revoke', JSON.stringify({ reason: 'x' })],
+    ['GET', '/api/admin/analytics?days=1'],
+    ['GET', '/api/admin/health?days=1'],
+    ['GET', '/api/admin/feedback'],
+    ['PATCH', '/api/admin/feedback/any-id', JSON.stringify({ status: 'triaged' })],
+  ];
+
+  it('keeps every admin route from a person with a Pro grant (403), and from someone with no account while sign-up is closed (503)', async () => {
+    await grant({ subject: 'user_pro_holder', role: 'invited', days: null, pro: true });
+    for (const [method, path, body] of ADMIN_ROUTES) {
+      expect((await call(path, 'user_pro_holder', { method, body })).status, `${method} ${path}`).toBe(403);
+      expect((await call(path, 'user_pro_holder', { method, body, open: true })).status, `${method} ${path}, sign-up open`).toBe(403);
+      const stranger = await call(path, 'user_no_account', { method, body });
+      expect(stranger.status, `${method} ${path}, no account`).toBe(503);
+      expect(await code(stranger)).toBe('SIGNUP_CLOSED');
+    }
+    expect((await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = 'subject:user_victim'").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it('writes no grant when its audit row cannot be written, because both are one batch', async () => {
+    await e.DB.prepare("CREATE TRIGGER fail_audit BEFORE INSERT ON admin_audit WHEN NEW.actor = 'admin_two' BEGIN SELECT RAISE(ABORT, 'audit refused'); END").run();
+    try {
+      const res = await grant({ subject: 'user_unaudited', role: 'tester', days: 30, pro: true }, 'admin_two');
+      expect(res.status).toBeGreaterThanOrEqual(500);
+    } finally {
+      await e.DB.prepare('DROP TRIGGER fail_audit').run();
+    }
+    expect((await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = 'subject:user_unaudited'").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it('gives no Pro for a live grant stored without the pro column, as grants made before migration 0006 are', async () => {
+    await e.DB.prepare(
+      "INSERT INTO access_grants (id, target, emailHint, role, note, createdAt, createdBy, expiresAt) VALUES ('g_before_0006', 'subject:user_before_0006', NULL, 'tester', NULL, 1, 'admin_one', NULL)",
+    ).run();
+    const res = await call('/api/me/entitlement', 'user_before_0006');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ plan: 'free' });
+  });
+});
+
 describe('one grant per request, after PyArcana\'s requestId', () => {
   const countFor = async (target: string) =>
     (await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = ?").bind(target).first<{ n: number }>())!.n;

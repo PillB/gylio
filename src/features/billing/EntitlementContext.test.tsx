@@ -94,4 +94,13 @@ describe('EntitlementProvider', () => {
     await focusTab();
     expect(workerEntitlement).toHaveBeenCalledTimes(2);
   });
+
+  it('asks the billing server, never the Worker, in a build that has both', async () => {
+    vi.stubEnv('VITE_BILLING_ENABLED', 'true');
+    vi.stubEnv('VITE_SYNC_ENABLED', 'true');
+    await mount();
+    await focusTab();
+    expect(entitlement).toHaveBeenCalledTimes(2);
+    expect(workerEntitlement).not.toHaveBeenCalled();
+  });
 });
