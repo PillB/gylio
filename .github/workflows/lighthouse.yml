@@ -34,7 +34,8 @@ concurrency:
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Usually 3 minutes; the browser install has its own 10 minute limit for a slow package mirror.
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +61,7 @@ jobs:
           cat "$RUNNER_TEMP/preview.log"
           exit 1
       - name: Install Chromium for Playwright
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
       # Evidence on every run: whether a plain Chromium records a first contentful paint on the same URL, and what the
       # page logged. With NO_FCP, Lighthouse itself reports nothing about the page.

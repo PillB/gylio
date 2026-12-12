@@ -17,7 +17,10 @@
     "run_worker_first": ["/api/*"],
     "not_found_handling": "single-page-application"
   },
-  "observability": { "enabled": true },
+  // Workers Logs: no automatic log line per request (that alone was one log event per request, against the account's
+  // daily log allowance), but every console.error, so unhandled errors and failed exports are still all kept. Request
+  // counts, errors and CPU time stay in the Worker's Metrics tab, which is not drawn from logs.
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } },
   // Daily at 09:23 UTC (04:23 in Lima, the quietest hour): deletes analytics events past the retention window
   // (src/retention.ts). Off the hour so it does not queue behind everyone else's midnight crons.
   "triggers": { "crons": ["23 9 * * *"] },
