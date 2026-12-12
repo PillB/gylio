@@ -76,3 +76,31 @@ describe('speed and errors from real devices in the admin analytics', () => {
     expect(screen.getByText('No errors reported in this period.')).toBeTruthy();
   });
 });
+
+describe('the A/B readout and activation in the admin analytics', () => {
+  it('says how far each test is from its planned size and hides the comparison until then', async () => {
+    analytics.mockResolvedValue({
+      ...summary, routineLimit: [],
+      experiments: [
+        { experiment: 'trial_cta_copy', variant: 'start_trial', exposed: 1200, trials: 90, checkouts: 10, trialRate: 0.075 },
+        { experiment: 'trial_cta_copy', variant: 'try_free_no_card', exposed: 1180, trials: 140, checkouts: 12, trialRate: 0.119 },
+      ],
+    });
+    render(<AnalyticsTab />);
+    const table = await screen.findByRole('table', { name: 'What each test shows so far' });
+    const cells = within(table).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells).toEqual(['trial_cta_copy', 'Still collecting: the smallest group has 1,180 of the 7,600 sessions planned.']);
+    expect(screen.getByText(/\(7,600 sessions per variant\)/)).toBeTruthy();
+  });
+
+  it('shows the share of sessions that completed a task or made a routine', async () => {
+    analytics.mockResolvedValue({
+      ...summary, sessions: 40, routineLimit: [],
+      totals: [{ name: 'task_completed', events: 30, sessions: 10 }, { name: 'routine_created', events: 3, sessions: 2 }],
+    });
+    render(<AnalyticsTab />);
+    const table = await screen.findByRole('table', { name: 'Activation (sessions that did the first useful thing)' });
+    const cells = within(table).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells).toEqual(['Completed a task', '10', '25%', 'Made a routine', '2', '5%']);
+  });
+});
