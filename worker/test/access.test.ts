@@ -286,7 +286,7 @@ describe('gaps the validation panel found', () => {
     ['PATCH', '/api/admin/feedback/any-id', JSON.stringify({ status: 'triaged' })],
   ];
 
-  it('keeps every admin route from a person with a Pro grant (403), and from someone with no account while sign-up is closed (503)', async () => {
+  it('keeps every admin route from a person with a Pro grant (403), from a grant holder signing in for the first time (403), and from someone with neither an account nor a grant while sign-up is closed (503)', async () => {
     await grant({ subject: 'user_pro_holder', role: 'invited', days: null, pro: true });
     for (const [method, path, body] of ADMIN_ROUTES) {
       expect((await call(path, 'user_pro_holder', { method, body })).status, `${method} ${path}`).toBe(403);
@@ -294,6 +294,10 @@ describe('gaps the validation panel found', () => {
       const stranger = await call(path, 'user_no_account', { method, body });
       expect(stranger.status, `${method} ${path}, no account`).toBe(503);
       expect(await code(stranger)).toBe('SIGNUP_CLOSED');
+    }
+    await grant({ subject: 'user_granted_new', role: 'tester', days: 30, pro: false });
+    for (const [method, path, body] of ADMIN_ROUTES) {
+      expect((await call(path, 'user_granted_new', { method, body })).status, `${method} ${path}, grant but no account yet`).toBe(403);
     }
     expect((await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = 'subject:user_victim'").first<{ n: number }>())!.n).toBe(0);
   });
