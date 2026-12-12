@@ -78,6 +78,10 @@ jobs:
           fi
           echo "Lighthouse Chrome: $("$chrome" --version) at $(command -v "$chrome")"
           npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
+      # The median of the three runs against each budget, in the log and the job summary.
+      - name: Medians against the budgets
+        if: always()
+        run: node scripts/lighthouse-summary.mjs lighthouse-reports lighthouserc.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

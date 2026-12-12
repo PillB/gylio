@@ -74,4 +74,20 @@ describe('GitHub workflows', () => {
     );
     expect(silent).toEqual([]);
   });
+
+  it('compare screenshots with the images of the newest main, and let only main write and keep them', () => {
+    const browser = jobsOf(workflows.find((workflow) => workflow.name === 'ci.yml')!.text).browser;
+    const steps = stepsOf(browser);
+    const restore = steps.find((step) => step.includes('actions/cache/restore@'))!;
+    const compare = steps.find((step) => step.includes('- name: Screenshot comparison'))!;
+    const save = steps.find((step) => step.includes('actions/cache/save@'))!;
+    expect(restore).toMatch(/restore-keys: visual-baselines-\n/);
+    expect(save).toMatch(/if: github\.ref == 'refs\/heads\/main' && success\(\)/);
+    // Main writes every image and then checks a second run against them; a pull request may only add missing ones.
+    expect(compare).toMatch(/--update-snapshots=all\n\s+npx playwright test e2e\/visual\.spec\.ts --project=chromium --update-snapshots=none/);
+    expect(compare).toMatch(/else\n\s+npx playwright test e2e\/visual\.spec\.ts --project=chromium --update-snapshots=missing\n/);
+    expect(minutes(compare)).toBeLessThanOrEqual(5);
+    expect(steps.indexOf(restore)).toBeLessThan(steps.indexOf(compare));
+    expect(steps.indexOf(compare)).toBeLessThan(steps.indexOf(save));
+  });
 });
