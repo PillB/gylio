@@ -27,8 +27,9 @@ describe('wrangler.jsonc', () => {
     expect(config.assets.not_found_handling).toBe('single-page-application');
   });
 
-  it('turns logs on, and the one cron is the daily analytics retention the code runs', () => {
-    expect(config.observability.enabled).toBe(true);
+  it('keeps every error log but writes no log line per request, and the one cron is the daily analytics retention', () => {
+    // On Dec 11 the account went over its Workers Logs allowance: an invocation log per request counted against it.
+    expect(config.observability).toEqual({ enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } });
     expect(config.triggers).toEqual({ crons: ['23 9 * * *'] });
     const source = read('src/index.ts');
     expect(source).toMatch(/async scheduled\(/);
