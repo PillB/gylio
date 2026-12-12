@@ -88,8 +88,9 @@ const settle = (response: Response, count: number, now: number): number => {
   return 0;
 };
 
-export async function uploadOnce(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<number> {
-  if (sending || stopped || now < nextAttemptAt) return 0;
+/** `clock` is read before the send and again when it settles, so a slow answer does not use up the wait it asks for. */
+export async function uploadOnce(fetchImpl: typeof fetch = fetch, clock: () => number = Date.now): Promise<number> {
+  if (sending || stopped || clock() < nextAttemptAt) return 0;
   const batch = readQueue().slice(0, BATCH);
   if (!batch.length) return 0;
   sending = true;
@@ -101,9 +102,9 @@ export async function uploadOnce(fetchImpl: typeof fetch = fetch, now: number = 
       body,
       keepalive: body.length < 60_000,
     });
-    return settle(response, batch.length, now);
+    return settle(response, batch.length, clock());
   } catch {
-    refused(now, null);
+    refused(clock(), null);
     return 0;
   } finally {
     sending = false;

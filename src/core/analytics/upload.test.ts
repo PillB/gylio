@@ -50,32 +50,41 @@ describe('waiting after a refusal', () => {
   it('waits as long as the server says when analytics are paused, and sends again after that', async () => {
     localStorage.setItem('analytics:queue', JSON.stringify(queue(3)));
     const paused = respond(503, '1800');
-    await uploadOnce(paused, t0);
+    await uploadOnce(paused, () => t0);
     const accepted = respond(202);
-    const tries = [t0 + 20_000, t0 + 60_000, t0 + 1_799_000].map(async (at) => ({ at: at - t0, sent: await uploadOnce(accepted, at) }));
+    const tries = [t0 + 20_000, t0 + 60_000, t0 + 1_799_000].map(async (at) => ({ at: at - t0, sent: await uploadOnce(accepted, () => at) }));
     expect(await Promise.all(tries)).toEqual([{ at: 20_000, sent: 0 }, { at: 60_000, sent: 0 }, { at: 1_799_000, sent: 0 }]);
-    expect({ fetches: accepted.mock.calls.length, sent: await uploadOnce(accepted, t0 + 1_800_000) }).toEqual({ fetches: 0, sent: 3 });
+    expect({ fetches: accepted.mock.calls.length, sent: await uploadOnce(accepted, () => t0 + 1_800_000) }).toEqual({ fetches: 0, sent: 3 });
   });
 
   it("waits after Cloudflare's 429 at the daily limit as well, which names no wait", async () => {
     localStorage.setItem('analytics:queue', JSON.stringify(queue(3)));
-    await uploadOnce(respond(429), t0);
+    await uploadOnce(respond(429), () => t0);
     const next = respond(202);
-    expect({ at20s: await uploadOnce(next, t0 + 20_000), fetches: next.mock.calls.length }).toEqual({ at20s: 0, fetches: 0 });
+    expect({ at20s: await uploadOnce(next, () => t0 + 20_000), fetches: next.mock.calls.length }).toEqual({ at20s: 0, fetches: 0 });
   });
 
   it('stops for the rest of the page when the origin is refused, since that does not change while it is open', async () => {
     localStorage.setItem('analytics:queue', JSON.stringify(queue(3)));
-    await uploadOnce(respond(403), t0);
+    await uploadOnce(respond(403), () => t0);
     const later = respond(202);
-    expect({ dayLater: await uploadOnce(later, t0 + 86_400_000), fetches: later.mock.calls.length }).toEqual({ dayLater: 0, fetches: 0 });
+    expect({ dayLater: await uploadOnce(later, () => t0 + 86_400_000), fetches: later.mock.calls.length }).toEqual({ dayLater: 0, fetches: 0 });
+  });
+
+  it('counts the wait from when the answer arrives, so a slow refusal does not use up its own wait', async () => {
+    localStorage.setItem('analytics:queue', JSON.stringify(queue(3)));
+    const times = [t0, t0 + 120_000];
+    await uploadOnce(respond(503, '60'), () => times.shift() ?? t0 + 120_000);
+    const next = respond(202);
+    expect({ rightAfter: await uploadOnce(next, () => t0 + 120_001), fetches: next.mock.calls.length }).toEqual({ rightAfter: 0, fetches: 0 });
+    expect(await uploadOnce(next, () => t0 + 180_000)).toBe(3);
   });
 
   it('starts over at once after a send is accepted', async () => {
     localStorage.setItem('analytics:queue', JSON.stringify(queue(60)));
-    await uploadOnce(vi.fn().mockRejectedValue(new TypeError('offline')), t0);
-    expect(await uploadOnce(respond(202), t0 + 2 * 60_000)).toBe(50);
-    expect(await uploadOnce(respond(202), t0 + 2 * 60_000 + 1)).toBe(10);
+    await uploadOnce(vi.fn().mockRejectedValue(new TypeError('offline')), () => t0);
+    expect(await uploadOnce(respond(202), () => t0 + 2 * 60_000)).toBe(50);
+    expect(await uploadOnce(respond(202), () => t0 + 2 * 60_000 + 1)).toBe(10);
   });
 
   it('doubles the wait from one minute to half an hour, with a named wait never shorter than a minute', () => {
