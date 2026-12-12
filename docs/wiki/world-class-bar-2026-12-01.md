@@ -88,3 +88,79 @@ The question is whether Gylio can tell if it is growing a business, not only whe
 4. **A separate `/api/admin/health` endpoint** instead of extending the summary, because the Worker's summary is pinned to be identical to the old server's by a parity test.
 5. **Lighthouse is manual-only and unproven.** LH-1: both CI runs failed with NO_FCP; I stopped after the second try and did not guess a third change. Next step is to run it where the page can be watched, or swap to Playwright plus the `lighthouse` module.
 6. **Nothing here proves that real visitors have fast pages.** There are no real-user samples yet; the first meaningful read is after a week of traffic.
+
+---
+
+## Update 2026-12-12: round BAR-3, aiming at 4 everywhere
+
+Asked by the owner: reach top marks in each dimension and close each open item. Scored on main after PRs #168 to #171.
+A 4 means best in class for a one-person product, with a test or a check that keeps it there.
+
+| # | Dimension | 12-07 | 12-12 | What moved, or what stops a 4 |
+|---|---|---|---|---|
+| 1 | Unit and integration tests | 3 | 4 | Weekly mutation runs now measure whether the tests can fail (item 3), on top of 1,700+ tests and the tautology ban. |
+| 2 | Property-based testing | 2 | 3 | Budget totals, progress and debt payoff join dates, the analytics validator and experiments. The first run found how the payoff simulation reports a plan it gives up on (ledger STEP-BAR-301). Not 4: sync conflict resolution has no generated-input test yet. |
+| 3 | Mutation testing | 1 | 3 | First run: 78.7% of 939 mutants detected over sync policy and conflict, the reward ledger, budget, the calendar form and experiments. The weekly run fails below 75. Weakest: debt payoff at 51% (the property tests in #170 aim at it) and experiment analysis at 73%. Not 4: nine modules and none of the Worker, and a 4 needs 85% or more. |
+| 4 | Contract tests | 2 | 3 | The app's analytics go through the app's own uploader into the Worker's own validator for every event name; the sync engine already runs against the real Worker. Not 4: the admin API's response shapes are typed on each side but not checked against each other. |
+| 5 | End-to-end and cross-browser | 3 | 3 | Now in Playwright's pinned image with step limits (ledger STEP-CI-004). Not 4: no signed-in run against production (item 13). |
+| 6 | Visual regression | 1 | 3 | Six screens at two sizes compared with the newest main on every pull request; main proves each screen renders the same twice. Not 4: one browser and English only, and the reference images are in the Actions cache rather than reviewed in git. |
+| 7 | Accessibility | 3 | 3 | Unchanged. Not 4: no recorded pass with a real screen reader (VoiceOver, NVDA, TalkBack); that takes a person with the device. |
+| 8 | Performance budgets | 2 | 3 | Lighthouse runs again (LH-1) and now fails the build past Google's limits for a good page. Median of three runs: speed 0.99, largest paint 0.65 s, layout shift 0.045, blocking time 0 ms, accessibility 1.00, best practices 1.00. The time limits stay at Google's values rather than at these medians, because three runs on a shared runner vary. Not 4: desktop lab runs only, and no field vitals volume yet (item 12). |
+| 9 | Observability | 2 | 3 | An unexpected error now logs one JSON line with the route pattern, method, error class and Cloudflare's request id, which matters now that the per-request log is off (ledger STEP-CF-001). Not 4: no alert; Workers Logs are read by hand. |
+| 10 | SLOs and error budgets | 3 | 3 | Capped by MON-1: the 30-minute monitor runs about three times a day. |
+| 11 | Synthetic monitoring | 3 | 3 | Same cap. A Cloudflare cron probe would fix the cadence but costs Worker requests from the same daily allowance that ran out on Dec 11; a hosted probe costs money. Owner's decision. |
+| 12 | Real-user monitoring | 3 | 3 | Collected, but no real-visitor volume to read yet. |
+| 13 | Live production verification | 2 | 2 | Not 3 until a signed-in run on production with two accounts; sign-up is closed until the data holder is named. Owner's step. |
+| 14 | Experiment rigor | 3 | 4 | The admin page now applies the protocol to live numbers: split check, planned size, one Bonferroni-adjusted comparison (ledger STEP-BAR-301). |
+| 15 | Evidence-backed behaviour science | 3 | 3 | Unchanged. Not 4: no outcome study with real users (the Connection Lab transfer evaluation in issue #125 is the plan). |
+| 16 | Security and threat model | 3 | 3 | `docs/THREAT_MODEL.md`: STRIDE over every route, each threat tied to the test that guards it, and a test that fails when a route is added without a row. Not 4: the development tools carry 7 critical and 13 high advisories (vitest 4 through tinypool, mongodb-memory-server and sqlite3 for the old server's tests, cross-spawn). None ships (the shipped graphs: Worker 0, app 1 moderate), but they run in CI with repository access. |
+| 17 | Eval dashboards and reporting | 3 | 4 | Experiment readout and activation in the admin analytics; Lighthouse and mutation scores in each job summary. |
+| 18 | Drift and robustness | 4 | 4 | Unchanged. |
+| 19 | Process memory | 4 | 4 | Unchanged. |
+
+**3.2** average once #170 and #171 merge (2.6 on Dec 7, 1.9 on Dec 1): five dimensions at 4, thirteen at 3, live production verification at 2. Rows 3, 6, 8, 9, 14 and 17 count only after those two merge.
+
+### What stands between each remaining dimension and a 4
+
+| Dimension | What a 4 needs | Whose |
+|---|---|---|
+| 5, 13 | A signed-in run on production with two accounts | Owner: name the data holder so sign-up and test accounts can open |
+| 7 | One screen-reader pass per platform, recorded | Owner, or a tester with the devices |
+| 10, 11 | A probe that runs every few minutes | Owner: pay for a hosted probe, or accept the Worker requests of a cron probe |
+| 12, 15 | Real visitors, then an outcome study | Traffic first |
+| 9 | An alert on errors | Owner: a Cloudflare notification on Worker errors (dashboard setting) |
+| 2, 4, 6 | More generated-input tests (sync), admin API shapes checked both ways, a second browser for screenshots | Code; next round |
+| 3 | 85% on the same modules, then the Worker's validators in scope | Code; next round |
+| 8 | Field vitals at volume, and a phone-profile Lighthouse run | Traffic first; the phone run is code |
+| 16 | Vitest 5, and the old server's test databases out of the root lockfile | Code, but it changes installed packages, so it waits on the owner's yes |
+
+### Open GitHub issues
+
+| Issue | State on 2026-12-12 | What closes it |
+|---|---|---|
+| #120 Pages served the unbuilt app | The preview at pillb.github.io/gylio loads the built app (checked in a browser, 01:42 UTC). GitHub's branch publisher ("pages build and deployment") still runs beside the Pages workflow on every push to main, which is the race #120 describes. | Owner: Settings, Pages, Source: GitHub Actions. Then close #120. |
+| #122 Pages live check failed | Same cause as #120; the Pages workflow passed on Dec 11. | Closes with #120. |
+| #121 Connection Lab | The MVP shipped in #123 (bilingual scenarios, `e2e/connection-lab.spec.ts`). | Can be closed; phase 2 is #125. |
+| #125 Connection Lab phase 2 | Not started: 24 lessons, adaptive practice and a transfer study. A feature project, not a fix. | Owner's priority call. |
+
+### What the four leads would ask for, and the answer today
+
+| Lead | What they would ask for | Met? |
+|---|---|---|
+| A research lab's evaluation lead (DeepMind) | Held-out checks that catch a regression the authors didn't think of, tracked run over run | Mostly: mutation score weekly, screenshot baselines per main commit, Lighthouse medians per run. Not yet a trend over time; each run reports alone. |
+| Andrew Ng (data-centric practice) | Error analysis on real usage: which users fail where, fixed in order of frequency | No: the pipeline exists (errors, vitals, activation, experiment readout), but there are no real visitors to analyse. |
+| Elon Musk ("test as you fly") | Verify the thing that runs, on the real system | Partly: every deploy waits for gylio.app to serve the new commit and runs live checks. Missing: a signed-in run on production, blocked on the data holder. |
+| Alex Hormozi (value and money) | Measure activation, conversion and payback, and charge | Activation is measured. Charging is not built on the shipping Worker: Paddle checkout, webhooks and entitlements live only in the old Express server (launch book, Oct 27), so Pro cannot be sold on gylio.app today. This is the largest gap that is not a quality score. |
+
+### Research and libraries worth adopting next
+
+- **Sequential testing** (always-valid p-values; Johari et al., 2017) lets the admin readout be read at any time without inflating false positives, which suits low traffic better than one look at a fixed size.
+- **CUPED variance reduction** (Deng et al., 2013) uses each visitor's earlier activity to cut the sample an experiment needs, often by a third or more.
+- **One schema for both sides of the admin API** (the Worker's existing validators exported as types for the app) closes the gap in row 4 without a new tool.
+- Already adopted this round: Stryker (mutation), fast-check (generated inputs), Playwright screenshot comparison, Lighthouse CI medians, web-vitals.
+
+### From the owner's launch book (Oct 27), still open
+
+- Payments on the shipping Worker (above), and the reminder email before a trial ends (in-app only today).
+- Peru paperwork before any income: RUC, the ANPD database registration, and the Libro de Reclamaciones link. These are the owner's steps.
+- The book's PostHog step is replaced: experiment results now come from the app's own analytics and the admin readout.
