@@ -12,7 +12,10 @@ must exist in a script, every path must exist, and every `GYLIO_` override a scr
 
 **B1. CI is green on `main`.** You do not have to look: stage 3 asks GitHub and stops if any check on the commit
 failed, is still running, or is missing. Look yourself only if you want to know before you start:
-https://github.com/PillB/gylio/actions?query=branch%3Amain
+https://github.com/PillB/gylio/actions?query=branch%3Amain. A merge to `main` takes about 25 minutes of CI before
+stage 3 lets it through. Checks from workflows that a timer or a hand started (the synthetic monitor, the daily
+dependency watch) are set aside and named, because they test the live site or the advisory list, not the commit:
+a monitor that fails while gylio.app is down must not block the deploy that fixes it.
 
 **B2. Node 24.** `node -v` prints `v24...` (22.18 is the oldest that works; `.nvmrc` pins 24).
 
@@ -34,7 +37,7 @@ Copy the whole block into Terminal on your Mac:
 ```bash
 cd ~/Documents/GitHub/gylio || exit 1
 git checkout -- worker/wrangler.jsonc 2>/dev/null
-git checkout main && bash worker/scripts/redeploy.sh
+git fetch origin main && git checkout main && bash worker/scripts/redeploy.sh
 ```
 
 It prints five stages and stops at the first problem. Every stop before the deploy ends with `Nothing was deployed.`
@@ -58,6 +61,12 @@ The script has already checked these; open them in a browser to see it yourself:
 1. https://gylio.app/deployment.json shows the `git_sha` stage 2 printed.
 2. https://gylio.app/api/v1/health shows `"ok":true`, `"database":true` and `"auth":true`.
 3. https://gylio.app/ and https://gylio.app/tasks load the app, with no errors in the browser console.
+
+The same check as item 1, from the Terminal window, prints `gylio.app serves <sha>` or stops with what it serves:
+
+```bash
+want="$(git rev-parse --short HEAD)"; got="$(curl -fsS https://gylio.app/deployment.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).git_sha')"; [ "$got" = "$want" ] && echo "gylio.app serves $want" || echo "gylio.app serves $got, expected $want"
+```
 
 ## D3. Delete the token
 
@@ -86,7 +95,7 @@ and run D1 again. Before risky schema work, take a backup with `bash worker/scri
 | `GYLIO_LIVE_URL` | `https://gylio.app` | The site stage 5 checks. |
 | `GYLIO_LIVE_TRIES` | `36` | How many times stage 5 reads `deployment.json`. |
 | `GYLIO_LIVE_WAIT_MS` | `5000` | Milliseconds between those reads. |
-| `GYLIO_GITHUB_API` | `https://api.github.com` | Where stage 3 asks for check runs. |
+| `GYLIO_GITHUB_API` | `https://api.github.com` | Where stage 3 asks for check runs and the workflow runs that started them. |
 | `GYLIO_HOLDER_FILE` | `~/.config/gylio/holder` | The data holder's name (manual, section 4b). |
 | `GYLIO_CLERK_KEY_FILE` | `~/.config/gylio/clerk_publishable_key` | The Clerk publishable key file. |
 | `GYLIO_CF_API_BASE` | Cloudflare's API | Tests only: where the token is checked. |

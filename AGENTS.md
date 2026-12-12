@@ -27,6 +27,21 @@ Give particular focus to:
 - A test, script or CI step must fail with what it expected, what it saw, the inputs, and the environment that matters (time zone, clock, browser, locale, versions). `expect(x)` on a bare boolean is not enough: use a message or compare values that print.
 - A guard that cannot run (wrong pool, missing browser, blocked service) throws a sentence naming the cause, never passes silently (see `src/test/timeZone.ts`).
 
+### Writing style: plain words, no AI tells
+Applies to everything a person reads: app copy (`src/i18n/*.json`), error messages, docs, commit messages, PR descriptions and reports. The repo has no separate style guide, so this is it.
+- Write whole sentences that say who does what. Lead with the point. Use the words the reader uses, with no jargon from the code.
+- Avoid the patterns that mark text as machine-written (sources: Wikipedia's "Signs of AI writing" guide, as summarised by [Beutler Ink](https://www.beutlerink.com/blog/how-to-spot-ai-writing) and [TechCrunch](https://techcrunch.com/2025/11/20/the-best-guide-to-spotting-ai-writing-comes-from-wikipedia/), read 2026-12-11):
+  - Staccato fragments for effect ("Fast. Simple. Yours."). Join them into a sentence.
+  - Negative parallelism ("not X, but Y", "it's not just X, it's Y"). Say what the thing is.
+  - Lists of three by reflex, especially three adjectives. Give as many items as there are.
+  - Em dashes where a comma, colon or full stop works. Use none in app copy.
+  - Inflated or promotional words: pivotal, crucial, seamless, robust, delve, foster, landscape, testament, underscore, elevate, unlock, journey.
+  - Trailing "-ing" clauses that claim significance ("..., highlighting the importance of ...").
+  - False ranges ("from quick wins to life goals") and closing summaries ("Overall", "In short").
+  - Bold, bullets and headings where two sentences would do.
+- Spanish (es-PE) copy follows the same rules; translate the meaning, not the English sentence shape.
+- Before you finish, reread every string you added against this list. `src/i18n/writingStyle.test.ts` enforces two of these on the catalogs: no new em dashes (a ratchet, since 363 were already there) and none of the inflated words. The rest is for the reviewer, who treats a hit like a lint failure.
+
 ### Future drift — assume the environment will change
 - Run unit tests under more than one **time zone** (CI `time-zones` job: Lima UTC-5, Kiritimati UTC+14) and write date tests with `useZoneAndClock`. Passing in UTC alone is not evidence.
 - A calendar day is a **local-clock key** (`src/core/utils/dateKey.ts`), never `toISOString().slice(0, 10)` (lint-banned). Arithmetic on keys is UTC-based so daylight saving cannot add or drop a day.
