@@ -103,4 +103,16 @@ describe('EntitlementProvider', () => {
     expect(entitlement).toHaveBeenCalledTimes(2);
     expect(workerEntitlement).not.toHaveBeenCalled();
   });
+  it('drops Pro saved on this device when the Worker says the access has ended, but keeps it through an outage', async () => {
+    vi.stubEnv('VITE_BILLING_ENABLED', 'false');
+    vi.stubEnv('VITE_SYNC_ENABLED', 'true');
+    localStorage.setItem('gylio:entitlement:v1', JSON.stringify({ userId: 'user_a', plan: 'pro', expiresAt: null, source: 'gift' }));
+    workerEntitlement.mockRejectedValue(Object.assign(new Error('offline'), { code: 'HTTP_ERROR', status: 502 }));
+    await mount();
+    expect(seen?.entitlement?.plan).toBe('pro');
+    workerEntitlement.mockRejectedValue(Object.assign(new Error('Your access has ended'), { code: 'ACCESS_ENDED', status: 403 }));
+    await act(async () => { await seen?.refresh(); });
+    expect(seen?.entitlement?.plan).toBe('free');
+    expect(JSON.parse(localStorage.getItem('gylio:entitlement:v1')!).plan).toBe('free');
+  });
 });

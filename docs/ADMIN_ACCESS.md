@@ -16,7 +16,7 @@ The Worker takes no payments, so there are two ways only:
 - **Admins** have Pro with no end.
 - **A live grant with Pro ticked** gives the person it names Pro until it ends. With several such grants, Pro runs to the last end, or has no end if any of them has none. A grant without Pro lets the person in on the free tier, which is how to test what a free user sees.
 
-Pro is read fresh on each `GET /api/me/entitlement`, so a revoke ends Pro on the next ask. The app asks when it opens and, on focus, at most every ten minutes. It keeps the last answer on the device until the moment it would have expired, so a revoke can take until the next app open, or ten minutes of an open tab, to show.
+Pro is read fresh on each `GET /api/me/entitlement`, so a revoke ends Pro on the next ask. The app asks when it opens and, on focus, at most every ten minutes. It keeps the last answer on the device until the moment it would have expired, so a revoke can take until the next app open, or ten minutes of an open tab, to show. When the person's last grant has ended, the Worker answers that ask with 403 `ACCESS_ENDED` (or 503 `SIGNUP_CLOSED`) instead of an entitlement; the app takes either as the final word and drops the Pro it saved, while any other failure, such as being offline, keeps the saved answer.
 
 ## How access ends
 - **Revoke**: the admin writes a reason and presses Remove access. The reason is required and kept on the grant with who removed it and when. Revoking twice is refused (409), and an unknown grant answers 404; neither writes an audit row.
