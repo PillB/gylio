@@ -68,6 +68,8 @@ export const FALLBACK_CATALOG: Catalog = {
 export const billingApi = {
   plans: () => request<Catalog>('/api/billing/plans'),
   entitlement: () => request<Entitlement>('/api/billing/entitlement'),
+  /** The Cloudflare Worker's answer: Pro for admins and for a live grant that gives Pro (worker/src/entitlement.ts). */
+  workerEntitlement: () => request<Entitlement>('/api/me/entitlement'),
   startTrial: () => request<Entitlement>('/api/billing/trial', { method: 'POST', body: {} }),
   checkout: (planId: CatalogPlan['id']) =>
     request<{ transactionId: string }>('/api/billing/checkout', { method: 'POST', body: { planId } }),
@@ -173,10 +175,21 @@ export type AccessGrant = {
   expiresAt: number | null;
   revokedAt: number | null;
   revokeReason: string | null;
+  /** Whether the grant also gives Pro while it lasts. */
+  pro: boolean;
   state: 'active' | 'expired' | 'revoked';
   accounts: number;
 };
-export type AccessGrantRequest = { email?: string; subject?: string; role: AccessGrant['role']; days: number | null; note?: string };
+/** requestId: one per grant the admin means to make, so a double click or a retry makes one grant (PyArcana's idempotency). */
+export type AccessGrantRequest = {
+  email?: string;
+  subject?: string;
+  role: AccessGrant['role'];
+  days: number | null;
+  note?: string;
+  pro?: boolean;
+  requestId?: string;
+};
 
 export const adminApi = {
   /** Whether the person signed in may open the admin console (the Cloudflare Worker; the full server says it in the entitlement). */

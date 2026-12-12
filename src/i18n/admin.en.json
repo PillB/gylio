@@ -165,8 +165,11 @@
       "none": "No end date"
     },
     "note": "Private note (optional)",
+    "pro": "Also give Pro while this access lasts",
+    "proHelp": "Pro ends when this access ends or is removed.",
     "submit": "Give access",
     "granted": "Done. That person can sign in now.",
+    "grantedPro": "Done. That person can sign in now and has Pro while this access lasts.",
     "listHeading": "Who has access",
     "filter": "Show",
     "stateOption": {
@@ -180,6 +183,7 @@
     "accounts_other": "{{count}} accounts signed in with it",
     "expires": "Ends {{date}}",
     "noEnd": "No end date",
+    "proBadge": "Pro",
     "revokeReason": "Reason for removing access",
     "revoke": "Remove access",
     "revoked": "Removed: {{reason}}"
