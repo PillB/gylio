@@ -21,7 +21,8 @@ describe('the browser matrix', () => {
     const ci = read('.github', 'workflows', 'ci.yml');
     expect(ci).toContain('npx playwright test --project=chromium');
     expect(ci).toMatch(/browser: \[firefox, webkit\]/);
-    expect(ci).toContain('npx playwright install --with-deps ${{ matrix.browser }}');
+    // Firefox and WebKit come with Playwright's image, which ciWorkflows.test.ts ties to the locked version.
+    expect(ci).toMatch(/\n {2}other-browsers:\n(?: {4}.*\n)*? {4}container:\n {6}image: mcr\.microsoft\.com\/playwright:v/);
     expect(ci).toContain('npx playwright test --project=${{ matrix.browser }}');
   });
 });

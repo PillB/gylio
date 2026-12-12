@@ -32,6 +32,38 @@ describe('GitHub workflows', () => {
     expect(missing).toEqual([]);
   });
 
+  // On Dec 11 the Ubuntu mirror twice took 10 to 15 minutes for the browsers' system packages and cancelled passing
+  // WebKit audits, so the e2e suite runs in Playwright's own image, and any job that still installs browsers limits that step.
+  const minutes = (text: string) => Number(/\n\s+timeout-minutes: (\d+)/.exec(text)?.[1] ?? NaN);
+  const stepsOf = (job: string) => job.split(/\n(?= {6}- name: )/).slice(1);
+  const lockedPlaywright = JSON.parse(fs.readFileSync('package-lock.json', 'utf8')).packages['node_modules/@playwright/test'].version;
+
+  it('run the e2e suite in the Playwright image of the locked version, with an audit limit inside the job limit', () => {
+    const problems = workflows.flatMap(({ name, text }) =>
+      Object.entries(jobsOf(text)).flatMap(([job, body]) => {
+        const audit = stepsOf(body).find((step) => /npx playwright test\b/.test(step));
+        if (!audit) return [];
+        const image = /\n {4}container:\n {6}image: mcr\.microsoft\.com\/playwright:v([\d.]+)-/.exec(body)?.[1] ?? 'none';
+        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), audit: minutes(audit) };
+        const ok = image === lockedPlaywright && limits.audit < limits.job;
+        return ok ? [] : [`${name}: ${job} image ${image} (lock ${lockedPlaywright}) ${JSON.stringify(limits)}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('limit any browser install step separately, within the job limit, so a slow mirror fails that step by name', () => {
+    const problems = workflows.flatMap(({ name, text }) =>
+      Object.entries(jobsOf(text)).flatMap(([job, body]) => {
+        const install = stepsOf(body).find((step) => step.includes('playwright install'));
+        if (!install) return [];
+        const limits = { job: minutes(body.split(/\n {4}steps:\n/)[0]), install: minutes(install) };
+        return limits.install < limits.job ? [] : [`${name}: ${job} ${JSON.stringify(limits)}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
   it('upload no dot-folder without include-hidden-files, which upload-artifact skips with only a notice', () => {
     const silent = workflows.flatMap(({ name, text }) =>
       text
