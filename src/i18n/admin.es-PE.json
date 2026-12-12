@@ -105,7 +105,7 @@
     "exposed": "Sesiones que lo vieron",
     "trials": "Pruebas iniciadas",
     "trialRate": "Tasa de prueba",
-    "abNote": "Decide solo al llegar al tamaño de muestra fijado de antemano (unas 7 600 sesiones por variante); las diferencias tempranas suelen ser ruido.",
+    "abNote": "Decide solo al llegar al tamaño de muestra fijado de antemano ({{planned}} sesiones por variante); las diferencias tempranas suelen ser ruido.",
     "adsHeading": "Anuncios",
     "provider": "Origen",
     "placement": "Página",
@@ -144,7 +144,22 @@
     "crashFree": "Sesiones sin errores: {{value}}",
     "noErrors": "No se reportaron errores en este periodo.",
     "noVitals": "Aún no hay mediciones en este periodo.",
-    "healthError": "No se pudieron cargar los datos de velocidad y errores."
+    "healthError": "No se pudieron cargar los datos de velocidad y errores.",
+    "readout": {
+      "heading": "Lo que muestra cada prueba hasta ahora",
+      "verdict": "Lectura",
+      "no_data": "Todavía nadie ha visto esta prueba.",
+      "split_off": "Los grupos no tienen el tamaño que espera el plan, así que el resultado no es confiable. Revisa cómo se asigna a las personas y cómo se registran las vistas antes de leerlo.",
+      "collecting": "Aún recogiendo datos: el grupo más pequeño tiene {{smallest}} de las {{planned}} sesiones previstas.",
+      "no_difference": "No hay una diferencia clara con {{control}} al tamaño previsto.",
+      "variant_better": "{{variant}} tiene una tasa de prueba {{difference}} puntos más alta que {{control}} (p = {{p}}).",
+      "variant_worse": "{{variant}} tiene una tasa de prueba {{difference}} puntos más baja que {{control}} (p = {{p}})."
+    },
+    "activation": {
+      "heading": "Activación (sesiones que hicieron lo primero útil)",
+      "task_completed": "Completó una tarea",
+      "routine_created": "Creó una rutina"
+    }
   },
   "access": {
     "intro": "El registro está cerrado hasta que se indique al titular de los datos en el despliegue. Las personas de esta lista igual pueden crear una cuenta e iniciar sesión.",

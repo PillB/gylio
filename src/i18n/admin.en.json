@@ -105,7 +105,7 @@
     "exposed": "Sessions shown",
     "trials": "Trials started",
     "trialRate": "Trial rate",
-    "abNote": "Decide only at the sample size set in advance (about 7,600 sessions per variant); early differences are usually noise.",
+    "abNote": "Decide only at the sample size set in advance ({{planned}} sessions per variant); early differences are usually noise.",
     "adsHeading": "Ads",
     "provider": "Source",
     "placement": "Page",
@@ -144,7 +144,22 @@
     "crashFree": "Sessions without an error: {{value}}",
     "noErrors": "No errors reported in this period.",
     "noVitals": "No measurements yet in this period.",
-    "healthError": "Could not load speed and error data."
+    "healthError": "Could not load speed and error data.",
+    "readout": {
+      "heading": "What each test shows so far",
+      "verdict": "Reading",
+      "no_data": "No one has been shown this test yet.",
+      "split_off": "The groups are not the size the plan expects, so the result can't be trusted. Check how people are assigned and how views are recorded before reading it.",
+      "collecting": "Still collecting: the smallest group has {{smallest}} of the {{planned}} sessions planned.",
+      "no_difference": "No clear difference from {{control}} at the planned size.",
+      "variant_better": "{{variant}} has a trial rate {{difference}} points higher than {{control}} (p = {{p}}).",
+      "variant_worse": "{{variant}} has a trial rate {{difference}} points lower than {{control}} (p = {{p}})."
+    },
+    "activation": {
+      "heading": "Activation (sessions that did the first useful thing)",
+      "task_completed": "Completed a task",
+      "routine_created": "Made a routine"
+    }
   },
   "access": {
     "intro": "Sign-up is closed until the privacy holder is set at deploy. People listed here can still create an account and sign in.",
