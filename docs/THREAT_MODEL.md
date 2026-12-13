@@ -24,6 +24,7 @@ is not in the table below, or when a guard named here no longer exists, so this 
 | `/api/feedback` | signed in | report stored with the caller's account |
 | `/api/feedback/mine` | signed in | `userId = ?` |
 | `/api/me/admin` | signed in | answers for the caller only |
+| `/api/me/entitlement` | signed in | uses the caller's verified subject or session email and only their own active Pro grants |
 | `/api/admin/access` | admins (`ADMIN_SUBJECTS`) | admin gate |
 | `/api/admin/access/:id/revoke` | admins | admin gate |
 | `/api/admin/analytics` | admins | admin gate |
@@ -50,6 +51,7 @@ is not in the table below, or when a guard named here no longer exists, so this 
 | T9 | Denial of service | Anyone spends the free daily allowance, which pauses sync for everyone | Usage meter sheds sync at 90% and analytics at 50% with Retry-After; clients back off; export and erasure stay open | `worker/test/d1Limits.test.ts`, `src/core/analytics/upload.test.ts` |
 | T10 | Repudiation | An admin grants or revokes access and nobody can tell who | Grants store who created and who revoked them, when, and why | `worker/test/access.test.ts` |
 | T11 | Tampering | A dependency with a known high or critical advisory ships | CI fails on such an advisory in any graph that ships | `src/build/auditBudget.test.ts` |
+| T12 | Elevation | A caller receives Pro through someone else's, expired, or revoked grant | Entitlement looks up only live Pro grants for the authenticated caller, with separate admin handling | `worker/test/access.test.ts` |
 
 ## What is left, and whose it is
 
