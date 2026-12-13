@@ -75,10 +75,15 @@ describe('debt payoff over generated debts', () => {
       fc.pre(owed / result.monthlyPayment <= 599);
       expect(result.totalInterest).toBe(0);
       expect(result.paidOff).toBe(true);
-      // Never sooner than the whole monthly payment allows; never more than one month later.
-      expect(result.months).toBeGreaterThanOrEqual(Math.ceil(owed / result.monthlyPayment - 1e-9));
+      // The simulator counts a remaining balance of one cent or less per debt as paid off.
+      const maximumResidual = free.length * 0.01;
+      expect(result.months * result.monthlyPayment + maximumResidual + 1e-6).toBeGreaterThanOrEqual(owed);
       expect(result.months).toBeLessThanOrEqual(Math.ceil(owed / result.monthlyPayment - 1e-9) + 1);
-    }));
+    }), {
+      examples: [[[{
+        id: 'one-cent-residual', balance: 200.01, annualRate: 0, minPayment: 10,
+      }], 0]],
+    });
   });
 
   it('never charges more interest paying the highest rate first than paying the smallest balance first', () => {
