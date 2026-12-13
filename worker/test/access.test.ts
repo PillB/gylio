@@ -53,7 +53,7 @@ describe('the rules, without the database', () => {
     expect(await validateGrant({ subject: 'user_1', role: 'admin', days: 30 }, NOW)).toMatchObject({ error: expect.stringContaining('role') });
     for (const days of [0, 3651, 1.5, '30']) expect(await validateGrant({ subject: 'user_1', role: 'tester', days }, NOW)).toMatchObject({ error: expect.stringContaining('days') });
     expect(await validateGrant({ subject: 'user_1', role: 'invited', days: null, note: 'x'.repeat(201) }, NOW)).toMatchObject({ error: expect.stringContaining('note') });
-    expect(await validateGrant({ subject: ' user_1 ', role: 'invited', days: null }, NOW)).toEqual({ value: { target: 'subject:user_1', emailHint: null, role: 'invited', note: null, expiresAt: null } });
+    expect(await validateGrant({ subject: ' user_1 ', role: 'invited', days: null }, NOW)).toEqual({ value: { target: 'subject:user_1', emailHint: null, role: 'invited', note: null, expiresAt: null, pro: false, requestId: null } });
     expect(await validateGrant({ subject: 'user_1', role: 'tester', days: 2 }, NOW)).toMatchObject({ value: { expiresAt: NOW + 2 * 86_400_000 } });
   });
 
@@ -208,5 +208,154 @@ describe('the admin side', () => {
     const res = await grant({ subject: 'user_x', role: 'owner', days: 30 });
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: { message: string } }).error.message).toContain('role');
+  });
+});
+
+// Pro through a grant, after PyArcana's gift and tester grants (grants.mjs) and its entitlement tests. The Worker takes no
+// payments, so these pin the only two ways in: being an admin, or a live grant marked pro for this subject or email.
+describe('Pro from a grant', () => {
+  const entitlement = async (as: string, claims?: Record<string, unknown>) =>
+    (await (await call('/api/me/entitlement', as, { claims })).json()) as { plan: string; source: string | null; expiresAt: string | null; isAdmin: boolean };
+
+  it('checks pro and requestId like every other field', async () => {
+    expect(await validateGrant({ subject: 'user_1', role: 'tester', days: 30, pro: 'yes' }, NOW)).toEqual({ error: 'pro must be true or false' });
+    for (const requestId of ['short', 'has space in it', 'x'.repeat(101), 42]) {
+      expect(await validateGrant({ subject: 'user_1', role: 'tester', days: 30, requestId }, NOW)).toMatchObject({ error: expect.stringContaining('requestId') });
+    }
+    expect(await validateGrant({ subject: 'user_1', role: 'tester', days: 30, pro: true, requestId: 'req_12345678' }, NOW)).toMatchObject({ value: { pro: true, requestId: 'req_12345678' } });
+  });
+
+  it('gives an admin Pro with no end, and says so is an admin', async () => {
+    expect(await entitlement('admin_one')).toMatchObject({ plan: 'pro', source: null, expiresAt: null, isAdmin: true });
+  });
+
+  it('gives Pro only for a grant marked pro, until that grant ends', async () => {
+    await grant({ subject: 'user_plain', role: 'tester', days: 30 });
+    expect(await entitlement('user_plain')).toMatchObject({ plan: 'free', source: null, expiresAt: null, isAdmin: false });
+
+    const before = Date.now();
+    const made = (await (await grant({ subject: 'user_pro', role: 'invited', days: 30, pro: true })).json()) as { pro: boolean; expiresAt: number };
+    expect(made.pro).toBe(true);
+    const answer = await entitlement('user_pro');
+    expect(answer).toMatchObject({ plan: 'pro', source: 'gift', isAdmin: false });
+    const ends = Date.parse(answer.expiresAt!);
+    expect(ends).toBe(made.expiresAt);
+    expect(ends - before).toBeGreaterThanOrEqual(30 * 86_400_000);
+    expect(ends - before).toBeLessThan(30 * 86_400_000 + 60_000);
+  });
+
+  it('matches a pro grant by the email in the session token, and never gives it to someone else', async () => {
+    await grant({ email: 'friend@example.org', role: 'invited', days: null, pro: true });
+    expect(await entitlement('user_friend_pro', { email: 'Friend@Example.org' })).toMatchObject({ plan: 'pro', expiresAt: null });
+    const stranger = await call('/api/me/entitlement', 'user_stranger', { claims: { email: 'stranger@example.org' }, open: true });
+    expect(await stranger.json()).toMatchObject({ plan: 'free' });
+  });
+
+  it('ends Pro at once when the grant is revoked or has expired', async () => {
+    const { id } = (await (await grant({ subject: 'user_pro_revoked', role: 'tester', days: 30, pro: true })).json()) as { id: string };
+    expect((await entitlement('user_pro_revoked')).plan).toBe('pro');
+    await revoke(id, 'test round over');
+    // Sign-up is open here so the account still gets through; Pro alone is what this checks.
+    const after = (await (await call('/api/me/entitlement', 'user_pro_revoked', { open: true })).json()) as { plan: string };
+    expect(after.plan).toBe('free');
+
+    await e.DB.prepare(
+      "INSERT INTO access_grants (id, target, emailHint, role, note, createdAt, createdBy, expiresAt, pro) VALUES ('g_pro_old', 'subject:user_pro_expired', NULL, 'tester', NULL, 1, 'admin_one', 2, 1)",
+    ).run();
+    const expired = (await (await call('/api/me/entitlement', 'user_pro_expired', { open: true })).json()) as { plan: string };
+    expect(expired.plan).toBe('free');
+  });
+
+  it('runs Pro to the last end of several pro grants, or no end if any has none', async () => {
+    await grant({ subject: 'user_stacked', role: 'tester', days: 7, pro: true });
+    const longer = (await (await grant({ subject: 'user_stacked', role: 'tester', days: 90, pro: true })).json()) as { expiresAt: number };
+    expect(Date.parse((await entitlement('user_stacked')).expiresAt!)).toBe(longer.expiresAt);
+    await grant({ subject: 'user_stacked', role: 'invited', days: null, pro: true });
+    expect((await entitlement('user_stacked')).expiresAt).toBeNull();
+  });
+});
+
+describe('gaps the validation panel found', () => {
+  const ADMIN_ROUTES: [string, string, string?][] = [
+    ['GET', '/api/admin/access'],
+    ['POST', '/api/admin/access', JSON.stringify({ subject: 'user_victim', role: 'tester', days: 30, pro: true })],
+    ['POST', '/api/admin/access/any-id/revoke', JSON.stringify({ reason: 'x' })],
+    ['GET', '/api/admin/analytics?days=1'],
+    ['GET', '/api/admin/health?days=1'],
+    ['GET', '/api/admin/feedback'],
+    ['PATCH', '/api/admin/feedback/any-id', JSON.stringify({ status: 'triaged' })],
+  ];
+
+  it('keeps every admin route from a person with a Pro grant (403), from a grant holder signing in for the first time (403), and from someone with neither an account nor a grant while sign-up is closed (503)', async () => {
+    await grant({ subject: 'user_pro_holder', role: 'invited', days: null, pro: true });
+    for (const [method, path, body] of ADMIN_ROUTES) {
+      expect((await call(path, 'user_pro_holder', { method, body })).status, `${method} ${path}`).toBe(403);
+      expect((await call(path, 'user_pro_holder', { method, body, open: true })).status, `${method} ${path}, sign-up open`).toBe(403);
+      const stranger = await call(path, 'user_no_account', { method, body });
+      expect(stranger.status, `${method} ${path}, no account`).toBe(503);
+      expect(await code(stranger)).toBe('SIGNUP_CLOSED');
+    }
+    await grant({ subject: 'user_granted_new', role: 'tester', days: 30, pro: false });
+    for (const [method, path, body] of ADMIN_ROUTES) {
+      expect((await call(path, 'user_granted_new', { method, body })).status, `${method} ${path}, grant but no account yet`).toBe(403);
+    }
+    expect((await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = 'subject:user_victim'").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it('writes no grant when its audit row cannot be written, because both are one batch', async () => {
+    await e.DB.prepare("CREATE TRIGGER fail_audit BEFORE INSERT ON admin_audit WHEN NEW.actor = 'admin_two' BEGIN SELECT RAISE(ABORT, 'audit refused'); END").run();
+    try {
+      const res = await grant({ subject: 'user_unaudited', role: 'tester', days: 30, pro: true }, 'admin_two');
+      expect(res.status).toBeGreaterThanOrEqual(500);
+    } finally {
+      await e.DB.prepare('DROP TRIGGER fail_audit').run();
+    }
+    expect((await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = 'subject:user_unaudited'").first<{ n: number }>())!.n).toBe(0);
+  });
+
+  it('gives no Pro for a live grant stored without the pro column, as grants made before migration 0006 are', async () => {
+    await e.DB.prepare(
+      "INSERT INTO access_grants (id, target, emailHint, role, note, createdAt, createdBy, expiresAt) VALUES ('g_before_0006', 'subject:user_before_0006', NULL, 'tester', NULL, 1, 'admin_one', NULL)",
+    ).run();
+    const res = await call('/api/me/entitlement', 'user_before_0006');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ plan: 'free' });
+  });
+});
+
+describe('one grant per request, after PyArcana\'s requestId', () => {
+  const countFor = async (target: string) =>
+    (await e.DB.prepare("SELECT COUNT(*) AS n FROM access_grants WHERE target = ?").bind(target).first<{ n: number }>())!.n;
+
+  it('answers a repeated request with the grant it made, and writes one grant and one audit row', async () => {
+    const body = { subject: 'user_double_click', role: 'tester', days: 30, pro: true, requestId: 'req_double_click' };
+    const first = await grant(body);
+    expect(first.status).toBe(201);
+    const made = (await first.json()) as { id: string };
+    const again = await grant(body);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ id: made.id, deduplicated: true });
+    expect(await countFor('subject:user_double_click')).toBe(1);
+    const audit = (await e.DB.prepare('SELECT detail FROM admin_audit WHERE target = ?').bind(made.id).all<{ detail: string }>()).results;
+    expect(audit).toHaveLength(1);
+    expect(JSON.parse(audit[0].detail)).toMatchObject({ role: 'tester', pro: true });
+  });
+
+  it('refuses the same requestId for a different grant, and keeps each admin\'s keys apart', async () => {
+    expect((await grant({ subject: 'user_key', role: 'tester', days: 30, requestId: 'req_shared_key' })).status).toBe(201);
+    for (const changed of [{ days: 7 }, { days: null }, { pro: true }, { role: 'invited' }, { subject: 'user_other' }, { note: 'changed' }]) {
+      const res = await grant({ subject: 'user_key', role: 'tester', days: 30, requestId: 'req_shared_key', ...changed });
+      expect(res.status).toBe(409);
+      expect(await code(res)).toBe('IDEMPOTENCY_MISMATCH');
+    }
+    expect(await countFor('subject:user_key')).toBe(1);
+    expect((await grant({ subject: 'user_key', role: 'tester', days: 30, requestId: 'req_shared_key' }, 'admin_two')).status).toBe(201);
+    expect(await countFor('subject:user_key')).toBe(2);
+  });
+
+  it('makes a new grant every time when no requestId is sent, as before', async () => {
+    await grant({ subject: 'user_no_key', role: 'tester', days: 30 });
+    await grant({ subject: 'user_no_key', role: 'tester', days: 30 });
+    expect(await countFor('subject:user_no_key')).toBe(2);
   });
 });

@@ -1,9 +1,11 @@
 /**
  * AccessTab: who may sign in while sign-up is closed (the Cloudflare Worker's access grants, worker/src/access.ts).
- * After PyArcana's admin roles: grant a tester or an invited user by email or sign-in id, for a length or with no
- * end, and remove access with a reason. The Worker checks the admin on every call; this tab only shows the answers.
+ * After PyArcana's admin roles and grants: grant a tester or an invited user by email or sign-in id, for a length or
+ * with no end, optionally with Pro while it lasts, and remove access with a reason. Each grant the admin means to make
+ * carries one requestId, so a double click or a retry makes one grant; changing any field, or a grant that went
+ * through, starts a new one. The Worker checks the admin on every call; this tab only shows the answers.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { adminApi, type AccessGrant } from '../billing/billingApi';
@@ -34,6 +36,10 @@ function GrantForm({ onGranted }: { onGranted: () => void }) {
   const [role, setRole] = useState<AccessGrant['role']>('tester');
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]>('30');
   const [note, setNote] = useState('');
+  const [pro, setPro] = useState(false);
+  // A new key whenever a field changes. A grant that goes through clears the form, which changes a field too.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields are the point: a new request for each new grant.
+  const requestId = useMemo(() => crypto.randomUUID(), [target, role, duration, note, pro]);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,8 +54,10 @@ function GrantForm({ onGranted }: { onGranted: () => void }) {
         role,
         days: duration === 'none' ? null : Number(duration),
         ...(note.trim() ? { note: note.trim() } : {}),
+        pro,
+        requestId,
       });
-      setResult({ ok: true, text: t('admin.access.granted') });
+      setResult({ ok: true, text: t(pro ? 'admin.access.grantedPro' : 'admin.access.granted') });
       setTarget('');
       setNote('');
       onGranted();
@@ -83,6 +91,13 @@ function GrantForm({ onGranted }: { onGranted: () => void }) {
         {t('admin.access.note')}
         <input style={styles.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
       </label>
+      <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', minHeight: 44, cursor: 'pointer' }}>
+        <input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} aria-describedby="admin-access-pro-help" style={{ width: 24, height: 24, margin: 0, flexShrink: 0 }} />
+        <span style={{ display: 'grid', gap: 2 }}>
+          <span style={{ fontWeight: 600 }}>{t('admin.access.pro')}</span>
+          <span id="admin-access-pro-help" style={styles.muted}>{t('admin.access.proHelp')}</span>
+        </span>
+      </label>
       <button type="submit" style={styles.button} disabled={busy}>{t('admin.access.submit')}</button>
       {result && <p role={result.ok ? 'status' : 'alert'} style={{ margin: 0 }}>{result.text}</p>}
     </form>
@@ -111,7 +126,7 @@ function GrantRow({ grant, onRevoked }: { grant: AccessGrant; onRevoked: () => v
     <li style={{ display: 'grid', gap: 6, paddingBlock: 8 }}>
       <strong>{grant.who}</strong>
       <span style={styles.muted}>
-        {t(`admin.access.roleOption.${grant.role}`)} · {t(`admin.access.stateOption.${grant.state}`)} · {end} · {t('admin.access.accounts', { count: grant.accounts })}
+        {t(`admin.access.roleOption.${grant.role}`)}{grant.pro ? ` · ${t('admin.access.proBadge')}` : ''} · {t(`admin.access.stateOption.${grant.state}`)} · {end} · {t('admin.access.accounts', { count: grant.accounts })}
       </span>
       {grant.note && <span style={styles.muted}>{grant.note}</span>}
       {grant.state === 'revoked' && grant.revokeReason && <span style={styles.muted}>{t('admin.access.revoked', { reason: grant.revokeReason })}</span>}

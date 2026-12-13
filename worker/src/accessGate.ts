@@ -13,7 +13,7 @@
 import { AuthError } from './auth';
 import type { MeteredDb } from './db';
 import { createAccount, findAccount, rebindGrant, type Account } from './identity';
-import { emailTarget, LIVE, subjectTarget } from './access';
+import { LIVE, targetsOf } from './access';
 
 const CACHE_MS = 60_000;
 const liveness = new Map<string, { live: boolean; at: number }>();
@@ -22,7 +22,7 @@ export type GateIdentity = { provider: string; subject: string; email?: string }
 export type GatePolicy = { signupOpen: boolean; isAdmin: boolean };
 
 const liveGrantFor = async (db: MeteredDb, identity: GateIdentity, now: number): Promise<string | null> => {
-  const targets = [subjectTarget(identity.subject), ...(identity.email ? [await emailTarget(identity.email)] : [])];
+  const targets = await targetsOf(identity);
   const row = await db.first<{ id: string }>(
     `SELECT id FROM access_grants WHERE target IN (${targets.map(() => '?').join(', ')}) AND ${LIVE} ORDER BY createdAt LIMIT 1`,
     ...targets,
