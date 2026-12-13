@@ -92,6 +92,13 @@ describe('debt payoff over generated debts', () => {
       const snowball = simulateDebtPayoff(items, 'SNOWBALL', more)!;
       fc.pre(avalanche.paidOff && snowball.paidOff);
       expect(avalanche.totalInterest).toBeLessThanOrEqual(snowball.totalInterest + 0.01);
-    }));
+    }), {
+      // Subtracting these minimum payments in opposite orders must treat an exact cent the same way.
+      examples: [[[{
+        id: 'small', balance: 251.1, annualRate: 14.72, minPayment: 254.18,
+      }, {
+        id: 'large', balance: 7079.39, annualRate: 26.6, minPayment: 67.98,
+      }], 0.01]],
+    });
   });
 });
