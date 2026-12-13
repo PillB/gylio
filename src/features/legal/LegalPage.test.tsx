@@ -23,7 +23,7 @@ describe('LegalPage', () => {
     await i18n.changeLanguage('en');
     wrap(<LegalPage doc="privacy" />);
     expect((await screen.findAllByRole('heading', { level: 1 })).map((h) => h.textContent)).toEqual(['Privacy Policy']);
-    expect(screen.getByText('Last updated: October 28, 2026')).toBeTruthy();
+    expect(screen.getByText('Last updated: December 11, 2026')).toBeTruthy();
     await waitFor(() => expect(track).toHaveBeenCalledWith('legal_page_viewed', { doc: 'privacy', locale: 'en' }));
   });
 
@@ -31,7 +31,7 @@ describe('LegalPage', () => {
     await i18n.changeLanguage('es-PE');
     wrap(<LegalPage doc="terms" />);
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Términos del Servicio');
-    expect(screen.getByText(/Última actualización: 28 de octubre de 2026/)).toBeTruthy();
+    expect(screen.getByText(/Última actualización: 11 de diciembre de 2026/)).toBeTruthy();
   });
 });
 

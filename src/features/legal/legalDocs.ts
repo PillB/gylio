@@ -9,8 +9,8 @@ import type { LegalDocId } from './legalPath';
 // (legalDocs.test.ts checks); anything else that needs a document's address uses legalPath.ts.
 export type { LegalDocId };
 
-/** Date the boilerplate was filled in; bump it with any change to the content files. */
-export const LEGAL_LAST_UPDATED = '2026-10-28';
+/** Date of the current text; bump it with any change to the content files. */
+export const LEGAL_LAST_UPDATED = '2026-12-11';
 
 const DOCS: Record<LegalDocId, { en: string; es: string }> = {
   privacy: { en: privacyEn, es: privacyEs },
