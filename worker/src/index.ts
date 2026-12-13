@@ -16,6 +16,7 @@ import { d1Refusal, OVERLOADED_RETRY_SECONDS } from './d1Errors';
 import { ANALYTICS_COLUMNS, toSummaryEvent, type AnalyticsRow } from './analyticsQuery';
 import { exportBody } from './exportStream';
 import { pruneAnalytics, type RetentionEnv } from './retention';
+import { errorLogLine } from './errorLog';
 
 type Env = AuthEnv &
   UsageEnv &
@@ -598,7 +599,7 @@ app.onError((error, c) => {
     c.header('Retry-After', String(OVERLOADED_RETRY_SECONDS));
     return c.json({ error: { code: 'DATABASE_BUSY', message: 'The database is busy. Your changes are saved on this device and will sync shortly.' } }, 503);
   }
-  console.error('Unhandled error', error instanceof Error ? error.message : 'unknown');
+  console.error(errorLogLine(error, { method: c.req.method, route: c.req.routePath, ray: c.req.header('cf-ray') }));
   return c.json({ error: { code: 'INTERNAL', message: 'Internal server error' } }, 500);
 });
 
