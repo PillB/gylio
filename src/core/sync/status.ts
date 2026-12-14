@@ -43,6 +43,8 @@ export type SyncDetail = {
   kept: number;
   lastSyncedAt: number | null;
   canRetryNow: boolean;
+  /** Sign-up is closed to this account: show the sign-in id so whoever invited them can grant access. */
+  showsSignInId: boolean;
   /** This device holds another account's data: the person picks what happens to it. */
   needsAccountChoice: boolean;
 };
@@ -70,6 +72,7 @@ export const detailFor = (snapshot: SyncSnapshot): SyncDetail => {
     kept: snapshot.kept,
     lastSyncedAt: snapshot.lastSyncedAt,
     canRetryNow: state.kind === 'waiting' || state.kind === 'closed' || (state.kind === 'idle' && snapshot.pending > 0),
+    showsSignInId: state.kind === 'closed',
     needsAccountChoice: state.kind === 'other-account',
   };
 };

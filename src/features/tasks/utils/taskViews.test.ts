@@ -69,10 +69,16 @@ describe('groupUpcomingTasks', () => {
 
 describe('focus time', () => {
   it('formats minutes and hours without zero parts', () => {
-    expect(formatFocusTime(59)).toBe('0m');
+    expect(formatFocusTime(90 * 60 + 29)).toBe('1h 30m');
     expect(formatFocusTime(25 * 60)).toBe('25m');
     expect(formatFocusTime(3600)).toBe('1h');
     expect(formatFocusTime(3900)).toBe('1h 5m');
+  });
+
+  it('rounds like the Tracked label next to it, so a 40-second session reads 1m, not 0m', () => {
+    expect(formatFocusTime(40)).toBe('1m');
+    expect(formatFocusTime(89)).toBe('1m');
+    expect(formatFocusTime(150)).toBe('3m');
   });
 
   it('counts focus seconds from every segment but sessions only when completed', () => {

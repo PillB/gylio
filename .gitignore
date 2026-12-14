@@ -35,3 +35,8 @@ playwright-report/
 # Build / cache
 .vite/
 /dist-artifact
+.lighthouseci/
+lighthouse-reports/
+.visual-baselines/
+.stryker-tmp/
+reports/mutation/

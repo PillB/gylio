@@ -1,5 +1,6 @@
 import { parsePlannedDate } from './taskForm';
 import type { EnergyLevel } from './energyTone';
+import { secondsToMinutes } from '../../timetracking/trackedTime';
 
 export type ViewFilter = 'today' | 'week' | 'backlog' | 'upcoming';
 export type EnergyFilter = EnergyLevel | 'all';
@@ -82,9 +83,9 @@ export const groupUpcomingTasks = <T extends SchedulableTask>(
   return groups;
 };
 
-/** "25m", "1h", "1h 5m". */
+/** "25m", "1h", "1h 5m", rounded the same way as the Tracked label so the two never disagree. */
 export const formatFocusTime = (seconds: number): string => {
-  const mins = Math.floor(seconds / 60);
+  const mins = secondsToMinutes(seconds);
   if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
   const rest = mins % 60;

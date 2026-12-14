@@ -58,7 +58,7 @@ describe('the data separation list matches the code', () => {
 
   it("scopes every statement on a person's rows by owner", () => {
     // Every quoted or template string that names one of the owner-keyed tables must carry the owner column.
-    // The health probe (SELECT 1 ... LIMIT 1) returns no row to anyone and is the only exemption.
+    // The health probe (only `(SELECT 1 FROM <table> LIMIT 1)` sub-selects) returns no row to anyone and is the only exemption.
     // The admin console reads every report on purpose; its routes sit behind the admin gate (checked above).
     const adminRanges = registered
       .filter((r) => r.path.startsWith('/api/admin/'))
@@ -67,7 +67,7 @@ describe('the data separation list matches the code', () => {
     const literals = [...source.matchAll(/`[^`]*`|'[^'\n]*'/g)]
       .map((m) => ({ text: m[0], line: source.slice(0, m.index).split('\n').length }))
       .filter(({ text }) => /\b(FROM|UPDATE|INTO)\s+(records|user_seq|identities|feedback_reports)\b/.test(text))
-      .filter(({ text }) => !/^'SELECT 1 FROM \w+ LIMIT 1'$/.test(text))
+      .filter(({ text }) => !/^`SELECT (\(SELECT 1 FROM \w+ LIMIT 1\) AS \w+,?\s*)+`$/.test(text))
       .filter(({ line }) => !inAdmin(line));
     expect(literals.length).toBeGreaterThanOrEqual(8);
     for (const { text, line } of literals) expect(text, `line ${line}`).toMatch(/\buserId\b/);

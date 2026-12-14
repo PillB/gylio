@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       expected_asset_path: ${{ steps.expected.outputs.path }}
     steps:
@@ -34,7 +35,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -77,6 +78,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    # Deploy plus at most 12 live checks 10 seconds apart; a hung deploy-pages call otherwise holds the queue for 6 h.
+    timeout-minutes: 10
     needs: build
     env:
       VERIFIED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}

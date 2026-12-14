@@ -11,6 +11,8 @@ const isRemoteTarget = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 
 export default defineConfig({
   testDir: './e2e',
+  // Reference images for e2e/visual.spec.ts are kept in the Actions cache, not in git (see that spec).
+  ...(process.env.VISUAL_BASELINES ? { snapshotPathTemplate: `${process.env.VISUAL_BASELINES}/{arg}{ext}` } : {}),
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,

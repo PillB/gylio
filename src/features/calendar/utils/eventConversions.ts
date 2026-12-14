@@ -1,3 +1,4 @@
+import { taskMinutes } from '../../planning/taskMinutes';
 import type { ScheduleSuggestion, SchedulableTask } from './scheduleSuggestions';
 
 type EventConversionInput = {
@@ -25,11 +26,11 @@ const clampDuration = (minutes: number): number => {
 };
 
 export const buildQuickTaskEventInput = (
-  task: Pick<SchedulableTask, 'id' | 'title' | 'focusPresetMinutes'>,
+  task: Pick<SchedulableTask, 'id' | 'title' | 'focusPresetMinutes' | 'estimateMin'>,
   now: Date = new Date()
 ): EventConversionInput => {
   const start = new Date(now);
-  const durationMinutes = clampDuration(task.focusPresetMinutes ?? 30);
+  const durationMinutes = clampDuration(taskMinutes(task, 30));
   const end = new Date(start.getTime() + durationMinutes * 60_000);
 
   return {

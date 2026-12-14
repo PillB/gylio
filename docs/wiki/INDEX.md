@@ -15,6 +15,8 @@
 - [Layout, structure and tour review, 2026-10-06](layout-review-2026-10-06.md): ratings, layout proxy, trade-offs, experiment designs (PR #95).
 - [Implicit state machines, 2026-11-11](../state-machines.md): inventory of 14 machines, diagrams, findings SM-1 … SM-9 below.
 
+- [World-class bar review, 2026-12-01](world-class-bar-2026-12-01.md): 19-dimension scored gap table, property tests, power/SRM tooling, synthetic monitor.
+
 ## Findings Log
 
 ### TZ-1 · FIXED · Calendar days read from the UTC clock (found by simulating environment drift, 2026-11-21)

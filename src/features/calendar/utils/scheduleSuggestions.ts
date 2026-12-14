@@ -1,8 +1,11 @@
+import { taskMinutes } from '../../planning/taskMinutes';
+
 export type SchedulableTask = {
   id: number;
   title: string;
   plannedDate: string | null;
   focusPresetMinutes: number | null;
+  estimateMin?: number | null;
   calendarEventId: number | null;
 };
 
@@ -98,16 +101,24 @@ const getFreeWindows = (busyIntervals: Interval[], dayStartMs: number, dayEndMs:
   return free;
 };
 
-export const buildScheduleSuggestions = ({
-  tasks,
-  events,
-  selectedDate,
-  timezoneOffsetMinutes = 0,
-  dayStartHour = 8,
-  dayEndHour = 20,
-  defaultDurationMinutes = 25,
-  maxSuggestions = 3,
-}: BuildScheduleSuggestionsInput): ScheduleSuggestion[] => {
+const DEFAULTS = { timezoneOffsetMinutes: 0, dayStartHour: 8, dayEndHour: 20, defaultDurationMinutes: 25, maxSuggestions: 3 };
+
+/** Tasks planned for the selected day first, then undated ones, then those planned for other days; stable by id. */
+const dayPriority = (task: SchedulableTask, selectedDate: string): number => {
+  if (task.plannedDate === selectedDate) return 0;
+  return task.plannedDate ? 2 : 1;
+};
+
+const orderForDay = (tasks: SchedulableTask[], selectedDate: string): SchedulableTask[] =>
+  tasks
+    .filter((task) => task.calendarEventId == null)
+    .sort((first, second) => dayPriority(first, selectedDate) - dayPriority(second, selectedDate) || first.id - second.id);
+
+export const buildScheduleSuggestions = (input: BuildScheduleSuggestionsInput): ScheduleSuggestion[] => {
+  const { tasks, events, selectedDate, timezoneOffsetMinutes, dayStartHour, dayEndHour, defaultDurationMinutes, maxSuggestions } = {
+    ...DEFAULTS,
+    ...input,
+  };
   const dayStartMs = parseDateAtHour(selectedDate, dayStartHour, timezoneOffsetMinutes);
   const dayEndMs = parseDateAtHour(selectedDate, dayEndHour, timezoneOffsetMinutes);
 
@@ -123,21 +134,14 @@ export const buildScheduleSuggestions = ({
   const freeWindows = getFreeWindows(busyIntervals, dayStartMs, dayEndMs);
   if (freeWindows.length === 0) return [];
 
-  const sortedTasks = [...tasks]
-    .filter((task) => task.calendarEventId == null)
-    .sort((first, second) => {
-      const firstPriority = first.plannedDate === selectedDate ? 0 : first.plannedDate ? 2 : 1;
-      const secondPriority = second.plannedDate === selectedDate ? 0 : second.plannedDate ? 2 : 1;
-      if (firstPriority !== secondPriority) return firstPriority - secondPriority;
-      return first.id - second.id;
-    });
+  const sortedTasks = orderForDay(tasks, selectedDate);
 
   const suggestions: ScheduleSuggestion[] = [];
 
   for (const task of sortedTasks) {
     if (suggestions.length >= maxSuggestions) break;
 
-    const durationMinutes = normalizeDuration(task.focusPresetMinutes, defaultDurationMinutes);
+    const durationMinutes = normalizeDuration(taskMinutes(task, defaultDurationMinutes), defaultDurationMinutes);
     const durationMs = durationMinutes * 60_000;
 
     const targetWindow = freeWindows.find((window) => window.endMs - window.startMs >= durationMs);
