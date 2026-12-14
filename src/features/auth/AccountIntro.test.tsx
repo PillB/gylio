@@ -47,8 +47,9 @@ describe('what a visitor reads above the account forms', () => {
   ])('the %s page says what GYLIO is and that the free plan covers it, above the form', (_name, page, form) => {
     show(page);
     const { intro, before } = introBefore(/Get Your Life In Order/, form);
-    expect(intro.textContent, 'intro text').toMatch(/tasks, calendar and budget/);
-    expect(intro.textContent, 'intro text').toMatch(/free plan/);
+    // The free plan is the subject, so it is clear what it covers.
+    expect(intro.textContent, 'intro text').toMatch(/The free plan keeps your tasks, calendar and budget/);
+    expect(intro.textContent, 'intro text').toMatch(/break a big task into small steps/);
     expect(before, `the intro should come before "${form}"`).toBe(true);
   });
 
@@ -56,7 +57,9 @@ describe('what a visitor reads above the account forms', () => {
     await i18n.changeLanguage('es-PE');
     show(<SignUpPage />);
     const { intro, before } = introBefore(/pon tu vida en orden/, 'sign-up form');
-    expect(intro.textContent, 'intro text').toMatch(/plan gratuito/);
+    expect(intro.textContent, 'intro text').toMatch(/El plan gratuito reúne tus tareas, tu calendario y tu presupuesto/);
+    // The same verb as the "Dividir en pasos" button.
+    expect(intro.textContent, 'intro text').toMatch(/dividir una tarea grande en pasos/);
     expect(before, 'the intro should come before the form').toBe(true);
   });
 });
