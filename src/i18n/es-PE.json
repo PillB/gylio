@@ -1494,8 +1494,7 @@
     },
     "allTasksDone": {
       "headline": "Todo Listo Hoy",
-      "sub": "Todo lo que planeaste para hoy está marcado.",
-      "firstSub": "Es la primera tarea que terminas en GYLIO. La anotaste y luego la hiciste."
+      "sub": "Todo lo que planeaste para hoy está marcado."
     },
     "routineComplete": {
       "headline": "Rutina Completa",

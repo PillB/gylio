@@ -49,9 +49,12 @@ const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string
   return plannedDate ? t('tasks.taskAddedScheduled', 'Task added.') : t('tasks.taskAddedBacklog', 'Added to Backlog.');
 };
 
-/** The win card's second line: its usual sentence, or one that says this is the first task finished in the list. */
-const winSublabel = (t: Translate, first: boolean) =>
-  first ? t('win.allTasksDone.firstSub', 'This is the first task you have finished in GYLIO. You wrote it down, then you did it.') : undefined;
+/** Said when the task checked off is the first finished one in the list: on the win card, or as a toast otherwise. */
+const firstDoneMessage = (t: Translate) =>
+  t('tasks.firstTaskDone', "That's the first task you've checked off in your list. You wrote it down, then you did it.");
+
+/** The win card's second line: its usual sentence, or the first-finished one. Kept out of TaskList for its complexity. */
+const winSublabel = (t: Translate, first: boolean) => (first ? firstDoneMessage(t) : undefined);
 
 /** The very first task gets one more, unannounced sentence after the usual confirmation. */
 const firstAddedMessage = (t: Translate, added: string) =>
@@ -187,6 +190,7 @@ const TaskList: React.FC = () => {
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [focusModeExpanded, setFocusModeExpanded] = useState(false);
   // The win card for finishing today; `first` when the task checked off is the first one finished in the list.
+  // A first finished task that does not close out today gets its sentence as a toast instead.
   const [win, setWin] = useState<{ first: boolean } | null>(null);
 
   const draft = useTaskDraft({ t, viewFilter, todayKey });
@@ -228,11 +232,13 @@ const TaskList: React.FC = () => {
         if (count > 0) {
           track(Events.ALL_TODAY_TASKS_DONE, { count, first });
           setWin({ first });
+        } else if (first) {
+          showSuccess(firstDoneMessage(t));
         }
         track(Events.TASK_COMPLETED, { taskId, first });
       }, 100);
     },
-    [tasks, toggleTaskStatus]
+    [tasks, toggleTaskStatus, showSuccess, t]
   );
 
   const saveEdit = useCallback(
@@ -259,16 +265,18 @@ const TaskList: React.FC = () => {
   };
 
   const createTask = async (input: NewTaskInput) => {
+    // An empty list only means "no tasks yet" once it has loaded; while loading it is empty for everyone.
+    const isFirstTask = !loading && tasks.length === 0;
     const created = await addTask({ ...input, durationMinutes: DEFAULT_TASK_MINUTES });
     if (!created) return;
     track(Events.TASK_CREATED, {
       withSubtasks: input.subtasks.length > 0,
       energy: input.energyRequired,
       hasDate: Boolean(input.plannedDate),
-      isFirstTask: tasks.length === 0,
+      isFirstTask,
     });
     const added = addedMessage(t, input.plannedDate, todayKey);
-    showSuccess(tasks.length === 0 ? firstAddedMessage(t, added) : added);
+    showSuccess(isFirstTask ? firstAddedMessage(t, added) : added);
     draft.reset();
   };
 

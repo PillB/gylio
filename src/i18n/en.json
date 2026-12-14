@@ -1494,8 +1494,7 @@
     },
     "allTasksDone": {
       "headline": "All Done Today",
-      "sub": "Everything you planned for today is checked off.",
-      "firstSub": "This is the first task you have finished in GYLIO. You wrote it down, then you did it."
+      "sub": "Everything you planned for today is checked off."
     },
     "routineComplete": {
       "headline": "Routine Complete",

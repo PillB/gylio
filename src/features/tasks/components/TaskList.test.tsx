@@ -22,7 +22,7 @@ type TestTask = {
   steps: string[];
 };
 
-const state = { tasks: [] as TestTask[] };
+const state = { tasks: [] as TestTask[], loading: false };
 
 const addTask = vi.fn(async (input: Record<string, unknown>) => ({ id: 99, ...input }));
 const updateTaskDetails = vi.fn(async (id: number, updates: Record<string, unknown>) => ({ id, ...updates }));
@@ -37,7 +37,7 @@ const track = vi.fn();
 vi.mock('../hooks/useTasks', () => ({
   default: () => ({
     tasks: state.tasks,
-    loading: false,
+    loading: state.loading,
     toggleTaskStatus,
     toggleSubtask,
     addTask,
@@ -96,6 +96,7 @@ const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name
 
 beforeEach(() => {
   state.tasks = [];
+  state.loading = false;
   vi.clearAllMocks();
 });
 
@@ -268,14 +269,45 @@ describe('TaskList', () => {
     expect(showSuccess).toHaveBeenCalledWith('tasks.taskAddedBacklog');
   });
 
+  it('does not call a task the first one while the list is still loading, since the list is empty for everyone then', async () => {
+    state.loading = true;
+    render(<TaskList />);
+    expect(screen.getByText('loading')).toBeTruthy();
+    fireEvent.change(titleInput(), { target: { value: 'Call the bank' } });
+    fireEvent.submit(titleInput().closest('form') as HTMLFormElement);
+    await waitFor(() => expect(addTask).toHaveBeenCalledTimes(1));
+    expect(showSuccess.mock.calls, 'toasts shown while loading').toEqual([['tasks.taskAddedToday']]);
+    expect(track).toHaveBeenCalledWith('task_created', expect.objectContaining({ isFirstTask: false }));
+  });
+
   it('says on the win card when the task just finished is the first one done in the list', async () => {
     state.tasks = [makeTask(1, 'Put documents by the door'), makeTask(2, 'Someday', { plannedDate: null })];
     render(<TaskList />);
     fireEvent.click(screen.getByRole('checkbox', { name: /tasks\.complete/ }));
     const card = await screen.findByRole('dialog');
-    expect(card.textContent, 'win card text').toContain('win.allTasksDone.firstSub');
+    expect(card.textContent, 'win card text').toContain('tasks.firstTaskDone');
     expect(track).toHaveBeenCalledWith('all_done', { count: 1, first: true });
     expect(track).toHaveBeenCalledWith('task_completed', { taskId: 1, first: true });
+    // The card carries the sentence, so no toast repeats it.
+    expect(showSuccess).not.toHaveBeenCalledWith('tasks.firstTaskDone');
+  });
+
+  it('says it in a toast when the first task finished leaves other tasks open for today', async () => {
+    state.tasks = [makeTask(1, 'Put documents by the door'), makeTask(2, 'Call the bank'), makeTask(3, 'Water plants')];
+    render(<TaskList />);
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /tasks\.complete/ })[0]);
+    await waitFor(() => expect(showSuccess).toHaveBeenCalledWith('tasks.firstTaskDone'));
+    expect(screen.queryByRole('dialog'), 'win card while today is unfinished').toBeNull();
+    expect(track).toHaveBeenCalledWith('task_completed', { taskId: 1, first: true });
+    expect(track.mock.calls.filter(([name]) => name === 'all_done'), 'all_done events').toEqual([]);
+  });
+
+  it('says nothing extra when a task is finished and another one is already done', async () => {
+    state.tasks = [makeTask(1, 'Put documents by the door'), makeTask(2, 'Call the bank'), makeTask(3, 'Done last week', { plannedDate: null, status: 'completed' })];
+    render(<TaskList />);
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /tasks\.complete/ })[0]);
+    await waitFor(() => expect(track).toHaveBeenCalledWith('task_completed', { taskId: 1, first: false }));
+    expect(showSuccess.mock.calls, 'toasts after a later task is finished').toEqual([]);
   });
 
   it('keeps the usual win card sentence once another task in the list is already done', async () => {
@@ -284,7 +316,7 @@ describe('TaskList', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /tasks\.complete/ }));
     const card = await screen.findByRole('dialog');
     expect(card.textContent, 'win card text').toContain('win.allTasksDone.sub');
-    expect(card.textContent, 'win card text').not.toContain('firstSub');
+    expect(card.textContent, 'win card text').not.toContain('firstTaskDone');
     expect(track).toHaveBeenCalledWith('all_done', { count: 1, first: false });
   });
 
