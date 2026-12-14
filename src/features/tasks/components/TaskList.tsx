@@ -20,6 +20,7 @@ import {
   addDaysToKey,
   filterTasksByView,
   groupUpcomingTasks,
+  isFirstCompletion,
   todayWinCount,
   type EnergyFilter,
   type UpcomingGroup,
@@ -47,6 +48,10 @@ const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string
   if (plannedDate === todayKey) return t('tasks.taskAddedToday', 'Added to Today.');
   return plannedDate ? t('tasks.taskAddedScheduled', 'Task added.') : t('tasks.taskAddedBacklog', 'Added to Backlog.');
 };
+
+/** The very first task gets one more, unannounced sentence after the usual confirmation. */
+const firstAddedMessage = (t: Translate, added: string) =>
+  `${added} ${t('win.firstTask.sub', "It's written down now, so you don't have to hold it in your head.")}`;
 
 type ChunkProps = { tasks: ChecklistTask[]; index: number; editingTaskId: number | null; actions: TaskActions };
 
@@ -177,7 +182,8 @@ const TaskList: React.FC = () => {
   const [energyFilter, setEnergyFilter] = useState<EnergyFilter>('all');
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [focusModeExpanded, setFocusModeExpanded] = useState(false);
-  const [showWinCard, setShowWinCard] = useState(false);
+  // The win card for finishing today; `first` when the task checked off is the first one finished in the list.
+  const [win, setWin] = useState<{ first: boolean } | null>(null);
 
   const draft = useTaskDraft({ t, viewFilter, todayKey });
   const { hiddenIds, remove, showSuccess } = useTaskDelete(removeTaskAndTimer, t);
@@ -214,11 +220,12 @@ const TaskList: React.FC = () => {
       // Checked against the list as it was before this toggle landed.
       setTimeout(() => {
         const count = todayWinCount(tasks, taskId, getLocalDateKey());
+        const first = isFirstCompletion(tasks, taskId);
         if (count > 0) {
-          track(Events.ALL_TODAY_TASKS_DONE, { count });
-          setShowWinCard(true);
+          track(Events.ALL_TODAY_TASKS_DONE, { count, first });
+          setWin({ first });
         }
-        track(Events.TASK_COMPLETED, { taskId });
+        track(Events.TASK_COMPLETED, { taskId, first });
       }, 100);
     },
     [tasks, toggleTaskStatus]
@@ -256,7 +263,8 @@ const TaskList: React.FC = () => {
       hasDate: Boolean(input.plannedDate),
       isFirstTask: tasks.length === 0,
     });
-    showSuccess(addedMessage(t, input.plannedDate, todayKey));
+    const added = addedMessage(t, input.plannedDate, todayKey);
+    showSuccess(tasks.length === 0 ? firstAddedMessage(t, added) : added);
     draft.reset();
   };
 
@@ -304,11 +312,12 @@ const TaskList: React.FC = () => {
         </div>
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>
-      {showWinCard && (
+      {win && (
         <WinCard
           type="all_tasks_done"
           label={t('tasks.allTodayDone', 'All {{count}} tasks done today', { count: filteredTasks.length })}
-          onClose={() => setShowWinCard(false)}
+          sublabel={win.first ? t('win.allTasksDone.firstSub', 'This is the first task you have finished in GYLIO. You wrote it down, then you did it.') : undefined}
+          onClose={() => setWin(null)}
         />
       )}
     </SectionCard>

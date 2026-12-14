@@ -251,7 +251,8 @@ describe('TaskList', () => {
       implementationIntention: null,
       durationMinutes: 25,
     });
-    expect(showSuccess).toHaveBeenCalledWith('tasks.taskAddedToday');
+    // The first task in the list gets one more sentence after the usual confirmation.
+    expect(showSuccess).toHaveBeenCalledWith('tasks.taskAddedToday win.firstTask.sub');
     expect(track).toHaveBeenCalledWith('task_created', expect.objectContaining({ hasDate: true, isFirstTask: true }));
     await waitFor(() => expect(titleInput().value).toBe(''));
   });
@@ -265,6 +266,26 @@ describe('TaskList', () => {
     await waitFor(() => expect(addTask).toHaveBeenCalledTimes(1));
     expect(addTask.mock.calls[0][0]).toMatchObject({ plannedDate: null });
     expect(showSuccess).toHaveBeenCalledWith('tasks.taskAddedBacklog');
+  });
+
+  it('says on the win card when the task just finished is the first one done in the list', async () => {
+    state.tasks = [makeTask(1, 'Put documents by the door'), makeTask(2, 'Someday', { plannedDate: null })];
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /tasks\.complete/ }));
+    const card = await screen.findByRole('dialog');
+    expect(card.textContent, 'win card text').toContain('win.allTasksDone.firstSub');
+    expect(track).toHaveBeenCalledWith('all_done', { count: 1, first: true });
+    expect(track).toHaveBeenCalledWith('task_completed', { taskId: 1, first: true });
+  });
+
+  it('keeps the usual win card sentence once another task in the list is already done', async () => {
+    state.tasks = [makeTask(1, 'Put documents by the door'), makeTask(2, 'Done last week', { plannedDate: null, status: 'completed' })];
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /tasks\.complete/ }));
+    const card = await screen.findByRole('dialog');
+    expect(card.textContent, 'win card text').toContain('win.allTasksDone.sub');
+    expect(card.textContent, 'win card text').not.toContain('firstSub');
+    expect(track).toHaveBeenCalledWith('all_done', { count: 1, first: false });
   });
 
   it('names each card button after its task, so a list of Edit and Delete buttons can be told apart', () => {
