@@ -49,6 +49,10 @@ const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string
   return plannedDate ? t('tasks.taskAddedScheduled', 'Task added.') : t('tasks.taskAddedBacklog', 'Added to Backlog.');
 };
 
+/** The win card's second line: its usual sentence, or one that says this is the first task finished in the list. */
+const winSublabel = (t: Translate, first: boolean) =>
+  first ? t('win.allTasksDone.firstSub', 'This is the first task you have finished in GYLIO. You wrote it down, then you did it.') : undefined;
+
 /** The very first task gets one more, unannounced sentence after the usual confirmation. */
 const firstAddedMessage = (t: Translate, added: string) =>
   `${added} ${t('win.firstTask.sub', "It's written down now, so you don't have to hold it in your head.")}`;
@@ -316,7 +320,7 @@ const TaskList: React.FC = () => {
         <WinCard
           type="all_tasks_done"
           label={t('tasks.allTodayDone', 'All {{count}} tasks done today', { count: filteredTasks.length })}
-          sublabel={win.first ? t('win.allTasksDone.firstSub', 'This is the first task you have finished in GYLIO. You wrote it down, then you did it.') : undefined}
+          sublabel={winSublabel(t, win.first)}
           onClose={() => setWin(null)}
         />
       )}
