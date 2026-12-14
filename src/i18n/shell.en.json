@@ -13,6 +13,7 @@
   "languageLoadFailed": "Could not load that language. Check your connection and try again.",
   "signInTitle": "Sign in",
   "signUpTitle": "Create your account",
+  "accountIntro": "GYLIO stands for Get Your Life In Order. It keeps your tasks, calendar and budget in one place on the free plan, and helps you break a big task into a first step you can start today.",
   "accountFormLoading": "Loading the form…",
   "accountFormFailed": "The form couldn't load. Check your connection, then try again.",
   "accountFormRetry": "Try again"

@@ -13,6 +13,7 @@
   "languageLoadFailed": "No se pudo cargar ese idioma. Revisa tu conexión e inténtalo de nuevo.",
   "signInTitle": "Iniciar sesión",
   "signUpTitle": "Crea tu cuenta",
+  "accountIntro": "GYLIO viene de «Get Your Life In Order»: pon tu vida en orden. Reúne tus tareas, tu calendario y tu presupuesto en un solo lugar con el plan gratuito, y te ayuda a partir una tarea grande en un primer paso que puedes empezar hoy.",
   "accountFormLoading": "Cargando el formulario…",
   "accountFormFailed": "El formulario no pudo cargarse. Revisa tu conexión y vuelve a intentarlo.",
   "accountFormRetry": "Intentar de nuevo"
