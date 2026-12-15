@@ -64,14 +64,31 @@ const LegalPage = lazy(() => import('./features/legal/LegalPage'));
 const PricingPage = lazy(() => import('./features/subscription/PricingPage'));
 const QaPage = lazy(() => import('./features/feedback/QaPage'));
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
-// Tabs other than the first screen download when opened, so the first paint waits for less script.
-const CalendarView = lazy(() => import('./components/CalendarView.jsx'));
-const BudgetView = lazy(() => import('./components/BudgetView.jsx'));
-const RewardsView = lazy(() => import('./components/RewardsView.jsx'));
-const SettingsView = lazy(() => import('./components/SettingsView.jsx'));
-const SocialPlansView = lazy(() => import('./features/social/components/SocialPlansView'));
-const ConnectionLabView = lazy(() => import('./features/connectionLab/components/ConnectionLabView'));
-const RoutinesView = lazy(() => import('./features/routines/components/RoutinesView'));
+// Tabs other than the first screen download when opened (and in the background once the first screen is up), so the first paint waits for less script.
+const loadCalendarView = () => import('./components/CalendarView.jsx');
+const CalendarView = lazy(loadCalendarView);
+const loadBudgetView = () => import('./components/BudgetView.jsx');
+const BudgetView = lazy(loadBudgetView);
+const loadRewardsView = () => import('./components/RewardsView.jsx');
+const RewardsView = lazy(loadRewardsView);
+const loadSettingsView = () => import('./components/SettingsView.jsx');
+const SettingsView = lazy(loadSettingsView);
+const loadSocialPlansView = () => import('./features/social/components/SocialPlansView');
+const SocialPlansView = lazy(loadSocialPlansView);
+const loadConnectionLabView = () => import('./features/connectionLab/components/ConnectionLabView');
+const ConnectionLabView = lazy(loadConnectionLabView);
+const loadRoutinesView = () => import('./features/routines/components/RoutinesView');
+const RoutinesView = lazy(loadRoutinesView);
+
+/**
+ * Starts downloading the other tabs once the browser is idle after the first screen, so opening one rarely waits.
+ * A failed download is ignored here: opening the tab asks again and shows its own message.
+ */
+function preloadTabs() {
+  const start = () => [loadCalendarView, loadBudgetView, loadRoutinesView, loadSettingsView, loadSocialPlansView, loadRewardsView, loadConnectionLabView].forEach((load) => load().catch(() => undefined));
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(start, { timeout: 4000 });
+  else setTimeout(start, 2000);
+}
 
 /** Holds the place of a page that is still downloading. */
 function OnDemand({ children }) {
@@ -413,6 +430,7 @@ function OnboardingRoute() {
 
 function TabsLayout() {
   const { t } = useTranslation();
+  useEffect(() => preloadTabs(), []);
   const { isOnboardingComplete } = useOnboardingFlow();
   const navigate = useNavigate();
   const location = useLocation();
