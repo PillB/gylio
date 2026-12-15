@@ -36,6 +36,7 @@ playwright-report/
 .vite/
 .lighthouseci/
 lighthouse-reports/
+lighthouse-reports-mobile/
 .visual-baselines/
 .stryker-tmp/
 reports/mutation/
