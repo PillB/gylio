@@ -12,13 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth, UserButton } from '@clerk/clerk-react';
 import NavBar from './components/NavBar.jsx';
 import TaskList from './features/tasks/components/TaskList';
-import CalendarView from './components/CalendarView.jsx';
-import BudgetView from './components/BudgetView.jsx';
-import RewardsView from './components/RewardsView.jsx';
-import SettingsView from './components/SettingsView.jsx';
-import SocialPlansView from './features/social/components/SocialPlansView';
-import ConnectionLabView from './features/connectionLab/components/ConnectionLabView';
-import RoutinesView from './features/routines/components/RoutinesView';
 import OnboardingFlow from './onboarding/OnboardingFlow.jsx';
 import useOnboardingFlow from './hooks/useOnboardingFlow.jsx';
 import LanguageToggle from './components/atoms/LanguageToggle.tsx';
@@ -71,6 +64,31 @@ const LegalPage = lazy(() => import('./features/legal/LegalPage'));
 const PricingPage = lazy(() => import('./features/subscription/PricingPage'));
 const QaPage = lazy(() => import('./features/feedback/QaPage'));
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
+// Tabs other than the first screen download when opened (and in the background once the first screen is up), so the first paint waits for less script.
+const loadCalendarView = () => import('./components/CalendarView.jsx');
+const CalendarView = lazy(loadCalendarView);
+const loadBudgetView = () => import('./components/BudgetView.jsx');
+const BudgetView = lazy(loadBudgetView);
+const loadRewardsView = () => import('./components/RewardsView.jsx');
+const RewardsView = lazy(loadRewardsView);
+const loadSettingsView = () => import('./components/SettingsView.jsx');
+const SettingsView = lazy(loadSettingsView);
+const loadSocialPlansView = () => import('./features/social/components/SocialPlansView');
+const SocialPlansView = lazy(loadSocialPlansView);
+const loadConnectionLabView = () => import('./features/connectionLab/components/ConnectionLabView');
+const ConnectionLabView = lazy(loadConnectionLabView);
+const loadRoutinesView = () => import('./features/routines/components/RoutinesView');
+const RoutinesView = lazy(loadRoutinesView);
+
+/**
+ * Starts downloading the other tabs once the browser is idle after the first screen, so opening one rarely waits.
+ * A failed download is ignored here: opening the tab asks again and shows its own message.
+ */
+function preloadTabs() {
+  const start = () => [loadCalendarView, loadBudgetView, loadRoutinesView, loadSettingsView, loadSocialPlansView, loadRewardsView, loadConnectionLabView].forEach((load) => load().catch(() => undefined));
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(start, { timeout: 4000 });
+  else setTimeout(start, 2000);
+}
 
 /** Holds the place of a page that is still downloading. */
 function OnDemand({ children }) {
@@ -412,6 +430,7 @@ function OnboardingRoute() {
 
 function TabsLayout() {
   const { t } = useTranslation();
+  useEffect(() => preloadTabs(), []);
   const { isOnboardingComplete } = useOnboardingFlow();
   const navigate = useNavigate();
   const location = useLocation();
@@ -501,25 +520,25 @@ function buildAuthRouter(clerkEnabled) {
     {
       path: 'social',
       element: <PremiumGate feature="social" />,
-      children: [{ index: true, element: <SocialPlansView /> }],
+      children: [{ index: true, element: <OnDemand><SocialPlansView /></OnDemand> }],
     },
     // Free up to a limit, unlimited with Pro: the limit lives in the screen itself (useRoutineAllowance).
-    { path: 'routines', element: <RoutinesView /> },
+    { path: 'routines', element: <OnDemand><RoutinesView /></OnDemand> },
     {
       path: 'rewards',
       element: <PremiumGate feature="rewards" />,
-      children: [{ index: true, element: <RewardsView /> }],
+      children: [{ index: true, element: <OnDemand><RewardsView /></OnDemand> }],
     },
   ];
 
   // A tab that fails shows its message in place, so the header and the other tabs stay in reach.
   const tabRoutes = [
     { path: 'tasks', element: <TasksRoute /> },
-    { path: 'calendar', element: <CalendarView /> },
-    { path: 'budget', element: <BudgetView /> },
+    { path: 'calendar', element: <OnDemand><CalendarView /></OnDemand> },
+    { path: 'budget', element: <OnDemand><BudgetView /></OnDemand> },
     ...premiumRoutes,
-    { path: 'connection-lab', element: <ConnectionLabView /> },
-    { path: 'settings', element: <SettingsView /> },
+    { path: 'connection-lab', element: <OnDemand><ConnectionLabView /></OnDemand> },
+    { path: 'settings', element: <OnDemand><SettingsView /></OnDemand> },
   ].map((route) => ({ ...route, errorElement: <RouteErrorPage /> }));
 
   return createBrowserRouter(
