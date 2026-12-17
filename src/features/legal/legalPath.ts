@@ -1,3 +1,5 @@
+import { appHref } from '../../core/utils/runtimeTarget';
+
 export type LegalDocId = 'privacy' | 'terms';
 
 /**
@@ -5,4 +7,4 @@ export type LegalDocId = 'privacy' | 'terms';
  * footer on every screen needs the address, and importing it from the same file as the text put
  * all four documents (90 kB) in the first download.
  */
-export const legalPath = (doc: LegalDocId): string => `${import.meta.env.BASE_URL}${doc}`;
+export const legalPath = (doc: LegalDocId): string => appHref(doc);

@@ -15,5 +15,14 @@
   "signUpTitle": "Create your account",
   "accountFormLoading": "Loading the form…",
   "accountFormFailed": "The form couldn't load. Check your connection, then try again.",
-  "accountFormRetry": "Try again"
+  "accountFormRetry": "Try again",
+  "artifactNoticeTitle": "This is the limited Claude app version of GYLIO",
+  "artifactNoticeIntro": "It differs from the website (gylio.app). Please read before you start:",
+  "artifactNoticeStorageTemp": "Nothing is saved on this device. Your tasks, events and budget disappear when you close this page.",
+  "artifactNoticeStorageKept": "Your data is saved in this app on this device only.",
+  "artifactNoticeNoAccount": "No account and no sync: your data does not reach other devices or the website.",
+  "artifactNoticeNoPayments": "No plans or payments here. Pro features are not available.",
+  "artifactNoticeNoLinks": "Browser Back and shared links do not work; use the app's own buttons.",
+  "artifactNoticeWebsite": "For saving, sync and your account, use the website.",
+  "artifactNoticeAccept": "I understand, continue with this version"
 }

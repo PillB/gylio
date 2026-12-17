@@ -1,9 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { followHashLinks, hashRoute, isArtifactTarget } from './core/utils/runtimeTarget';
 import {
   Navigate,
   Outlet,
   RouterProvider,
   createBrowserRouter,
+  createMemoryRouter,
   useLocation,
   useMatches,
   useNavigate
@@ -515,6 +517,10 @@ function TasksRoute() {
 
 // --- Router builders ---
 
+/** Router options: a base path on the site; in an artifact, a start at the #/route the file was opened with, if any. */
+const routerLocation = () =>
+  isArtifactTarget() ? { initialEntries: [hashRoute(typeof window === 'undefined' ? '' : window.location.hash)] } : { basename: import.meta.env.BASE_URL };
+
 function buildAuthRouter(clerkEnabled) {
   const premiumRoutes = [
     {
@@ -541,7 +547,11 @@ function buildAuthRouter(clerkEnabled) {
     { path: 'settings', element: <OnDemand><SettingsView /></OnDemand> },
   ].map((route) => ({ ...route, errorElement: <RouteErrorPage /> }));
 
-  return createBrowserRouter(
+  // Inside an artifact the page is a sandboxed frame (about:srcdoc) with no address: both the path router and the
+  // hash router build URLs from it and throw "Invalid URL". The in-memory router needs none; #/route links are
+  // followed by followHashLinks (core/utils/runtimeTarget.ts).
+  const createRouter = isArtifactTarget() ? createMemoryRouter : createBrowserRouter;
+  return createRouter(
     [
       {
         path: '/',
@@ -567,13 +577,13 @@ function buildAuthRouter(clerkEnabled) {
         ],
       },
     ],
-    { basename: import.meta.env.BASE_URL }
+    routerLocation()
   );
 }
 
 function AppRouterAuthed() {
   const { hydrated } = useOnboardingFlow();
-  const router = useMemo(() => buildAuthRouter(true), []);
+  const router = useMemo(() => followHashLinks(buildAuthRouter(true)), []);
   if (!hydrated) return null;
   return (
     <AuthProvider clerkEnabled={true}>
@@ -593,7 +603,7 @@ function AppRouterAuthed() {
 
 function AppRouterNoAuth() {
   const { hydrated } = useOnboardingFlow();
-  const router = useMemo(() => buildAuthRouter(false), []);
+  const router = useMemo(() => followHashLinks(buildAuthRouter(false)), []);
   if (!hydrated) return null;
   return (
     <AuthProvider clerkEnabled={false}>
