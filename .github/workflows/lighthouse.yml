@@ -78,15 +78,34 @@ jobs:
           fi
           echo "Lighthouse Chrome: $("$chrome" --version) at $(command -v "$chrome")"
           npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
+
+      # Lighthouse's default profile is a phone on slow 4G with a 4x slower processor, the one Google uses for Core Web
+      # Vitals. The desktop run above stays the gate; here layout shift, blocking time, accessibility and best practices
+      # fail the build and the paint time and score only warn, since a shared runner moves them (2026-12-15 on a
+      # laptop sandbox: largest paint 2.58 s, score 0.94, a little over the 2.5 s limit).
+      - name: Lighthouse, phone profile, three runs
+        env:
+          CHROME_CHOICE: ${{ inputs.chrome }}
+        run: |
+          chrome=google-chrome
+          if [ "$CHROME_CHOICE" = "playwright" ]; then
+            chrome="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+            export CHROME_PATH="$chrome"
+          fi
+          npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.mobile.json
       # The median of the three runs against each budget, in the log and the job summary.
       - name: Medians against the budgets
         if: always()
-        run: node scripts/lighthouse-summary.mjs lighthouse-reports lighthouserc.json
+        run: |
+          node scripts/lighthouse-summary.mjs lighthouse-reports lighthouserc.json
+          node scripts/lighthouse-summary.mjs lighthouse-reports-mobile lighthouserc.mobile.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lighthouse-reports
-          path: lighthouse-reports/
+          path: |
+            lighthouse-reports/
+            lighthouse-reports-mobile/
           if-no-files-found: ignore
           retention-days: 14
