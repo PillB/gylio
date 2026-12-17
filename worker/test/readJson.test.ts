@@ -55,3 +55,21 @@ describe('readJson', () => {
     expect(await readJson(req)).toEqual({ title: 'x' });
   });
 });
+
+describe('readJson without a declared length', () => {
+  it('stops reading a chunked body at the limit instead of buffering all of it', async () => {
+    let pulled = 0;
+    const chunk = new TextEncoder().encode('x'.repeat(16 * 1024));
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += chunk.length;
+        if (pulled > 50 * 1024 * 1024) return controller.close();
+        controller.enqueue(chunk);
+      },
+    });
+    const req = new Request('https://api.test/api/tasks/t1', { method: 'PUT', body: stream, duplex: 'half' } as RequestInit);
+    expect(req.headers.get('content-length')).toBeNull();
+    expect(await readJson(req)).toBeNull();
+    expect(pulled, `read ${pulled} bytes of a chunked body before refusing; limit is ${MAX_BODY_BYTES}`).toBeLessThanOrEqual(MAX_BODY_BYTES + 64 * 1024);
+  });
+});
