@@ -397,8 +397,8 @@ const toRecord = (row: Row) => ({
 /** Changes since a cursor. Seeks the (userId, seq) index and reads only changed rows, so an idle device costs almost nothing. */
 app.get('/api/sync/pull', async (c) => {
   const since = Number(c.req.query('since') ?? 0);
-  const limit = Math.min(MAX_PULL, Math.max(1, Number(c.req.query('limit') ?? MAX_PULL)));
-  if (!Number.isFinite(since) || since < 0) return c.json({ error: { code: 'VALIDATION_ERROR', message: 'since must be >= 0' } }, 400);
+  const limit = Math.min(MAX_PULL, Number(c.req.query('limit') ?? MAX_PULL));
+  if (!Number.isFinite(since) || since < 0 || !Number.isInteger(limit) || limit < 1) return c.json({ error: { code: 'VALIDATION_ERROR', message: 'since must be >= 0 and limit a whole number >= 1' } }, 400);
   const results = await c.get('db').all<Row>(
     `SELECT ${COLUMNS} FROM records WHERE userId = ? AND seq > ? ORDER BY seq ASC LIMIT ?`,
     c.get('userId'),
@@ -465,7 +465,7 @@ app.delete('/api/me', async (c) => {
   return c.body(null, 204);
 });
 
-const entityOr404 = (name: string) => (SCHEMAS[name] ? name : null);
+const entityOr404 = (name: string) => (Object.hasOwn(SCHEMAS, name) ? name : null); // own keys only: `constructor` is not an entity
 
 app.get('/api/:entity/:id', async (c) => {
   const entity = entityOr404(c.req.param('entity'));
