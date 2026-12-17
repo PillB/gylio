@@ -17,6 +17,7 @@
   "taskAddedToday": "Tarea agregada para hoy.",
   "taskAddedScheduled": "Tarea agregada.",
   "taskAddedBacklog": "Tarea agregada a pendientes.",
+  "firstTaskDone": "Es la primera tarea que marcas como hecha en tu lista. La anotaste y luego la hiciste.",
   "editNamed": "Editar {{title}}",
   "deleteNamed": "Eliminar {{title}}",
   "stepAria": "Paso {{n}}",

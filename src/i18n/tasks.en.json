@@ -17,6 +17,7 @@
   "taskAddedToday": "Added to Today.",
   "taskAddedScheduled": "Task added.",
   "taskAddedBacklog": "Added to Backlog.",
+  "firstTaskDone": "That's the first task you've checked off in your list. You wrote it down, then you did it.",
   "editNamed": "Edit {{title}}",
   "deleteNamed": "Delete {{title}}",
   "stepAria": "Step {{n}}",

@@ -6,6 +6,7 @@ import {
   focusStats,
   formatFocusTime,
   groupUpcomingTasks,
+  isFirstCompletion,
   todayWinCount,
 } from './taskViews';
 
@@ -113,5 +114,25 @@ describe('todayWinCount', () => {
 
   it('is 0 when the checked task is not planned for today', () => {
     expect(todayWinCount([day(1, 'completed'), day(2, 'pending', null)], 2, TODAY)).toBe(0);
+  });
+});
+
+describe('isFirstCompletion', () => {
+  const entry = (id: number, status: string) => ({ id, status, plannedDate: TODAY });
+
+  it('is true when the task checked off is open and no other task is done', () => {
+    expect(isFirstCompletion([entry(1, 'pending'), entry(2, 'pending')], 2)).toBe(true);
+  });
+
+  it('is false once another task in the list is done', () => {
+    expect(isFirstCompletion([entry(1, 'completed'), entry(2, 'pending')], 2)).toBe(false);
+  });
+
+  it('is false when un-checking the only finished task', () => {
+    expect(isFirstCompletion([entry(1, 'pending'), entry(2, 'completed')], 2)).toBe(false);
+  });
+
+  it('is false for a task that is not in the list', () => {
+    expect(isFirstCompletion([entry(1, 'pending')], 3)).toBe(false);
   });
 });
