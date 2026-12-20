@@ -20,6 +20,12 @@ describe('buildCsp', () => {
     expect(directive(csp, 'script-src')).toContain('https://cdn.paddle.com');
   });
 
+  it("allows Clerk's sign-up bot protection (*.protect.clerk.com), whose blocked script makes the sign-up CAPTCHA fail to load", () => {
+    expect(directive(csp, 'script-src')).toContain('https://*.protect.clerk.com');
+    expect(directive(csp, 'frame-src')).toContain('https://*.protect.clerk.com');
+    expect(directive(csp, 'connect-src')).toContain('https://*.protect.clerk.com:*');
+  });
+
   it('adds AdSense hosts only when AdSense is switched on', () => {
     expect(csp).not.toContain('googlesyndication');
     expect(buildCsp({ adsense: true })).toContain('https://pagead2.googlesyndication.com');
