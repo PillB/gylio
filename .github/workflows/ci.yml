@@ -215,7 +215,7 @@ jobs:
     # passing WebKit audits. The tag must match @playwright/test in package-lock.json (src/build/ciWorkflows.test.ts),
     # so a Playwright upgrade also changes this line. User 1001 is the runner's own, which owns the checkout and HOME.
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
       options: --user 1001
     # The audit has its own limit below; the job limit adds 15 minutes for the image pull, the
     # screenshot comparison (5) and the other steps.
@@ -292,7 +292,7 @@ jobs:
     runs-on: ubuntu-latest
     # The same image as the Chromium job, for the same reason.
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-resolute
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
       options: --user 1001
     # The audit limit below plus 10 minutes, as in the Chromium job.
     timeout-minutes: 35
