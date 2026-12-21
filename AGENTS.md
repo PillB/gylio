@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Read the binding [agent.md](./agent.md) at repository root before every task; it extends this file with model-research, notebook, red-team and verification rules.
+
 ## Agent operating rules (binding for every round and every task)
 
 ### Decision standard — the expert test
