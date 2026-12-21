@@ -133,7 +133,7 @@ describe('CalendarView', () => {
     fireEvent.change(fieldIn(form, 'calendarReminderLabel'), { target: { value: '15' } });
     fireEvent.click(screen.getByRole('button', { name: 'calendarSaveEvent' }));
 
-    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(5, { calendarEventId: 700 }));
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(5, { calendarEventId: 700, plannedDate: '2026-03-10' }));
     expect(insertEvent).toHaveBeenCalledWith('Deep work', null, '2026-03-10T09:00', '2026-03-10T10:00', null, 5, 15);
     expect(fieldIn(form, 'titleLabel').value).toBe('');
     // The task has a time now, so there is nothing left to convert and the section is gone.
@@ -231,7 +231,7 @@ describe('CalendarView', () => {
     fireEvent.change(fieldIn(editor, 'calendarTaskLinkLabel'), { target: { value: '6' } });
     fireEvent.click(within(editor).getByRole('button', { name: 'saveLabel' }));
 
-    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(6, { calendarEventId: 1 }));
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(6, { calendarEventId: 1, plannedDate: '2026-03-10' }));
     expect(updateEvent).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Team standup', taskId: 6 }));
     expect(updateTask).toHaveBeenCalledWith(5, { calendarEventId: null });
     expect(await within(eventsSection()).findByText('Team standup')).toBeTruthy();
@@ -257,7 +257,7 @@ describe('CalendarView', () => {
     db.tasks = [{ id: 8, title: 'Call mom', calendarEventId: null, status: 'pending' }];
     await renderLoaded();
     fireEvent.click(within(convertSection()).getByRole('button', { name: 'calendarConvertTaskNamed {"title":"Call mom"}' }));
-    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(8, { calendarEventId: 700 }));
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(8, expect.objectContaining({ calendarEventId: 700 })));
     expect(insertEvent.mock.calls[0][0]).toBe('Call mom');
     expect(insertEvent.mock.calls[0][5]).toBe(8);
   });

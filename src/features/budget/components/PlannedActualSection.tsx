@@ -23,13 +23,14 @@ const Bar: React.FC<{ value: number; max: number; color: string }> = ({ value, m
 };
 
 const PlannedActualRow: React.FC<RowProps> = ({ label, planned, actual, max }) => {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: theme.spacing.sm }}>
         <span>{label}</span>
         <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-          {planned.toFixed(2)} / {actual.toFixed(2)}
+          {t('budget.spentOfPlanned', { spent: actual.toFixed(2), planned: planned.toFixed(2) })}
         </span>
       </div>
       <div

@@ -7,7 +7,8 @@
   "tab": {
     "pro": "Acceso Pro",
     "qa": "Bandeja de pruebas",
-    "analytics": "Analítica"
+    "analytics": "Analítica",
+    "access": "Acceso de inicio de sesión"
   },
   "gift": {
     "heading": "Regalar Pro",
@@ -104,7 +105,7 @@
     "exposed": "Sesiones que lo vieron",
     "trials": "Pruebas iniciadas",
     "trialRate": "Tasa de prueba",
-    "abNote": "Decide solo al llegar al tamaño de muestra fijado de antemano (unas 7 600 sesiones por variante); las diferencias tempranas suelen ser ruido.",
+    "abNote": "Decide solo al llegar al tamaño de muestra fijado de antemano ({{planned}} sesiones por variante); las diferencias tempranas suelen ser ruido.",
     "adsHeading": "Anuncios",
     "provider": "Origen",
     "placement": "Página",
@@ -130,6 +131,77 @@
     "extraGiven": "Agradecimientos dados",
     "seePro": "Clics en Ver Pro",
     "created": "Rutinas añadidas",
-    "deleted": "Rutinas quitadas"
+    "deleted": "Rutinas quitadas",
+    "healthHeading": "Velocidad y errores en dispositivos reales",
+    "healthNote": "Las métricas web se evalúan en el percentil 75: Largest Contentful Paint de 2500 ms o menos, Interaction to Next Paint de 200 ms o menos y Cumulative Layout Shift de 0,1 o menos se consideran \"buenas\". De los errores solo se guarda la clase y el archivo, nunca el mensaje.",
+    "vital": "Medida",
+    "samples": "Muestras",
+    "p75": "Percentil 75",
+    "goodShare": "Buenas",
+    "poorShare": "Malas",
+    "errorsHeading": "Errores",
+    "errorKind": "Clase de error",
+    "crashFree": "Sesiones sin errores: {{value}}",
+    "noErrors": "No se reportaron errores en este periodo.",
+    "noVitals": "Aún no hay mediciones en este periodo.",
+    "healthError": "No se pudieron cargar los datos de velocidad y errores.",
+    "readout": {
+      "heading": "Lo que muestra cada prueba hasta ahora",
+      "verdict": "Lectura",
+      "no_data": "Todavía nadie ha visto esta prueba.",
+      "split_off": "Los grupos no tienen el tamaño que espera el plan, así que el resultado no es confiable. Revisa cómo se asigna a las personas y cómo se registran las vistas antes de leerlo.",
+      "collecting": "Aún recogiendo datos: el grupo más pequeño tiene {{smallest}} de las {{planned}} sesiones previstas.",
+      "plan_reached": "Se alcanzó el tamaño previsto. {{variant}} difiere de {{control}} en {{difference}} puntos de tasa de prueba. Sin prueba de significancia: son sesiones, y una persona puede tener varias.",
+      "no_difference": "No hay una diferencia clara con {{control}} al tamaño previsto.",
+      "variant_better": "{{variant}} tiene una tasa de prueba {{difference}} puntos más alta que {{control}} (p = {{p}}).",
+      "variant_worse": "{{variant}} tiene una tasa de prueba {{difference}} puntos más baja que {{control}} (p = {{p}})."
+    },
+    "activation": {
+      "heading": "Activación (sesiones que hicieron lo primero útil)",
+      "task_completed": "Completó una tarea",
+      "routine_created": "Creó una rutina"
+    }
+  },
+  "access": {
+    "intro": "El registro está cerrado hasta que se indique al titular de los datos en el despliegue. Las personas de esta lista igual pueden crear una cuenta e iniciar sesión.",
+    "heading": "Dar acceso de inicio de sesión",
+    "target": "Correo o identificador de inicio de sesión",
+    "targetHelp": "El identificador empieza con user_ y la persona lo ve en Ajustes, Sincronización, cuando el registro está cerrado. Un correo solo funciona si el token de sesión de Clerk incluye el correo.",
+    "role": "Rol",
+    "roleOption": {
+      "tester": "Tester",
+      "invited": "Usuario invitado"
+    },
+    "duration": "Duración",
+    "durationOption": {
+      "7": "7 días",
+      "30": "30 días",
+      "90": "90 días",
+      "365": "1 año",
+      "none": "Sin fecha de fin"
+    },
+    "note": "Nota privada (opcional)",
+    "pro": "También dar Pro mientras dure este acceso",
+    "proHelp": "Pro termina cuando este acceso termina o se quita.",
+    "submit": "Dar acceso",
+    "granted": "Listo. Esa persona ya puede iniciar sesión.",
+    "grantedPro": "Listo. Esa persona ya puede iniciar sesión y tiene Pro mientras dure este acceso.",
+    "listHeading": "Quién tiene acceso",
+    "filter": "Mostrar",
+    "stateOption": {
+      "active": "Activos",
+      "expired": "Vencidos",
+      "revoked": "Quitados",
+      "all": "Todos"
+    },
+    "empty": "Todavía no hay nadie.",
+    "accounts_one": "{{count}} cuenta inició sesión con este acceso",
+    "accounts_other": "{{count}} cuentas iniciaron sesión con este acceso",
+    "expires": "Termina el {{date}}",
+    "noEnd": "Sin fecha de fin",
+    "proBadge": "Pro",
+    "revokeReason": "Motivo para quitar el acceso",
+    "revoke": "Quitar acceso",
+    "revoked": "Quitado: {{reason}}"
   }
 }

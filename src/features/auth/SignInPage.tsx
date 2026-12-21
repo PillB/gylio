@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { removedOnThisPage } from '../../core/account/removeDeviceData';
 import { useTheme } from '../../core/context/ThemeContext';
 import AccountFormStatus from './AccountFormStatus';
+import AccountIntro from './AccountIntro';
 
 const SignInPage: React.FC = () => {
   const { theme } = useTheme();
@@ -29,6 +30,7 @@ const SignInPage: React.FC = () => {
     >
       {removed && <p role="status" style={{ margin: 0 }}>{t('device.removed')}</p>}
       <AccountFormStatus form="sign_in" />
+      <AccountIntro />
       <SignIn
         routing="path"
         path={`${import.meta.env.BASE_URL}sign-in`}

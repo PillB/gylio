@@ -1,0 +1,57 @@
+name: Mutation testing
+
+# Changes the code of the money, date, sync and experiment rules one small way at a time (a < becomes <=, a + becomes
+# a -) and checks that a test fails for each change. A change no test notices is a gap in the tests, however high the
+# line coverage. Stryker, scoped to the pure modules in stryker.config.json, about 10 minutes on one runner.
+#
+# Weekly and on demand, not on every pull request: a full run would add its time to every change. It also runs when a
+# pull request changes the configuration or this workflow, so a change to the setup is tried before it merges.
+# The score and the surviving changes are in the job summary; the HTML report is uploaded.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - stryker.config.json
+      - vitest.mutation.config.ts
+      - .github/workflows/mutation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Not in package.json, so the app's lockfile and Dependabot groups stay as they are. Versions pinned here.
+      - name: Install Stryker
+        run: npm install --no-save --ignore-scripts @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1
+      - name: Mutation run
+        timeout-minutes: 30
+        run: npx stryker run
+      - name: Score and surviving changes
+        if: always()
+        run: node scripts/mutation-summary.mjs reports/mutation/mutation.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 14

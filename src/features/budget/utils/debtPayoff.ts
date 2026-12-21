@@ -16,6 +16,8 @@ export type PayoffSimulationResult = {
 
 const MAX_MONTHS = 600;
 const EPSILON = 0.01;
+// The order of minimum payments can move an exact cent by a few floating-point bits.
+const EXTRA_PAYMENT_THRESHOLD = EPSILON + 1e-9;
 
 const sanitizeNumber = (value: unknown): number => {
   const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value));
@@ -73,8 +75,8 @@ export const simulateDebtPayoff = (
       available -= minPay;
     });
 
-    if (available > EPSILON) {
-      for (let index = 0; index < debts.length && available > EPSILON; index += 1) {
+    if (available > EXTRA_PAYMENT_THRESHOLD) {
+      for (let index = 0; index < debts.length && available > EXTRA_PAYMENT_THRESHOLD; index += 1) {
         const debt = debts[index];
         if (debt.balance <= EPSILON) continue;
         const extra = Math.min(debt.balance, available);

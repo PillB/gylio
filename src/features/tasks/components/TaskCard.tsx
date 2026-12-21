@@ -64,13 +64,15 @@ const TimerButton: React.FC<{ onClick: () => void; ariaLabel: string; children: 
       onClick={onClick}
       aria-label={ariaLabel}
       style={{
-        padding: `3px ${theme.spacing.sm}px`,
+        // The same 44px touch target as Edit and Delete beside it; these starts are the card's main action.
+        minHeight: '44px',
+        padding: `${theme.spacing.xs}px ${theme.spacing.sm}px`,
         borderRadius: theme.shape.radiusMd,
         border: `1px solid ${theme.colors.border}`,
         background: 'transparent',
         color: theme.colors.muted,
         cursor: 'pointer',
-        fontSize: '0.75rem',
+        fontSize: '0.875rem',
         fontFamily: theme.typography.body.family,
         display: 'flex',
         alignItems: 'center',
@@ -112,7 +114,7 @@ const TimerRow: React.FC<TimerRowProps> = ({ task, actions, trailing }) => {
         onClick={() => actions.startTimer(task.id)}
         ariaLabel={t('tasks.startTimerAria', { title: task.title, minutes: actions.focusMinutes })}
       >
-        🍅 {t('tasks.startTimerBtn', { minutes: actions.focusMinutes })}
+        {t('tasks.startTimerBtn', { minutes: actions.focusMinutes })}
       </TimerButton>
       {trailing}
       <FocusSummary task={task} />

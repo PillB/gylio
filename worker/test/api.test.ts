@@ -392,3 +392,22 @@ describe('sign-up gate', () => {
     expect(closed.signupOpen).toBe(false);
   });
 });
+
+describe('names that exist on every JavaScript object', () => {
+  it('are unknown resources, not entities', async () => {
+    for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf']) {
+      const res = await put(`/api/${name}/abc`, { title: 'x' });
+      expect(res.status, `PUT /api/${name}/abc`).toBe(404);
+      expect((await call(`/api/${name}/abc`, { as: 'user_a' })).status, `GET /api/${name}/abc`).toBe(404);
+    }
+  });
+});
+
+describe('sync pull limit', () => {
+  it('refuses a limit that is not a whole number instead of returning an empty page or failing', async () => {
+    for (const limit of ['abc', '1.5', '-3', '0']) {
+      const res = await call(`/api/sync/pull?limit=${limit}`, { as: 'user_a' });
+      expect(res.status, `limit=${limit}`).toBe(400);
+    }
+  });
+});

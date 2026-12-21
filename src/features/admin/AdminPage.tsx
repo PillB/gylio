@@ -9,6 +9,7 @@ import { useTheme } from '../../core/context/ThemeContext';
 import { serverFeaturesEnabled } from '../../core/utils/serverFeatures';
 import { useAdminAccess } from './useAdminAccess';
 import AnalyticsTab from './AnalyticsTab';
+import AccessTab from './AccessTab';
 import { adminApi, type FeedbackReport, type FeedbackStatus, type Gift, type ProUser } from '../billing/billingApi';
 import { localDateKey } from '../../core/utils/dateKey';
 
@@ -253,10 +254,11 @@ function QaInboxTab() {
   );
 }
 
-type Tab = 'pro' | 'qa' | 'analytics';
+type Tab = 'pro' | 'qa' | 'analytics' | 'access';
 
-// Pro gifts need the billing server; the Worker answers the inbox and the analytics.
-const tabsOfThisBuild = (): Tab[] => (serverFeaturesEnabled() ? ['pro', 'qa', 'analytics'] : ['qa', 'analytics']);
+// Pro gifts need the billing server; the Worker answers the inbox, the analytics and sign-in access.
+const tabsOfThisBuild = (): Tab[] => (serverFeaturesEnabled() ? ['pro', 'qa', 'analytics'] : ['qa', 'analytics', 'access']);
+const PANELS: Record<Tab, () => React.ReactElement> = { pro: () => <ProAccessTab />, qa: () => <QaInboxTab />, analytics: () => <AnalyticsTab />, access: () => <AccessTab /> };
 
 const ACCESS_MESSAGE = { checking: 'admin.loading', not_admin: 'admin.notAllowed', unknown: 'admin.accessUnknown' } as const;
 
@@ -275,8 +277,8 @@ export function AdminPage() {
   return (
     <main aria-labelledby="admin-heading" style={{ display: 'grid', gap: theme.spacing.lg, maxWidth: 900, margin: '0 auto' }}>
       <h1 id="admin-heading" style={{ margin: 0 }}>{t('admin.heading')}</h1>
-      <div role="tablist" aria-label={t('admin.heading')} style={{ display: 'flex', gap: 8 }}>{tabs.map(tabButton)}</div>
-      <div role="tabpanel">{tab === 'pro' ? <ProAccessTab /> : tab === 'qa' ? <QaInboxTab /> : <AnalyticsTab />}</div>
+      <div role="tablist" aria-label={t('admin.heading')} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{tabs.map(tabButton)}</div>
+      <div role="tabpanel">{PANELS[tab]()}</div>
     </main>
   );
 }

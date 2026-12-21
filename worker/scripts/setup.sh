@@ -19,7 +19,7 @@ build_site() {
   local inherited=()
   while IFS= read -r name; do inherited+=(-u "$name"); done < <(compgen -e | grep '^VITE_' || true)
   (cd "$REPO_ROOT" && env ${inherited[@]+"${inherited[@]}"} GYLIO_ENV_DIR="$empty_env" \
-    VITE_BASE_PATH=/ VITE_API_BASE_URL= VITE_SYNC_ENABLED=true VITE_BILLING_ENABLED=false \
+    VITE_BASE_PATH=/ VITE_TARGET=web VITE_API_BASE_URL= VITE_SYNC_ENABLED=true VITE_BILLING_ENABLED=false \
     VITE_CLERK_PUBLISHABLE_KEY="$CLERK_KEY" VITE_PADDLE_CLIENT_TOKEN= VITE_PADDLE_ENV= \
     VITE_ADS_PROVIDER=off VITE_ADSENSE_CLIENT= VITE_ADSENSE_SLOT= VITE_ADS_TEST_MODE=false \
     VITE_APP_VERSION="$version" ${GYLIO_BUILD_CMD:-npm run build}) || die "The site build failed."
@@ -29,7 +29,7 @@ build_site() {
   [ -f "$index" ] || die "The build produced no dist/index.html."
   if grep -q '/gylio/' "$index"; then die "The built site still points at /gylio/ instead of the root path."; fi
   grep -q 'src="/assets/\|href="/assets/' "$index" || die "The built site does not load its files from /assets/."
-  node "$WORKER_DIR/scripts/write-static.ts" "$REPO_ROOT/dist" || die "Could not write _headers and security.txt."
+  node "$WORKER_DIR/scripts/write-static.ts" "$REPO_ROOT/dist" "$version" || die "Could not write _headers, security.txt and deployment.json."
 }
 
 main() {
@@ -58,10 +58,11 @@ main() {
     (cd "$WORKER_DIR" && wrangler deploy) || die "wrangler deploy failed."
   fi
   say ""
-  say "Deployed. Now check, in a browser:"
-  say "  https://gylio.app/api/v1/health      (ok, worker, database, auth, usageOk all true)"
-  say "  https://gylio.app/.well-known/security.txt"
-  say "  https://gylio.app/                    (the app loads; no console errors)"
+  say "Deployed."
+  check_live "$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  say "Then check, in a browser:"
+  say "  $LIVE_URL/                    (the app loads; no console errors)"
+  say "  $LIVE_URL/tasks               (a deep link loads the app too)"
   remind_roll_token
 }
 

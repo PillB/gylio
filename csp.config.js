@@ -3,7 +3,7 @@
  * is built with, so a new API origin or Clerk domain can't be silently blocked.
  *
  * Sources for the third-party hosts:
- *  - Clerk: https://clerk.com/docs/security/clerk-csp (FAPI host, img.clerk.com,
+ *  - Clerk: https://clerk.com/docs/security/clerk-csp (FAPI host, *.protect.clerk.com for sign-up bot protection, img.clerk.com,
  *    clerk-telemetry.com, blob: workers, Cloudflare Turnstile for bot protection)
  *  - Paddle.js v2: cdn.paddle.com script/styles, checkout frames on (sandbox-)buy.paddle.com
  *  - AdSense: pagead2/tpc.googlesyndication.com, googleads.g.doubleclick.net, adservice.google.com
@@ -29,6 +29,7 @@ const join = (...parts) => [...new Set(parts.flat().filter(Boolean))].join(' ');
 
 export function buildCsp({ apiBaseUrl = '', clerkPublishableKey = '', adsense = false } = {}) {
   const clerk = [clerkHostFromKey(clerkPublishableKey), 'https://*.clerk.accounts.dev', 'https://*.clerk.dev'];
+  const clerkProtect = ['https://*.protect.clerk.com'];
   const paddle = ['https://cdn.paddle.com'];
   const paddleFrames = ['https://buy.paddle.com', 'https://sandbox-buy.paddle.com'];
   const ads = adsense
@@ -36,13 +37,13 @@ export function buildCsp({ apiBaseUrl = '', clerkPublishableKey = '', adsense = 
     : [];
   const directives = {
     'default-src': "'self'",
-    'script-src': join("'self'", "'unsafe-inline'", "'unsafe-eval'", clerk, 'https://challenges.cloudflare.com', paddle, ads),
+    'script-src': join("'self'", "'unsafe-inline'", "'unsafe-eval'", clerk, clerkProtect, 'https://challenges.cloudflare.com', paddle, ads),
     'worker-src': join("'self'", 'blob:'),
     'style-src': join("'self'", "'unsafe-inline'", paddle),
     'font-src': join("'self'", 'data:'),
     'img-src': join("'self'", 'data:', 'https:'),
-    'connect-src': join("'self'", originOf(apiBaseUrl), clerk, 'https://clerk-telemetry.com', 'https://*.paddle.com', ads, 'wss:'),
-    'frame-src': join(clerk, 'https://challenges.cloudflare.com', paddleFrames, ads),
+    'connect-src': join("'self'", originOf(apiBaseUrl), clerk, 'https://*.protect.clerk.com:*', 'https://clerk-telemetry.com', 'https://*.paddle.com', ads, 'wss:'),
+    'frame-src': join(clerk, clerkProtect, 'https://challenges.cloudflare.com', paddleFrames, ads),
     'object-src': "'none'",
     'base-uri': "'self'",
   };

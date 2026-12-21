@@ -27,10 +27,13 @@ describe('wrangler.jsonc', () => {
     expect(config.assets.not_found_handling).toBe('single-page-application');
   });
 
-  it('turns logs on and schedules no cron the code does not run', () => {
-    expect(config.observability.enabled).toBe(true);
-    expect(config.triggers).toBeUndefined();
-    expect(read('src/index.ts')).not.toMatch(/scheduled\s*[:(]/);
+  it('keeps every error log but writes no log line per request, and the one cron is the daily analytics retention', () => {
+    // On Dec 11 the account went over its Workers Logs allowance: an invocation log per request counted against it.
+    expect(config.observability).toEqual({ enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } });
+    expect(config.triggers).toEqual({ crons: ['23 9 * * *'] });
+    const source = read('src/index.ts');
+    expect(source).toMatch(/async scheduled\(/);
+    expect(source).toMatch(/pruneAnalytics\(env, db\)/);
   });
 
   it('holds public values only, and trusts tokens from the live Clerk instance on our own domain only', () => {

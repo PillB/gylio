@@ -13,7 +13,17 @@
   "languageLoadFailed": "No se pudo cargar ese idioma. Revisa tu conexión e inténtalo de nuevo.",
   "signInTitle": "Iniciar sesión",
   "signUpTitle": "Crea tu cuenta",
+  "accountIntro": "GYLIO viene de «Get Your Life In Order»: pon tu vida en orden. El plan gratuito reúne tus tareas, tu calendario y tu presupuesto en un solo lugar, y te ayuda a dividir una tarea grande en pasos pequeños para que empieces hoy con el primero.",
   "accountFormLoading": "Cargando el formulario…",
   "accountFormFailed": "El formulario no pudo cargarse. Revisa tu conexión y vuelve a intentarlo.",
-  "accountFormRetry": "Intentar de nuevo"
+  "accountFormRetry": "Intentar de nuevo",
+  "artifactNoticeTitle": "Esta es la versión limitada de GYLIO en la app de Claude",
+  "artifactNoticeIntro": "Es distinta del sitio web (gylio.app). Léelo antes de empezar:",
+  "artifactNoticeStorageTemp": "No se guarda nada en este dispositivo. Tus tareas, eventos y presupuesto desaparecen al cerrar esta página.",
+  "artifactNoticeStorageKept": "Tus datos se guardan en esta app, solo en este dispositivo.",
+  "artifactNoticeNoAccount": "Sin cuenta ni sincronización: tus datos no llegan a otros dispositivos ni al sitio web.",
+  "artifactNoticeNoPayments": "Aquí no hay planes ni pagos. Las funciones Pro no están disponibles.",
+  "artifactNoticeNoLinks": "El botón Atrás del navegador y los enlaces compartidos no funcionan; usa los botones de la app.",
+  "artifactNoticeWebsite": "Para guardar, sincronizar y usar tu cuenta, usa el sitio web.",
+  "artifactNoticeAccept": "Entiendo, continuar con esta versión"
 }

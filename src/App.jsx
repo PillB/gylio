@@ -1,9 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { followHashLinks, hashRoute, isArtifactTarget } from './core/utils/runtimeTarget';
 import {
   Navigate,
   Outlet,
   RouterProvider,
   createBrowserRouter,
+  createMemoryRouter,
   useLocation,
   useMatches,
   useNavigate
@@ -12,13 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth, UserButton } from '@clerk/clerk-react';
 import NavBar from './components/NavBar.jsx';
 import TaskList from './features/tasks/components/TaskList';
-import CalendarView from './components/CalendarView.jsx';
-import BudgetView from './components/BudgetView.jsx';
-import RewardsView from './components/RewardsView.jsx';
-import SettingsView from './components/SettingsView.jsx';
-import SocialPlansView from './features/social/components/SocialPlansView';
-import ConnectionLabView from './features/connectionLab/components/ConnectionLabView';
-import RoutinesView from './features/routines/components/RoutinesView';
 import OnboardingFlow from './onboarding/OnboardingFlow.jsx';
 import useOnboardingFlow from './hooks/useOnboardingFlow.jsx';
 import LanguageToggle from './components/atoms/LanguageToggle.tsx';
@@ -52,7 +47,8 @@ import TrialBanner from './features/billing/TrialBanner';
 import FeedbackButton from './features/feedback/FeedbackButton';
 import { reportsEnabled, serverFeaturesEnabled } from './core/utils/serverFeatures';
 import { installErrorCapture } from './features/feedback/diagnostics';
-import { startAnalyticsUpload } from './core/analytics/upload';
+import { analyticsUploadEnabled, startAnalyticsUpload } from './core/analytics/upload';
+import { startHealthTelemetry } from './core/analytics/health';
 import { AccountSyncProvider } from './features/account/AccountSyncContext';
 import SyncConflictBanner from './features/account/SyncConflictBanner';
 import { NotFoundPage, RouteErrorPage } from './features/routeProblem/RouteProblem';
@@ -70,6 +66,31 @@ const LegalPage = lazy(() => import('./features/legal/LegalPage'));
 const PricingPage = lazy(() => import('./features/subscription/PricingPage'));
 const QaPage = lazy(() => import('./features/feedback/QaPage'));
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
+// Tabs other than the first screen download when opened (and in the background once the first screen is up), so the first paint waits for less script.
+const loadCalendarView = () => import('./components/CalendarView.jsx');
+const CalendarView = lazy(loadCalendarView);
+const loadBudgetView = () => import('./components/BudgetView.jsx');
+const BudgetView = lazy(loadBudgetView);
+const loadRewardsView = () => import('./components/RewardsView.jsx');
+const RewardsView = lazy(loadRewardsView);
+const loadSettingsView = () => import('./components/SettingsView.jsx');
+const SettingsView = lazy(loadSettingsView);
+const loadSocialPlansView = () => import('./features/social/components/SocialPlansView');
+const SocialPlansView = lazy(loadSocialPlansView);
+const loadConnectionLabView = () => import('./features/connectionLab/components/ConnectionLabView');
+const ConnectionLabView = lazy(loadConnectionLabView);
+const loadRoutinesView = () => import('./features/routines/components/RoutinesView');
+const RoutinesView = lazy(loadRoutinesView);
+
+/**
+ * Starts downloading the other tabs once the browser is idle after the first screen, so opening one rarely waits.
+ * A failed download is ignored here: opening the tab asks again and shows its own message.
+ */
+function preloadTabs() {
+  const start = () => [loadCalendarView, loadBudgetView, loadRoutinesView, loadSettingsView, loadSocialPlansView, loadRewardsView, loadConnectionLabView].forEach((load) => load().catch(() => undefined));
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(start, { timeout: 4000 });
+  else setTimeout(start, 2000);
+}
 
 /** Holds the place of a page that is still downloading. */
 function OnDemand({ children }) {
@@ -411,6 +432,7 @@ function OnboardingRoute() {
 
 function TabsLayout() {
   const { t } = useTranslation();
+  useEffect(() => preloadTabs(), []);
   const { isOnboardingComplete } = useOnboardingFlow();
   const navigate = useNavigate();
   const location = useLocation();
@@ -495,33 +517,41 @@ function TasksRoute() {
 
 // --- Router builders ---
 
+/** Router options: a base path on the site; in an artifact, a start at the #/route the file was opened with, if any. */
+const routerLocation = () =>
+  isArtifactTarget() ? { initialEntries: [hashRoute(typeof window === 'undefined' ? '' : window.location.hash)] } : { basename: import.meta.env.BASE_URL };
+
 function buildAuthRouter(clerkEnabled) {
   const premiumRoutes = [
     {
       path: 'social',
       element: <PremiumGate feature="social" />,
-      children: [{ index: true, element: <SocialPlansView /> }],
+      children: [{ index: true, element: <OnDemand><SocialPlansView /></OnDemand> }],
     },
     // Free up to a limit, unlimited with Pro: the limit lives in the screen itself (useRoutineAllowance).
-    { path: 'routines', element: <RoutinesView /> },
+    { path: 'routines', element: <OnDemand><RoutinesView /></OnDemand> },
     {
       path: 'rewards',
       element: <PremiumGate feature="rewards" />,
-      children: [{ index: true, element: <RewardsView /> }],
+      children: [{ index: true, element: <OnDemand><RewardsView /></OnDemand> }],
     },
   ];
 
   // A tab that fails shows its message in place, so the header and the other tabs stay in reach.
   const tabRoutes = [
     { path: 'tasks', element: <TasksRoute /> },
-    { path: 'calendar', element: <CalendarView /> },
-    { path: 'budget', element: <BudgetView /> },
+    { path: 'calendar', element: <OnDemand><CalendarView /></OnDemand> },
+    { path: 'budget', element: <OnDemand><BudgetView /></OnDemand> },
     ...premiumRoutes,
-    { path: 'connection-lab', element: <ConnectionLabView /> },
-    { path: 'settings', element: <SettingsView /> },
+    { path: 'connection-lab', element: <OnDemand><ConnectionLabView /></OnDemand> },
+    { path: 'settings', element: <OnDemand><SettingsView /></OnDemand> },
   ].map((route) => ({ ...route, errorElement: <RouteErrorPage /> }));
 
-  return createBrowserRouter(
+  // Inside an artifact the page is a sandboxed frame (about:srcdoc) with no address: both the path router and the
+  // hash router build URLs from it and throw "Invalid URL". The in-memory router needs none; #/route links are
+  // followed by followHashLinks (core/utils/runtimeTarget.ts).
+  const createRouter = isArtifactTarget() ? createMemoryRouter : createBrowserRouter;
+  return createRouter(
     [
       {
         path: '/',
@@ -547,13 +577,13 @@ function buildAuthRouter(clerkEnabled) {
         ],
       },
     ],
-    { basename: import.meta.env.BASE_URL, future: { v7_startTransition: true } }
+    routerLocation()
   );
 }
 
 function AppRouterAuthed() {
   const { hydrated } = useOnboardingFlow();
-  const router = useMemo(() => buildAuthRouter(true), []);
+  const router = useMemo(() => followHashLinks(buildAuthRouter(true)), []);
   if (!hydrated) return null;
   return (
     <AuthProvider clerkEnabled={true}>
@@ -562,7 +592,7 @@ function AppRouterAuthed() {
         <EntitlementProvider>
           <WholeDeviceSaving>
             <SyncRoot>
-              <RouterProvider router={router} future={{ v7_startTransition: true }} />
+              <RouterProvider router={router} />
             </SyncRoot>
           </WholeDeviceSaving>
         </EntitlementProvider>
@@ -573,13 +603,13 @@ function AppRouterAuthed() {
 
 function AppRouterNoAuth() {
   const { hydrated } = useOnboardingFlow();
-  const router = useMemo(() => buildAuthRouter(false), []);
+  const router = useMemo(() => followHashLinks(buildAuthRouter(false)), []);
   if (!hydrated) return null;
   return (
     <AuthProvider clerkEnabled={false}>
       <EntitlementProvider>
         <AccountSyncProvider>
-          <RouterProvider router={router} future={{ v7_startTransition: true }} />
+          <RouterProvider router={router} />
         </AccountSyncProvider>
       </EntitlementProvider>
     </AuthProvider>
@@ -599,7 +629,13 @@ export default function App({ clerkEnabled = false }) {
       appOpenTracked = true;
       track(Events.APP_OPEN, { clerkEnabled });
     }
-    return startAnalyticsUpload();
+    const stopUpload = startAnalyticsUpload();
+    // Only where events have somewhere to go; a static preview would just fill its local queue.
+    const stopHealth = analyticsUploadEnabled() ? startHealthTelemetry(track) : () => undefined;
+    return () => {
+      stopUpload?.();
+      stopHealth();
+    };
   }, [clerkEnabled]);
 
   return clerkEnabled ? <AppRouterAuthed /> : <AppRouterNoAuth />;

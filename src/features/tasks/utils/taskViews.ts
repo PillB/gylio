@@ -1,5 +1,6 @@
 import { parsePlannedDate } from './taskForm';
 import type { EnergyLevel } from './energyTone';
+import { secondsToMinutes } from '../../timetracking/trackedTime';
 
 export type ViewFilter = 'today' | 'week' | 'backlog' | 'upcoming';
 export type EnergyFilter = EnergyLevel | 'all';
@@ -82,9 +83,9 @@ export const groupUpcomingTasks = <T extends SchedulableTask>(
   return groups;
 };
 
-/** "25m", "1h", "1h 5m". */
+/** "25m", "1h", "1h 5m", rounded the same way as the Tracked label so the two never disagree. */
 export const formatFocusTime = (seconds: number): string => {
-  const mins = Math.floor(seconds / 60);
+  const mins = secondsToMinutes(seconds);
   if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
   const rest = mins % 60;
@@ -117,4 +118,13 @@ export const todayWinCount = (tasks: CompletableTask[], taskId: number, todayKey
   if (!target || target.status === 'completed') return 0;
   const othersDone = todayTasks.every((task) => task.id === taskId || task.status === 'completed');
   return othersDone ? todayTasks.length : 0;
+};
+
+/**
+ * Whether checking off `taskId` finishes the first task in the list: it is still open and no other task is done.
+ * Read from the list as it is now, so a person who deleted every finished task would be told this again.
+ */
+export const isFirstCompletion = (tasks: CompletableTask[], taskId: number): boolean => {
+  // A finished target is itself a finished task, so "none done" also means the target is still open.
+  return tasks.some((task) => task.id === taskId) && !tasks.some((task) => task.status === 'completed');
 };

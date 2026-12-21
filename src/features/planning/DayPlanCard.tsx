@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { readableTextOn } from '../../core/themes';
 import { track } from '../../core/analytics';
+import { taskMinutes } from './taskMinutes';
 import { planDay, type EnergyLevel, type PlanTask, type PlanVariant } from './planDay';
 import { assignVariant, PLAN_DAY_EXPERIMENT } from './experiment';
 import { getInstallId, readEnergy, writeEnergy } from './planningStorage';
@@ -12,6 +13,7 @@ export type DayPlanSource = {
   title: string;
   priority?: string;
   focusPresetMinutes?: number | null;
+  estimateMin?: number | null;
 };
 
 /** Used when a task has no time guess: a short, realistic block rather than zero. */
@@ -21,7 +23,7 @@ const LABELS: Record<EnergyLevel, string> = { tiny: 'Tiny', low: 'Low', medium: 
 
 const toPlanTask = (task: DayPlanSource): PlanTask => ({
   id: task.id,
-  estimateMin: task.focusPresetMinutes && task.focusPresetMinutes > 0 ? task.focusPresetMinutes : DEFAULT_TASK_MIN,
+  estimateMin: taskMinutes(task, DEFAULT_TASK_MIN),
   priority: task.priority === 'high' || task.priority === 'medium' ? task.priority : 'low',
 });
 
