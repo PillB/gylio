@@ -119,3 +119,12 @@ export const todayWinCount = (tasks: CompletableTask[], taskId: number, todayKey
   const othersDone = todayTasks.every((task) => task.id === taskId || task.status === 'completed');
   return othersDone ? todayTasks.length : 0;
 };
+
+/**
+ * Whether checking off `taskId` finishes the first task in the list: it is still open and no other task is done.
+ * Read from the list as it is now, so a person who deleted every finished task would be told this again.
+ */
+export const isFirstCompletion = (tasks: CompletableTask[], taskId: number): boolean => {
+  // A finished target is itself a finished task, so "none done" also means the target is still open.
+  return tasks.some((task) => task.id === taskId) && !tasks.some((task) => task.status === 'completed');
+};
