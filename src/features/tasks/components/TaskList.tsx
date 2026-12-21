@@ -60,10 +60,10 @@ const winSublabel = (t: Translate, first: boolean) => (first ? firstDoneMessage(
 const firstAddedMessage = (t: Translate, added: string) =>
   `${added} ${t('win.firstTask.sub', "It's written down now, so you don't have to hold it in your head.")}`;
 
-type ChunkProps = { tasks: ChecklistTask[]; index: number; editingTaskId: number | null; actions: TaskActions };
+type ChunkProps = { tasks: ChecklistTask[]; index: number; showLabel: boolean; editingTaskId: number | null; actions: TaskActions };
 
 /** A small group of tasks, so long lists read as a few manageable pieces. */
-const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, editingTaskId, actions }) => {
+const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, showLabel, editingTaskId, actions }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const label = t('tasks.chunkLabel', { index: index + 1 });
@@ -76,7 +76,7 @@ const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, editingTaskId, actions 
         backgroundColor: theme.colors.surface,
       }}
     >
-      <p style={{ margin: '0 0 0.5rem', color: theme.colors.muted, fontWeight: 600 }}>{label}</p>
+      {showLabel ? <p style={{ margin: '0 0 0.5rem', color: theme.colors.muted, fontWeight: 600 }}>{label}</p> : null}
       <div role="list" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.75rem' }}>
         {tasks.map((task) => (
           <div key={task.id} role="listitem">
@@ -134,7 +134,7 @@ const TaskListBody: React.FC<BodyProps> = ({ loading, view, visibleTasks, upcomi
   return (
     <>
       {chunks.map((group, index) => (
-        <TaskChunk key={`chunk-${index.toString()}`} tasks={group} index={index} editingTaskId={editingTaskId} actions={actions} />
+        <TaskChunk key={`chunk-${index.toString()}`} tasks={group} index={index} showLabel={chunks.length > 1} editingTaskId={editingTaskId} actions={actions} />
       ))}
     </>
   );

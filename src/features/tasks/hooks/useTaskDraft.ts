@@ -98,14 +98,13 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
   const submit = (): NewTaskInput | null => {
     const trimmedTitle = title.trim();
     const hasStepText = subtasks.some((subtask) => subtask.label.trim());
-    const errors = [
-      trimmedTitle ? null : t('validation.titleRequired'),
-      getSubtaskError(subtasks, validateSubtasks || hasStepText, t),
-    ].filter(Boolean);
+    const subtaskError = getSubtaskError(subtasks, validateSubtasks || hasStepText, t);
     setTitleTouched(true);
     setSubtasksTouched(true);
-    if (errors.length) {
-      setFormError(errors.join(' '));
+    if (!trimmedTitle || subtaskError) {
+      // A missing title is already shown beside the field (titleError); the summary below the form carries only what
+      // that does not, so the same sentence is not on screen twice.
+      setFormError(subtaskError || null);
       return null;
     }
     return {

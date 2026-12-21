@@ -233,10 +233,17 @@ describe('TaskList', () => {
     expect(screen.queryByText('Easy one')).toBeNull();
   });
 
+  it('does not label a single group of tasks "Chunk 1", but still names the list for screen readers', () => {
+    state.tasks = [makeTask(1, 'Only one')];
+    render(<TaskList />);
+    expect(screen.queryByText(/^tasks\.chunkLabel/)).toBeNull();
+    expect(screen.getByRole('list', { name: /^tasks\.chunkLabel/ })).toBeTruthy();
+  });
+
   it('refuses an empty title without saving', async () => {
     render(<TaskList />);
     fireEvent.submit(titleInput().closest('form') as HTMLFormElement);
-    expect(await screen.findAllByText('validation.titleRequired')).not.toHaveLength(0);
+    expect(await screen.findAllByText('validation.titleRequired')).toHaveLength(1);
     expect(addTask).not.toHaveBeenCalled();
   });
 
