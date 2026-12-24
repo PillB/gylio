@@ -1111,6 +1111,11 @@
   "settingsFontLabel": "Reading style",
   "settingsFontHelper": "Switch to dyslexia-friendly fonts or larger text for steadier reading.",
   "settingsMotionLabel": "Motion preference",
+  "settingsMotionChoice": {
+    "system": "Same as my device",
+    "reduced": "Less motion",
+    "standard": "All motion"
+  },
   "settingsMotionHelper": "Reduce motion to lower sensory load; we only animate essentials.",
   "settingsTtsHelper": "Keep audible cues on if you prefer reminders read aloud.",
   "onboarding": {
