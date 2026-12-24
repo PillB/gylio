@@ -135,7 +135,7 @@ const EmptyTaskList: React.FC<EmptyProps> = ({ view, onAddForToday, onAdd }) => 
       <EmptyStateAction
         emoji="✅"
         headline={t('tasks.emptyTodayHeadline', 'Nothing scheduled for today.')}
-        body={t('tasks.emptyTodayBody', "That's a clean slate. Add one task you want to get done today — even one small win moves the needle.")}
+        body={t('tasks.emptyTodayBody', 'Add one task you want done today. Even one small win changes your momentum.')}
         ctaLabel={t('tasks.emptyTodayCta', '+ Add a task for today')}
         onCta={onAddForToday}
       />
