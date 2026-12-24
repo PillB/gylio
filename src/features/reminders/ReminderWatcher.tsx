@@ -5,7 +5,7 @@ import { useToast } from '../../core/context/ToastContext';
 import useAccessibility from '../../core/hooks/useAccessibility';
 import useDB from '../../core/hooks/useDB';
 import { dueReminders, type DueReminder, type ReminderSource } from './dueReminders';
-import { showSystemNotification } from './notify';
+import { canNotify, showSystemNotification } from './notify';
 import { rememberShown, shownKeys } from './shownReminders';
 
 export const CHECK_EVERY_MS = 20_000;
@@ -57,7 +57,8 @@ const ReminderWatcher = (): null => {
     };
 
     const check = async () => {
-      if (busy) return;
+      // A hidden tab that cannot notify would spend the reminder where nobody sees it: leave it for a visible one.
+      if (busy || (document.visibilityState === 'hidden' && !canNotify())) return;
       busy = true;
       try {
         const all = await sources();

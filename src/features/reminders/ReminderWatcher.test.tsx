@@ -85,6 +85,21 @@ describe('ReminderWatcher', () => {
     FakeNotification.permission = 'granted';
   });
 
+  it('keeps a reminder for later while the tab is hidden and notifications are off', async () => {
+    FakeNotification.permission = 'denied';
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const db = await database();
+    await act(async () => { await db.current.insertEvent('Standup', null, '2026-10-05T14:05', null, null, null, 10); });
+    await open();
+    expect(screen.queryByText(/Standup/)).toBeNull();
+
+    visibility.mockReturnValue('visible');
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10); });
+    expect(screen.getByText(/Standup/)).toBeTruthy();
+    visibility.mockRestore();
+    FakeNotification.permission = 'granted';
+  });
+
   it('shows nothing for a social plan that was deleted or had its reminder removed', async () => {
     const db = await database();
     let deleted = 0;

@@ -71,4 +71,22 @@ describe('what the service worker keeps', () => {
     await get('/api/me/export', 'navigate', 'document', answer(200, 'application/json'));
     expect(kept('/api/me/export')).toBe(false);
   });
+
+  it('brings the open app forward when a reminder is tapped, and opens it when none is open', async () => {
+    const focus = vi.fn(async () => undefined);
+    const openWindow = vi.fn(async () => undefined);
+    const tap = async (windows: { focus: () => Promise<undefined> }[]) => {
+      Object.assign(self, { clients: { matchAll: async () => windows, openWindow } });
+      const close = vi.fn();
+      let done: Promise<unknown> | undefined;
+      handlers.get('notificationclick')!({ notification: { close }, waitUntil: (value: Promise<unknown>) => { done = value; } });
+      await done;
+      expect(close).toHaveBeenCalled();
+    };
+    await tap([{ focus }]);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(openWindow).not.toHaveBeenCalled();
+    await tap([]);
+    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/`);
+  });
 });
