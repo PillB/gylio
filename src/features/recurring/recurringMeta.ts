@@ -41,7 +41,10 @@ export function readMeta(): RecurringMetaStore {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as RecurringMetaStore;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    // Only whole records: the screens read fields straight off them.
+    return Object.fromEntries(Object.entries(parsed).filter(([, meta]) => meta && typeof meta === 'object')) as RecurringMetaStore;
   } catch {
     return {};
   }

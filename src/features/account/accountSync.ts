@@ -88,7 +88,7 @@ export type Backup = { savedAt: string; ownerId: string | null; data: Snapshot }
 
 function readBackups(storage: StorageLike): Backup[] {
   const raw = parseJson(storage.getItem(BACKUP_KEY) ?? undefined);
-  if (Array.isArray(raw)) return raw as Backup[];
+  if (Array.isArray(raw)) return raw.filter((entry) => entry && typeof entry === 'object' && entry.data) as Backup[];
   // Older single-backup format, before backups were tagged with their owner.
   if (raw && typeof raw === 'object' && 'data' in raw) return [{ ownerId: null, ...(raw as Omit<Backup, 'ownerId'>) }];
   return [];

@@ -45,7 +45,9 @@ function getSessionId(): string {
 function readQueue(): AnalyticsEvent[] {
   try {
     const raw = localStorage.getItem(QUEUE_KEY);
-    return raw ? (JSON.parse(raw) as AnalyticsEvent[]) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    // A damaged queue must cost the events, not the app: every screen records one as it opens.
+    return Array.isArray(parsed) ? (parsed.filter((event) => event && typeof event === 'object') as AnalyticsEvent[]) : [];
   } catch {
     return [];
   }
