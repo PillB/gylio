@@ -175,6 +175,14 @@ describe('SyncSettingsSection', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'sync.earlier.hide' }));
   });
 
+  it('puts focus on the card heading when the last version is discarded', async () => {
+    const rig = fakeEngine({ ...base, kept: 1 });
+    render(<SyncProvider engine={rig.engine}><SyncSettingsSection /></SyncProvider>);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'sync.earlier.show' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'sync.earlier.discardNamed' })));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'sync.detail.title' }));
+  });
+
   it('when this device holds another account\'s data, explains it and offers to add that data to this account', () => {
     const rig = fakeEngine({ ...base, state: { kind: 'other-account' }, pending: 4 });
     render(<SyncProvider engine={rig.engine}><SyncSettingsSection /></SyncProvider>);

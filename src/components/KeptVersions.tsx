@@ -61,9 +61,11 @@ export default function KeptVersions({ count }: { count: number }) {
   const [versions, setVersions] = useState<KeptVersion[]>([]);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  // The row holding the pressed button goes away: keyboard focus returns to the list's own button, not the page.
+  // The row holding the pressed button goes away: keyboard focus returns to the list's own button, or to the card's
+  // heading when this was the last one and the list goes too. Never back to the top of the page.
   const discard = (kept: KeptVersion) => {
-    toggle.current?.focus();
+    const heading = toggle.current?.closest('section')?.querySelector<HTMLElement>('h3');
+    (count > 1 ? toggle.current : heading)?.focus();
     void discardKept(kept.key, kept.keptAt).catch(() => undefined);
   };
 

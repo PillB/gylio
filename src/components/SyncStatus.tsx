@@ -140,7 +140,7 @@ export function SyncSettingsSection() {
         background: colors.surface,
       }}
     >
-      <h3 id="sync-settings-title" style={{ margin: 0, fontSize: 16, color: colors.text }}>
+      <h3 id="sync-settings-title" tabIndex={-1} style={{ margin: 0, fontSize: 16, color: colors.text }}>
         {t('sync.detail.title')}
       </h3>
       <p style={{ margin: 0, color: colors.text, fontSize: 14 }}>{t(detail.headlineKey)}</p>
