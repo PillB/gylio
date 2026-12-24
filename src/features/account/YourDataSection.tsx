@@ -83,6 +83,8 @@ function RestoreFromFile() {
           <p id="restore-confirm" style={{ margin: 0 }}>
             {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: Object.keys(pending.data).length })}
           </p>
+          {/* "On this device" is not the whole story when it syncs: the account follows the file. */}
+          {syncEnabled() && userId && <p id="restore-synced" style={{ margin: 0, fontWeight: 600 }}>{t('account.restore.synced')}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             <button type="button" style={button} onClick={confirm}>{t('account.restore.replace')}</button>
             <button type="button" style={button} onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ''; }}>

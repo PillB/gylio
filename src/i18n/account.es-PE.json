@@ -17,6 +17,7 @@
     "label": "Restaurar desde un archivo descargado",
     "confirm_one": "¿Reemplazar los datos de este dispositivo con el archivo del {{date}} ({{count}} elemento)? Luego puedes deshacerlo.",
     "confirm_other": "¿Reemplazar los datos de este dispositivo con el archivo del {{date}} ({{count}} elementos)? Luego puedes deshacerlo.",
+    "synced": "Como este dispositivo sincroniza, tu cuenta y tus otros dispositivos también cambian: lo que agregaste o cambiaste después de ese archivo puede quitarse o deshacerse allí.",
     "replace": "Reemplazar mis datos",
     "cancel": "Cancelar",
     "error": {
