@@ -33,6 +33,15 @@ describe('restoring from a file', () => {
     expect(screen.getByText('account.restore.synced')).toBeTruthy();
   });
 
+  it('moves focus to Cancel and describes the question with the sync warning', async () => {
+    vi.stubEnv('VITE_SYNC_ENABLED', 'true');
+    render(<YourDataSection />);
+    await chooseFile();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'account.restore.cancel' }));
+    const described = screen.getByRole('alertdialog').getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(described)?.textContent).toBe('account.restore.synced');
+  });
+
   it('does not mention other devices when it does not sync', async () => {
     vi.stubEnv('VITE_SYNC_ENABLED', '');
     render(<YourDataSection />);

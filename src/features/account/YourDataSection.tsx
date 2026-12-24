@@ -2,7 +2,7 @@
  * YourDataSection — Settings block: where your data is saved, save now,
  * download everything as a file, restore from a file, and undo a restore.
  */
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useAppAuth } from '../../core/context/AuthContext';
@@ -49,6 +49,9 @@ function RestoreFromFile() {
   const [pending, setPending] = useState<{ exportedAt: string; data: Snapshot } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const syncs = syncEnabled() && Boolean(userId);
+  const focusOnShow = useCallback((node: HTMLButtonElement | null) => node?.focus(), []);
+
   const onFile = async (file: File | undefined) => {
     setError(null);
     if (!file) return;
@@ -79,15 +82,16 @@ function RestoreFromFile() {
         onChange={(e) => void onFile(e.target.files?.[0])} style={{ minHeight: 44, width: '100%', maxWidth: '100%', minWidth: 0 }} />
       {error && <p role="alert" style={{ margin: 0, color: theme.colors.errorStrong }}>{error}</p>}
       {pending && (
-        <div role="alertdialog" aria-labelledby="restore-confirm" style={{ display: 'grid', gap: theme.spacing.xs }}>
+        <div role="alertdialog" aria-labelledby="restore-confirm" aria-describedby={syncs ? 'restore-synced' : undefined} style={{ display: 'grid', gap: theme.spacing.xs }}>
           <p id="restore-confirm" style={{ margin: 0 }}>
             {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: countEntries(pending.data) })}
           </p>
           {/* "On this device" is not the whole story when it syncs: the account follows the file. */}
-          {syncEnabled() && userId && <p id="restore-synced" style={{ margin: 0, fontWeight: 600 }}>{t('account.restore.synced')}</p>}
+          {syncs && <p id="restore-synced" style={{ margin: 0, fontWeight: 600 }}>{t('account.restore.synced')}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             <button type="button" style={button} onClick={confirm}>{t('account.restore.replace')}</button>
-            <button type="button" style={button} onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ''; }}>
+            {/* Focus moves into the question, on the answer that changes nothing, so it is heard and Enter is safe. */}
+            <button type="button" ref={focusOnShow} style={button} onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ''; }}>
               {t('account.restore.cancel')}
             </button>
           </div>
