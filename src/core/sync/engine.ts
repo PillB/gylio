@@ -9,7 +9,7 @@ import {
   type Verdict,
 } from './policy';
 import { ApplyDeferred } from './types';
-import type { HttpRequest, HttpResponse, NewChange, OutboxEntry, RemoteRecord, SyncApplier, SyncStorage, Transport } from './types';
+import type { HttpRequest, HttpResponse, NewChange, OutboxEntry, RemoteRecord, SyncApplier, SyncStorage, Transport, KeptVersion } from './types';
 
 /** What the person is told, in the order of how much attention each needs. Nothing here blocks the app. */
 export type SyncState =
@@ -629,6 +629,17 @@ export class SyncEngine {
   }
 
   // ---- state -------------------------------------------------------------------------------------
+
+  /** What conflicts set aside, newest first, so the person can read it and copy anything they still want. */
+  async listKept(): Promise<KeptVersion[]> {
+    return (await this.o.storage.listKept()).sort((a, b) => b.keptAt - a.keptAt);
+  }
+
+  /** The person has no more use for one of them. */
+  async discardKept(key: string, keptAt: number): Promise<void> {
+    await this.o.storage.removeKept(key, keptAt);
+    await this.refreshCounts();
+  }
 
   private async refreshCounts() {
     const [outbox, kept] = await Promise.all([this.o.storage.listOutbox(), this.o.storage.listKept()]);

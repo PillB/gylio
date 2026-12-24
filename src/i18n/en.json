@@ -1256,6 +1256,17 @@
     }
   },
   "sync": {
+    "earlier": {
+      "show": "Show earlier versions",
+      "hide": "Hide earlier versions",
+      "intro": "A newer change from another device replaced these. Copy anything you still want.",
+      "changed": "Changed {{time}}",
+      "done": "Done",
+      "notDone": "Not done",
+      "discard": "Discard",
+      "discardNamed": "Discard the earlier version of {{name}}",
+      "unnamed": "Untitled"
+    },
     "entity": {
       "task": "Task",
       "event": "Event",

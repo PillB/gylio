@@ -21,7 +21,10 @@ const base: SyncSnapshot = { state: { kind: 'idle' }, pending: 0, refused: 0, ke
 /** A stand-in engine the test can push new snapshots through. */
 const fakeEngine = (initial: SyncSnapshot) => {
   let listener: ((s: SyncSnapshot) => void) | null = null;
-  const calls = { kick: [] as string[], retryRefused: 0, claim: 0 };
+  const calls = { kick: [] as string[], retryRefused: 0, claim: 0, discarded: [] as string[] };
+  let kept = [
+    { key: 'tasks:a', entity: 'tasks', id: 'a', op: 'put' as const, data: { title: 'My wording', status: 'pending', plannedDate: '2026-12-24' }, localUpdatedAt: 1, keptAt: 2, reason: 'older-than-remote' as const },
+  ];
   const engine = {
     snapshot: () => initial,
     subscribe: (fn: (s: SyncSnapshot) => void) => {
@@ -34,6 +37,12 @@ const fakeEngine = (initial: SyncSnapshot) => {
     },
     claimForCurrentAccount: async () => {
       calls.claim += 1;
+    },
+    listKept: async () => kept,
+    discardKept: async (key: string) => {
+      calls.discarded.push(key);
+      kept = [];
+      listener?.({ ...initial, kept: 0 });
     },
   } as unknown as SyncEngine;
   return { engine, calls, push: (s: SyncSnapshot) => act(() => listener?.(s)) };
@@ -141,6 +150,19 @@ describe('SyncSettingsSection', () => {
     expect(screen.getByText('sync.detail.economy')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'sync.detail.tryRefused' }));
     expect(rig.calls.retryRefused).toBe(1);
+  });
+
+  it('lets the person read what a conflict set aside, and discard it', async () => {
+    const rig = fakeEngine({ ...base, kept: 1 });
+    render(<SyncProvider engine={rig.engine}><SyncSettingsSection /></SyncProvider>);
+    expect(screen.queryByText('My wording')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'sync.earlier.show' })));
+    expect(screen.getByText('My wording')).toBeTruthy();
+    expect(screen.getByText('sync.earlier.notDone · Dec 24, 2026')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'sync.earlier.discardNamed' })));
+    expect(rig.calls.discarded).toEqual(['tasks:a']);
+    expect(screen.queryByText('My wording')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'sync.earlier.hide' })).toBeNull();
   });
 
   it('when this device holds another account\'s data, explains it and offers to add that data to this account', () => {

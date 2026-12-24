@@ -1256,6 +1256,17 @@
     }
   },
   "sync": {
+    "earlier": {
+      "show": "Ver versiones anteriores",
+      "hide": "Ocultar versiones anteriores",
+      "intro": "Un cambio más reciente de otro dispositivo reemplazó estas versiones. Copia lo que todavía quieras.",
+      "changed": "Cambiado el {{time}}",
+      "done": "Hecha",
+      "notDone": "Sin hacer",
+      "discard": "Descartar",
+      "discardNamed": "Descartar la versión anterior de {{name}}",
+      "unnamed": "Sin título"
+    },
     "entity": {
       "task": "Tarea",
       "event": "Evento",
