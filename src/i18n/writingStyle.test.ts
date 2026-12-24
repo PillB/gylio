@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 const EM_DASH_BASELINE: Record<string, number> = {
   'admin.en.json': 1,
   'admin.es-PE.json': 1,
-  'en.json': 174,
-  'es-PE.json': 169,
+  'en.json': 173,
+  'es-PE.json': 168,
   'onboarding.en.json': 4,
   'onboarding.es-PE.json': 4,
 };
