@@ -2,6 +2,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CalendarView from './CalendarView.jsx';
+import { ToastProvider } from '../core/context/ToastContext';
+import ToastStack from './atoms/Toast';
 
 // Characterization tests for the Calendar screen. They pin user-visible
 // behaviour so the view can be split into smaller pieces without regressions.
@@ -88,7 +90,7 @@ const dateInput = () => screen.getByLabelText('calendarSelectDate') as HTMLInput
 const fieldIn = (scope: HTMLElement, label: string) => within(scope).getByLabelText(label, { exact: true }) as HTMLInputElement;
 
 const renderLoaded = async () => {
-  render(<CalendarView />);
+  render(<ToastProvider><CalendarView /><ToastStack /></ToastProvider>);
   // Events and tasks arrive a tick after the first render.
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -136,6 +138,8 @@ describe('CalendarView', () => {
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith(5, { calendarEventId: 700, plannedDate: '2026-03-10' }));
     expect(insertEvent).toHaveBeenCalledWith('Deep work', null, '2026-03-10T09:00', '2026-03-10T10:00', null, 5, 15);
     expect(fieldIn(form, 'titleLabel').value).toBe('');
+    // The event lands below the form, out of sight on a phone, so the person is told it was saved.
+    expect(await screen.findByText('calendarEventSaved')).toBeTruthy();
     // The task has a time now, so there is nothing left to convert and the section is gone.
     expect(screen.queryByText('Write report', { selector: 'span' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'calendarTasksToConvert' })).toBeNull();
@@ -150,7 +154,7 @@ describe('CalendarView', () => {
 
   it('counts an empty calendar and one with events, once each, after they have loaded', async () => {
     localStorage.removeItem('analytics:queue');
-    const empty = render(<CalendarView />);
+    const empty = render(<ToastProvider><CalendarView /><ToastStack /></ToastProvider>);
     expect(sentAs('screen_state')).toEqual([]);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
