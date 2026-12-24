@@ -106,9 +106,15 @@ beforeEach(() => {
   db.events = [];
   db.tasks = [];
   vi.clearAllMocks();
+  // The events below are dated 10 March 2026; earlier days are listed behind a button.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 2, 9, 9, 0));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('CalendarView', () => {
   it('lists events by start time, with undated events last', async () => {

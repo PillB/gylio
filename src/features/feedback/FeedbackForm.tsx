@@ -124,7 +124,11 @@ function buildPayload(draft: Draft, route: string, diagnostics: Record<string, u
 }
 
 /** Server messages are English-only; show the reporter a translated reason instead. */
+// The server takes reports only from an account that may sync, so "try again" would never work for these.
+const NO_ACCOUNT = new Set(['SIGNUP_CLOSED', 'ACCESS_ENDED']);
+
 function describeError(error: unknown, t: (key: string) => string): string {
+  if (error instanceof ApiRequestError && NO_ACCOUNT.has(error.code)) return t('feedback.errorNoAccess');
   if (error instanceof ApiRequestError && error.status === 401) return t('feedback.qa.signInToReport');
   if (error instanceof ApiRequestError && error.status === 429) return t('feedback.errorRateLimited');
   // The server's minimums (3-character summary, 10-character description): say what to fix.

@@ -22,8 +22,7 @@ import {
   buildSpendingBars,
   latestTransactionDate,
   plannedByType,
-  sumIncome,
-  sumPlanned,
+  remainingToPlan,
   transactionsForMonth,
 } from '../features/budget/utils/budgetTotals';
 
@@ -42,7 +41,7 @@ const useBudgetSummary = (activeBudget, transactions) =>
   useMemo(() => {
     const categories = activeBudget?.categories ?? NO_ENTRIES;
     const monthTransactions = activeBudget ? transactionsForMonth(transactions, activeBudget.month) : NO_ENTRIES;
-    const remaining = sumIncome(activeBudget?.income ?? NO_ENTRIES) - sumPlanned(categories);
+    const remaining = remainingToPlan(activeBudget?.income ?? NO_ENTRIES, categories);
     return {
       monthTransactions,
       lastTransactionDate: latestTransactionDate(monthTransactions),
@@ -168,6 +167,8 @@ const BudgetView = () => {
             onOpen={() => data.ensureActiveBudget().catch(() => undefined)}
             onRevealErrors={() => data.setMonthTouched(true)}
             onDelete={data.deleteActiveBudget}
+            onCopy={data.copyMonth}
+            onCombine={data.combineMonth}
           />
           <div style={columnsStyle}>
             {quickAddFirst && transactionSection}

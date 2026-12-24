@@ -2,14 +2,14 @@
  * YourDataSection — Settings block: where your data is saved, save now,
  * download everything as a file, restore from a file, and undo a restore.
  */
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../core/context/ThemeContext';
 import { useAppAuth } from '../../core/context/AuthContext';
 import { syncEnabled } from '../../core/sync/flag';
 import { useAccountSync } from './AccountSyncContext';
 import { applySnapshot, backupsFor, dropBackup, type Snapshot } from './accountSync';
-import { parseDataFile } from './dataFile';
+import { countEntries, parseDataFile } from './dataFile';
 import { downloadDataFile } from './download';
 
 /** Tells other open tabs to reload so they don't write their stale copy back. */
@@ -49,6 +49,9 @@ function RestoreFromFile() {
   const [pending, setPending] = useState<{ exportedAt: string; data: Snapshot } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const syncs = syncEnabled() && Boolean(userId);
+  const focusOnShow = useCallback((node: HTMLButtonElement | null) => node?.focus(), []);
+
   const onFile = async (file: File | undefined) => {
     setError(null);
     if (!file) return;
@@ -60,7 +63,14 @@ function RestoreFromFile() {
   };
   const confirm = () => {
     if (!pending) return;
-    applySnapshot(localStorage, pending.data, new Date().toISOString(), userId);
+    try {
+      applySnapshot(localStorage, pending.data, new Date().toISOString(), userId);
+    } catch {
+      setPending(null);
+      if (inputRef.current) inputRef.current.value = '';
+      setError(t('account.restore.error.no_space'));
+      return;
+    }
     markReplaced();
     window.location.reload();
   };
@@ -72,13 +82,16 @@ function RestoreFromFile() {
         onChange={(e) => void onFile(e.target.files?.[0])} style={{ minHeight: 44, width: '100%', maxWidth: '100%', minWidth: 0 }} />
       {error && <p role="alert" style={{ margin: 0, color: theme.colors.errorStrong }}>{error}</p>}
       {pending && (
-        <div role="alertdialog" aria-labelledby="restore-confirm" style={{ display: 'grid', gap: theme.spacing.xs }}>
+        <div role="alertdialog" aria-labelledby="restore-confirm" aria-describedby={syncs ? 'restore-synced' : undefined} style={{ display: 'grid', gap: theme.spacing.xs }}>
           <p id="restore-confirm" style={{ margin: 0 }}>
-            {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: Object.keys(pending.data).length })}
+            {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: countEntries(pending.data) })}
           </p>
+          {/* "On this device" is not the whole story when it syncs: the account follows the file. */}
+          {syncs && <p id="restore-synced" style={{ margin: 0, fontWeight: 600 }}>{t('account.restore.synced')}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             <button type="button" style={button} onClick={confirm}>{t('account.restore.replace')}</button>
-            <button type="button" style={button} onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ''; }}>
+            {/* Focus moves into the question, on the answer that changes nothing, so it is heard and Enter is safe. */}
+            <button type="button" ref={focusOnShow} style={button} onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ''; }}>
               {t('account.restore.cancel')}
             </button>
           </div>
@@ -99,9 +112,15 @@ export function YourDataSection() {
   // Only this person's own backups (or data made before anyone signed in), newest first.
   const backup = backupsFor(localStorage, userId)[0] ?? null;
 
+  const [undoFailed, setUndoFailed] = useState(false);
   const undo = () => {
     if (!backup) return;
-    applySnapshot(localStorage, backup.data, new Date().toISOString(), userId);
+    try {
+      applySnapshot(localStorage, backup.data, new Date().toISOString(), userId);
+    } catch {
+      setUndoFailed(true);
+      return;
+    }
     dropBackup(localStorage, backup.savedAt);
     markReplaced();
     window.location.reload();
@@ -119,6 +138,7 @@ export function YourDataSection() {
           </button>
         )}
       </div>
+      {undoFailed && <p role="alert" style={{ margin: 0, color: theme.colors.errorStrong }}>{t('account.restore.error.no_space')}</p>}
       <RestoreFromFile />
     </div>
   );

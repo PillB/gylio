@@ -6,7 +6,8 @@
  * All user-facing strings go through i18n.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import useDialogFocus from '../core/hooks/useDialogFocus';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../core/context/ThemeContext';
 import { readableTextOn, type DataVizHue } from '../core/themes';
@@ -77,6 +78,10 @@ export default function WinCard({ type, milestone, label, sublabel, onClose }: P
   });
   const sub = sublabel ?? t(`${keyRoot}.sub`);
 
+  // Without this a keyboard or screen reader user stays on the page behind the card.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
+
   useEffect(() => {
     track(Events.WIN_CARD_SHOWN, { type, milestone });
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -110,6 +115,7 @@ export default function WinCard({ type, milestone, label, sublabel, onClose }: P
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={label}

@@ -6,7 +6,7 @@ import { track } from '../../../core/analytics';
 import DataFreshnessBanner from './DataFreshnessBanner';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, fallback?: unknown) => (typeof fallback === 'string' ? fallback : key) }),
+  useTranslation: () => ({ t: (key: string, fallback?: unknown) => (typeof fallback === 'string' ? fallback : key), i18n: { language: 'en' } }),
 }));
 vi.mock('../../../core/context/ThemeContext', () => ({ useTheme: () => ({ theme: themes.light }) }));
 vi.mock('../../../core/analytics', () => ({ track: vi.fn(), Events: new Proxy({}, { get: (_t, k) => String(k) }) }));

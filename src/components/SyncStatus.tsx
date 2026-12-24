@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../core/context/ThemeContext';
 import { useSync } from '../core/sync/SyncContext';
 import { useAppAuth } from '../core/context/AuthContext';
+import KeptVersions from './KeptVersions';
 import { detailFor, noticeFor, type SyncDetail } from '../core/sync/status';
 
 /** A value that only becomes visible once it has stayed the same for `ms`; it disappears at once. */
@@ -107,7 +108,12 @@ function SyncFacts({ detail, economy }: { detail: SyncDetail; economy: boolean }
       {detail.pending > 0 && <p style={line(theme.colors.muted)}>{t('sync.status.pending', { count: detail.pending })}</p>}
       {economy && <p style={line(theme.colors.muted)}>{t('sync.detail.economy')}</p>}
       {detail.refused > 0 && <p style={line(theme.colors.text)}>{t('sync.detail.refused', { count: detail.refused })}</p>}
-      {detail.kept > 0 && <p style={line(theme.colors.muted)}>{t('sync.detail.kept', { count: detail.kept })}</p>}
+      {detail.kept > 0 && (
+        <>
+          <p style={line(theme.colors.muted)}>{t('sync.detail.kept', { count: detail.kept })}</p>
+          <KeptVersions count={detail.kept} />
+        </>
+      )}
     </>
   );
 }
@@ -134,7 +140,7 @@ export function SyncSettingsSection() {
         background: colors.surface,
       }}
     >
-      <h3 id="sync-settings-title" style={{ margin: 0, fontSize: 16, color: colors.text }}>
+      <h3 id="sync-settings-title" tabIndex={-1} style={{ margin: 0, fontSize: 16, color: colors.text }}>
         {t('sync.detail.title')}
       </h3>
       <p style={{ margin: 0, color: colors.text, fontSize: 14 }}>{t(detail.headlineKey)}</p>

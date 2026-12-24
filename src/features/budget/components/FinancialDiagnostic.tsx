@@ -226,7 +226,6 @@ function MoneyField({ label, value, onChange, theme, currencySymbol }: FieldProp
             fontSize: 14,
             fontFamily: theme.typography.body.family,
             boxSizing: 'border-box',
-            outline: 'none',
           }}
           placeholder="0"
         />

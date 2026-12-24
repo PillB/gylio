@@ -81,6 +81,7 @@
     "planLink": "Your plan",
     "adminLink": "Admin console"
   },
+  "errorNoAccess": "Reports can only be sent from an account that has access, so this one was not sent. Your text is still here. You can email it to support@gylio.app.",
   "errorRateLimited": "You've sent several reports in a short time. Please wait a few minutes and try again.",
   "errorTooShort": "Please add a little more: a summary of at least 3 characters and a description of at least 10."
 }

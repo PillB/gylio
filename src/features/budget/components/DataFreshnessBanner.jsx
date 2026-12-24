@@ -58,7 +58,7 @@ function isOtherMonth(budgetMonthKey, now = new Date()) {
 /**
  * Formats a Date for human display, preferring relative labels.
  */
-function formatLastUpdated(date, t) {
+function formatLastUpdated(date, t, locale) {
   if (!date) return t('budget.freshness.never', 'Never');
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -73,7 +73,7 @@ function formatLastUpdated(date, t) {
 
   if (diffDays === 0) return t('budget.freshness.today', 'Today');
   if (diffDays === 1) return t('budget.freshness.yesterday', 'Yesterday');
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -135,7 +135,7 @@ function useFreshness(lastTransactionDate, budgetMonthKey) {
 }
 
 export default function DataFreshnessBanner({ lastTransactionDate, budgetMonthKey }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const freshness = useFreshness(lastTransactionDate, budgetMonthKey);
 
@@ -144,7 +144,7 @@ export default function DataFreshnessBanner({ lastTransactionDate, budgetMonthKe
   const config = FRESHNESS_CONFIG[freshness];
   const label = t(config.labelKey, config.labelFallback);
   const pillLabel = t(config.pillKey, config.pillFallback);
-  const lastUpdatedLabel = formatLastUpdated(lastTransactionDate, t);
+  const lastUpdatedLabel = formatLastUpdated(lastTransactionDate, t, i18n.language);
   const colors = theme.colors ?? {};
   const spacing = theme.spacing ?? {};
 

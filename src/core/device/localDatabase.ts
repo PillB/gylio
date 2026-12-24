@@ -12,7 +12,7 @@
 // another tab is never overwritten with an older copy), a transaction is written once however many statements it
 // holds, and a save is announced (src/core/dataEvents.ts) so the sync layer can notice it.
 
-import { announceDataChanged, announceLocalWrite } from '../dataEvents';
+import { announceDataChanged, announceLocalWrite, announceSaveFailed, announceSaveRecovered } from '../dataEvents';
 
 export type SQLResultSetRowList = {
   length: number;
@@ -59,6 +59,8 @@ let _lastRaw: string | null = null;
 /** Inside a transaction, saving waits until it ends. */
 let _depth = 0;
 let _dirty = false;
+/** The last write did not fit: the store in memory holds rows that storage does not. */
+let _unsaved = false;
 
 function _loadStore() {
   try {
@@ -68,6 +70,7 @@ function _loadStore() {
   } catch {
     _store = {};
   }
+  _unsaved = false;
 }
 
 /** True when another tab saved since this tab last looked; the store is then read again. */
@@ -81,16 +84,47 @@ function _refreshIfChanged(): boolean {
   return true;
 }
 
-function _persist() {
+/** Stores the whole database, and says so when storage starts or stops refusing it. */
+function _write() {
+  const before = _unsaved;
   try {
     const raw = JSON.stringify(_store);
     localStorage.setItem(STORAGE_KEY, raw);
     _lastRaw = raw;
+    _unsaved = false;
   } catch {
-    // quota exceeded – silently continue
+    // Quota exceeded. The rows stay in memory for this page; nothing may treat them as saved (hasUnsaved below).
+    _unsaved = true;
   }
+  if (_unsaved) announceSaveFailed();
+  else if (before) announceSaveRecovered();
+}
+
+function _persist() {
+  _write();
   announceLocalWrite();
 }
+
+/** True when storage holds everything this page does; tries once more to write it if the last attempt failed. */
+export const flushUnsaved = (): boolean => {
+  if (_unsaved && !_refreshIfChanged()) _write();
+  return !_unsaved;
+};
+
+/** Whether storage holds a database this app can read: not after a cleanup tool removed it, or damaged it. */
+export const hasStoredDatabase = (): boolean => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw !== null && typeof JSON.parse(raw) === 'object';
+  } catch {
+    return false;
+  }
+};
+
+/** Forgets what could not be written, so memory matches storage again. */
+export const discardUnsaved = (): void => {
+  if (_unsaved) _loadStore();
+};
 
 function _saveStore() {
   if (_depth > 0) _dirty = true;

@@ -33,6 +33,8 @@ export const UncheckedIndicator: React.FC<IndicatorProps> = ({ size = 22, border
       style={{
         width: size,
         height: size,
+        // A long label must wrap, not squeeze the box into a sliver.
+        flexShrink: 0,
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -55,6 +57,8 @@ export const CheckedIndicator: React.FC<IndicatorProps> = ({ size = 22, color, b
       style={{
         width: size,
         height: size,
+        // A long label must wrap, not squeeze the box into a sliver.
+        flexShrink: 0,
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',

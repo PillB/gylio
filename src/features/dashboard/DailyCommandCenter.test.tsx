@@ -23,7 +23,7 @@ vi.mock('../../core/hooks/useAccessibility', () => ({
   default: () => ({ reduceMotionEnabled: true, animationsEnabled: false }),
 }));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, fallback?: string) => (typeof fallback === 'string' ? fallback : key) }),
+  useTranslation: () => ({ t: (key: string, fallback?: string) => (typeof fallback === 'string' ? fallback : key), i18n: { language: 'en' } }),
 }));
 
 beforeAll(() => {

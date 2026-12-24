@@ -104,3 +104,15 @@ describe('optionalText', () => {
     expect(optionalText('   ')).toBeNull();
   });
 });
+
+describe('a second category with the same name', () => {
+  const fields = { name: '  RENT ', type: 'NEED', plannedAmount: '10' };
+
+  it('is refused, whatever the capitals and spaces', () => {
+    expect(validateCategory(fields, (key) => key, ['Rent']).name).toBe('validation.categoryExists');
+  });
+
+  it('is allowed when the name is new', () => {
+    expect(validateCategory(fields, (key) => key, ['Rental car']).name).toBe('');
+  });
+});

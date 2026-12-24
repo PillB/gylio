@@ -10,24 +10,58 @@ export type TypeTotals = Record<CategoryType, number>;
 
 const emptyTotals = (): TypeTotals => ({ NEED: 0, WANT: 0, GOAL: 0, DEBT: 0 });
 
+/**
+ * Money is added as floating point and rounded back to cents. Without this, 33.40 + 33.30 + 33.30 fell a hair short
+ * of 100 (a plan that balances showed as not balanced), and 0.10 + 0.20 read as over a 0.30 plan.
+ */
+export const inCents = (amount: number): number => Math.round(amount * 100) / 100;
+
 export const sumIncome = (income: BudgetIncome[]): number =>
-  income.reduce((sum, entry) => sum + entry.amount, 0);
+  inCents(income.reduce((sum, entry) => sum + entry.amount, 0));
 
 export const sumPlanned = (categories: BudgetCategory[]): number =>
-  categories.reduce((sum, entry) => sum + entry.plannedAmount, 0);
+  inCents(categories.reduce((sum, entry) => sum + entry.plannedAmount, 0));
+
+/** Income not yet given to a category. Zero when the plan balances. */
+export const remainingToPlan = (income: BudgetIncome[], categories: BudgetCategory[]): number =>
+  inCents(sumIncome(income) - sumPlanned(categories));
+
+/** Two category or income names that a person would read as the same one. */
+export const sameName = (a: string, b: string): boolean => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/**
+ * A budget after the check-up: its take-home line and its suggested categories replace the ones with the same name
+ * and are added otherwise. Appending them again doubled the income and every category each time it was run.
+ * A category the person already has keeps its type.
+ */
+export const withCheckup = (
+  budget: { income: BudgetIncome[]; categories: BudgetCategory[] },
+  income: BudgetIncome,
+  suggested: BudgetCategory[],
+): { income: BudgetIncome[]; categories: BudgetCategory[] } => {
+  const kept = budget.categories.map((category) => {
+    const match = suggested.find((entry) => sameName(entry.name, category.name));
+    return match ? { ...category, plannedAmount: match.plannedAmount } : category;
+  });
+  const added = suggested.filter((entry) => !budget.categories.some((category) => sameName(category.name, entry.name)));
+  return {
+    income: [...budget.income.filter((entry) => !sameName(entry.source, income.source)), income],
+    categories: [...kept, ...added],
+  };
+};
 
 export const transactionsForMonth = <T extends BudgetTransaction>(transactions: T[], month: string): T[] =>
   transactions.filter((transaction) => transaction.budgetMonth === month);
 
 export const plannedByType = (categories: BudgetCategory[]): TypeTotals =>
   categories.reduce((totals, category) => {
-    totals[category.type] += category.plannedAmount;
+    totals[category.type] = inCents(totals[category.type] + category.plannedAmount);
     return totals;
   }, emptyTotals());
 
 export const actualByCategory = (transactions: BudgetTransaction[]): Map<string, number> =>
   transactions.reduce(
-    (map, transaction) => map.set(transaction.categoryName, (map.get(transaction.categoryName) ?? 0) + transaction.amount),
+    (map, transaction) => map.set(transaction.categoryName, inCents((map.get(transaction.categoryName) ?? 0) + transaction.amount)),
     new Map<string, number>()
   );
 
@@ -36,7 +70,7 @@ export const actualByType = (categories: BudgetCategory[], transactions: BudgetT
   const typeByName = new Map(categories.map((category) => [category.name, category.type]));
   return transactions.reduce((totals, transaction) => {
     const type = typeByName.get(transaction.categoryName);
-    if (type) totals[type] += transaction.amount;
+    if (type) totals[type] = inCents(totals[type] + transaction.amount);
     return totals;
   }, emptyTotals());
 };

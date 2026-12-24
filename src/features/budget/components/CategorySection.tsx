@@ -131,7 +131,10 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
 const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, onAddMany, onRemove }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const validate = useCallback((values: CategoryFields) => validateCategory(values, t), [t]);
+  const validate = useCallback(
+    (values: CategoryFields) => validateCategory(values, t, categories.map((category) => category.name)),
+    [categories, t],
+  );
   const form = useValidatedForm(EMPTY_CATEGORY, validate);
 
   const handleAdd = () => {

@@ -118,6 +118,7 @@
 | Silent success on unsupported SQL in compat layers | R0-5 (shim) | — | Any new shim/parser code must warn-or-throw on unrecognized input; complexity gate now covers src/shims. Grep `_emptyResult()` when extending the SQL subset. |
 | Stale hard-coded product constants in copy (trial length) | R0-6 (10-day vs 7) | — | When a billing constant changes, grep i18n for the old number; consider interpolating `trialDays` from the catalog into copy (backlog follow-up). |
 | Unsourced "research shows" claims in user copy | R0-6 | — | Every research-flavored claim must pass research-manual §11 (exact source, population match, no mechanism claims); template copy audit pending (WI-006). |
+| A setting or promise is saved and shown, but nothing acts on it (calendar reminders were never shown; skip-token text described a choice that did not exist) | RT-2026-12-24 | first round | For each saved setting, test the effect, not the save: a test that advances the clock or runs the consumer and sees the outcome. |
 
 ---
 

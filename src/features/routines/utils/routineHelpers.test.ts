@@ -7,6 +7,7 @@ import {
   formatTriggerTime,
   formatLocalDateKey,
   recentLocalDateKeys,
+  currentSteps,
 } from './routineHelpers';
 
 const t = (key: string) => key;
@@ -97,5 +98,18 @@ describe('formatTriggerTime', () => {
 
   it('returns the time string as-is for valid HH:mm', () => {
     expect(formatTriggerTime('07:30')).toBe('07:30');
+  });
+});
+
+describe('currentSteps for ticks saved before days were recorded', () => {
+  const steps = [{ label: 'Tidy desk', done: true }];
+  const now = new Date(2026, 10, 3, 8, 0);
+
+  it('clears them once the last completion is from an earlier day', () => {
+    expect(currentSteps({ frequency: 'DAILY', lastCompletedAt: new Date(2026, 10, 2, 21).toISOString(), steps }, now)[0].done).toBe(false);
+  });
+
+  it('keeps them when the routine was never completed', () => {
+    expect(currentSteps({ frequency: 'DAILY', lastCompletedAt: null, steps }, now)[0].done).toBe(true);
   });
 });
