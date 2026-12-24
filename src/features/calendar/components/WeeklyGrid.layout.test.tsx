@@ -30,4 +30,16 @@ describe('WeeklyGrid event placement', () => {
     const [a, b] = [screen.getByRole('button', { name: /Dentist/ }), screen.getByRole('button', { name: /Call/ })];
     expect(a.style.left).not.toBe(b.style.left);
   });
+
+  it('keeps the same time in view when an early event arrives after the first paint', () => {
+    const grid = (events: Event[]) => (
+      <WeeklyGrid events={events} weekStartDate={new Date(2026, 9, 5)} theme={themes.light} onEventClick={() => undefined} />
+    );
+    const view = render(grid([]));
+    const region = screen.getByRole('region', { name: 'Weekly calendar' });
+    region.scrollTop = 200;
+    view.rerender(grid([event(1, 'Flight', '2026-10-07T04:00', '2026-10-07T05:00')]));
+    // Two hours of 56px were added above.
+    expect(region.scrollTop).toBe(312);
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Event } from '../../../core/hooks/useDB';
 import type { ThemeTokens } from '../../../core/themes';
@@ -128,6 +128,16 @@ export const WeeklyGrid: React.FC<Props> = ({
     // Only on first paint: later zoom or navigation must not yank the scroll position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Events arrive after the first paint and can add earlier hours above: keep the same time of day in view.
+  const shownFrom = useRef(hourStart);
+  useLayoutEffect(() => {
+    const added = shownFrom.current - hourStart;
+    shownFrom.current = hourStart;
+    if (added && containerRef.current) containerRef.current.scrollTop += added * hourHeight;
+    // Zooming changes hourHeight and must not move the view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hourStart]);
 
   const today = useMemo(() => {
     const d = new Date();
