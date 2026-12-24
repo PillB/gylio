@@ -159,3 +159,36 @@ describe('review fixes: new devices, false conflicts, backups', () => {
     expect(backupsFor(storage, 'anyone')[0].data.gylio_sqlite).toBe('old');
   });
 });
+
+/** Storage that refuses a write which would take it past `limit` characters, as a full browser does. */
+function smallStorage(limit: number, initial: Record<string, string>) {
+  const storage = memoryStorage(initial);
+  const used = () => Object.entries(storage.dump()).reduce((n, [k, v]) => n + k.length + v.length, 0);
+  const setItem = (k: string, v: string) => {
+    const freed = storage.getItem(k) === null ? 0 : k.length + (storage.getItem(k) as string).length;
+    if (used() - freed + k.length + v.length > limit) throw new Error('QuotaExceededError');
+    storage.setItem(k, v);
+  };
+  return Object.defineProperties({ ...storage, setItem }, { length: { get: () => storage.length } });
+}
+
+describe('restoring into a browser with little room', () => {
+  const mine = { gylio_sqlite: 'my tasks '.repeat(10), 'theme-mode': 'dark' };
+  const tooBig = { a: 'x'.repeat(50), gylio_sqlite: 'y'.repeat(600) };
+
+  it('changes nothing when the new data does not fit', () => {
+    const storage = smallStorage(600, mine);
+    expect(() => applySnapshot(storage, tooBig, '2026-10-01T00:00:00Z')).toThrow('no_space');
+    expect(storage.dump()).toEqual(mine);
+  });
+
+  it('gives up older backups before giving up, and keeps the newest', () => {
+    const old = (n: number) => ({ savedAt: `2026-09-0${n}`, ownerId: null, data: { gylio_sqlite: 'old '.repeat(40) } });
+    const storage = smallStorage(900, { ...mine, [BACKUP_KEY]: JSON.stringify([old(2), old(1)]) });
+    applySnapshot(storage, { gylio_sqlite: 'z'.repeat(400) }, '2026-10-01T00:00:00Z');
+    expect(storage.getItem('gylio_sqlite')).toBe('z'.repeat(400));
+    const backups = JSON.parse(storage.getItem(BACKUP_KEY) as string);
+    expect(backups[0].data).toEqual(mine);
+    expect(backups.length, 'some older backup had to go').toBeLessThan(3);
+  });
+});

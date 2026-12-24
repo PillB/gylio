@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import type { Budget } from '../../../core/hooks/useDB';
 import { validateMonth } from '../utils/budgetValidation';
+import { copySource } from '../utils/copySource';
 import { BudgetInput, PrimaryButton, SecondaryButton, SectionHeading, ToggleButton, stackStyle } from './BudgetControls';
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
   onOpen: () => void;
   onRevealErrors: () => void;
   onDelete: () => Promise<boolean>;
+  onCopy: (source: Budget) => Promise<boolean>;
+  onCombine: () => Promise<boolean>;
 };
 
 type ConfirmProps = { month: string; onConfirm: () => void; onCancel: () => void };
@@ -50,6 +53,60 @@ const DeleteConfirm: React.FC<ConfirmProps> = ({ month, onConfirm, onCancel }) =
   );
 };
 
+/** One button per month, however many budgets the month has. */
+const onePerMonth = (budgets: Budget[]): Budget[] => [...new Map(budgets.map((budget) => [budget.month, budget])).values()];
+
+const DuplicateMonth: React.FC<{ count: number; month: string; onCombine: Props['onCombine'] }> = ({ count, month, onCombine }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const wrapper = useRef<HTMLDivElement>(null);
+  if (count < 2) return null;
+  const combine = () => {
+    const section = wrapper.current?.closest('section');
+    // This notice goes away once combined; keyboard focus moves to the month instead of nowhere.
+    void onCombine().then((done) => {
+      if (done) window.setTimeout(() => section?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus());
+    });
+  };
+  return (
+    <div ref={wrapper} role="status" style={{ display: 'grid', gap: theme.spacing.xs, padding: theme.spacing.sm, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}>
+      <span>{t('budget.duplicate.notice', { month, count })}</span>
+      <div>
+        <SecondaryButton onClick={combine}>{t('budget.duplicate.combine')}</SecondaryButton>
+      </div>
+    </div>
+  );
+};
+
+/** A new month starts from the last one, instead of typing every income and category again. */
+const CopyPreviousMonth: React.FC<{ source: Budget | null; onCopy: Props['onCopy'] }> = ({ source, onCopy }) => {
+  const { t } = useTranslation();
+  // A second tap before the first is saved would create the month twice.
+  const copying = useRef(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+  if (!source) return null;
+  const copy = () => {
+    if (copying.current) return;
+    copying.current = true;
+    const section = wrapper.current?.closest('section');
+    onCopy(source)
+      .then((saved) => {
+        // This button goes away once the month has lines; keyboard focus moves to that month instead of nowhere.
+        if (saved) window.setTimeout(() => section?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus());
+      })
+      .finally(() => {
+        copying.current = false;
+      });
+  };
+  return (
+    <div ref={wrapper}>
+      <SecondaryButton onClick={copy}>
+        {t('budget.copyFrom', { month: source.month })}
+      </SecondaryButton>
+    </div>
+  );
+};
+
 const BudgetMonthSection: React.FC<Props> = ({
   budgets,
   activeBudget,
@@ -60,6 +117,8 @@ const BudgetMonthSection: React.FC<Props> = ({
   onOpen,
   onRevealErrors,
   onDelete,
+  onCopy,
+  onCombine,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -93,14 +152,18 @@ const BudgetMonthSection: React.FC<Props> = ({
       />
       {budgets.length > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.xs}px` }}>
-          {budgets.map((budget) => (
-            <ToggleButton key={budget.id} selected={budget.id === activeId} onClick={() => onSelect(budget)}>
+          {onePerMonth(budgets).sort((a, b) => b.month.localeCompare(a.month)).map((budget) => (
+            <ToggleButton key={budget.month} selected={budget.month === activeBudget?.month} onClick={() => onSelect(budget)}>
               {budget.month}
             </ToggleButton>
           ))}
         </div>
       ) : null}
-      <div style={{ display: 'flex', gap: `${theme.spacing.sm}px` }}>
+      {activeBudget && (
+        <DuplicateMonth count={budgets.filter((budget) => budget.month === activeBudget.month).length} month={activeBudget.month} onCombine={onCombine} />
+      )}
+      <CopyPreviousMonth source={copySource(budgets, monthInput)} onCopy={onCopy} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.sm}px` }}>
         <PrimaryButton onClick={handleOpen}>{t('budget.openBudget', 'Open budget')}</PrimaryButton>
         {activeBudget && confirming ? (
           <DeleteConfirm month={activeBudget.month} onConfirm={onDelete} onCancel={() => setConfirming(false)} />

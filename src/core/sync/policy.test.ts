@@ -73,7 +73,7 @@ describe('what each answer from the Worker means', () => {
 
   it('503 SIGNUP_CLOSED is its own state, not a pause', () => {
     expect(verdict(answer(503, { body: err('SIGNUP_CLOSED') }))).toEqual({ kind: 'closed' });
-    expect(verdict(answer(403, { body: err('ACCESS_ENDED') }))).toEqual({ kind: 'closed' });
+    expect(verdict(answer(403, { body: err('ACCESS_ENDED') }))).toEqual({ kind: 'closed', ended: true });
     expect(verdict(answer(403, { body: err('FORBIDDEN') }))).not.toEqual({ kind: 'closed' });
   });
 

@@ -144,6 +144,8 @@ export const ToggleButton: React.FC<ToggleProps> = ({ selected, onClick, childre
   return (
     <button
       type="button"
+      // The selected one was told apart by colour alone.
+      aria-pressed={selected}
       onClick={onClick}
       style={{
         padding: `${theme.spacing.xs}px ${theme.spacing.sm}px`,

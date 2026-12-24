@@ -6,6 +6,10 @@ import { useOnDataChanged } from '../../core/hooks/useOnDataChanged';
 import { track, Events } from '../../core/analytics';
 import useTasks from '../tasks/hooks/useTasks';
 import DayPlanCard from '../planning/DayPlanCard';
+import { inCents } from '../budget/utils/budgetTotals';
+import type { ThemeTokens } from '../../core/themes';
+import { openEarlier } from '../tasks/utils/taskViews';
+import { nextEventToday } from './nextEvent';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -125,7 +129,7 @@ interface TaskRowProps {
 }
 
 const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isDone = !isIncomplete(task);
 
   const priorityColors: Record<string, string> = {
@@ -177,6 +181,9 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
         htmlFor={checkboxId}
         style={{
           flex: 1,
+          // A long word or link in a title wraps inside the row instead of running off the screen.
+          minWidth: 0,
+          overflowWrap: 'anywhere',
           cursor: 'pointer',
           textDecoration: isDone ? 'line-through' : 'none',
           color: theme.colors.text,
@@ -197,7 +204,7 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
             fontFamily: theme.typography?.body?.family,
           }}
         >
-          {parseScheduled((task.dueDate ?? task.plannedDate) as string).toLocaleDateString(undefined, {
+          {parseScheduled((task.dueDate ?? task.plannedDate) as string).toLocaleDateString(i18n.language, {
             month: 'short',
             day: 'numeric',
           })}
@@ -215,8 +222,24 @@ interface DailyCommandCenterProps {
   onExitSimplified: () => void;
 }
 
-const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplified }) => {
+/** Today's Focus lists today only, so unfinished work from earlier days gets one plain line. */
+const EarlierOpenLine: React.FC<{ count: number }> = ({ count }) => {
   const { t } = useTranslation();
+  return count ? <p style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>{t('dailyMode.earlierOpen', { count })}</p> : null;
+};
+
+const NoTasksToday: React.FC<{ earlierOpen: number; theme: ThemeTokens }> = ({ earlierOpen, theme }) => {
+  const { t } = useTranslation();
+  if (earlierOpen) return null;
+  return (
+    <p style={{ color: theme.colors.muted, margin: 0, fontSize: '0.95rem', fontFamily: theme.typography?.body?.family }}>
+      {t('dailyMode.noTasks', 'No tasks scheduled for today. Enjoy the breathing room! 🌿')}
+    </p>
+  );
+};
+
+const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplified }) => {
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
 
   const now = new Date();
@@ -228,6 +251,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [planTasks, setPlanTasks] = useState<Task[]>([]);
+  const [earlierOpen, setEarlierOpen] = useState(0);
   const [nextEvent, setNextEvent] = useState<CalendarEvent | null>(null);
   const [budgetNudge, setBudgetNudge] = useState<{
     category: string;
@@ -249,22 +273,10 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
       const sorted = [...todayTasks].sort((a, b) => priorityScore(a) - priorityScore(b));
       setTasks(sorted.slice(0, 3));
       setPlanTasks(sorted);
+      setEarlierOpen(openEarlier(allTasks, todayKey));
 
-      // ── Next calendar event today (after now)
-      const allEvents = await getEvents();
-      const nowMs = Date.now();
-      const todayEvents = allEvents.filter((ev) => {
-        try {
-          const evDate = new Date(ev.startDate);
-          return getLocalDateKey(evDate) === todayKey && evDate.getTime() >= nowMs;
-        } catch {
-          return false;
-        }
-      });
-      todayEvents.sort(
-        (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-      );
-      setNextEvent(todayEvents[0] ?? null);
+      // ── Next calendar event today, or the one going on
+      setNextEvent(nextEventToday(await getEvents(), new Date()));
 
       // ── Budget nudge: this month's category with highest (plannedAmount - spent)
       const budgets = await getBudgets();
@@ -278,7 +290,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
       const monthSpent: Record<string, number> = {};
       for (const tx of transactions) {
         if (tx.budgetMonth !== monthKey) continue;
-        monthSpent[tx.categoryName] = (monthSpent[tx.categoryName] ?? 0) + tx.amount;
+        monthSpent[tx.categoryName] = inCents((monthSpent[tx.categoryName] ?? 0) + tx.amount);
       }
 
       let bestCategory: string | null = null;
@@ -286,7 +298,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
       for (const cat of currentBudget?.categories ?? []) {
         const spent = monthSpent[cat.name] ?? 0;
-        const remaining = (cat.plannedAmount ?? 0) - spent;
+        const remaining = inCents((cat.plannedAmount ?? 0) - spent);
         if (remaining > bestRemaining) {
           bestRemaining = remaining;
           bestCategory = cat.name;
@@ -347,25 +359,25 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
   const dateLabel = useMemo(
     () =>
-      new Date(`${todayKey}T00:00`).toLocaleDateString(undefined, {
+      new Date(`${todayKey}T00:00`).toLocaleDateString(i18n.language, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
       }),
-    [todayKey],
+    [todayKey, i18n.language],
   );
 
   const eventTimeLabel = useMemo(() => {
     if (!nextEvent) return '';
     try {
-      return new Date(nextEvent.startDate).toLocaleTimeString(undefined, {
+      return new Date(nextEvent.startDate).toLocaleTimeString(i18n.language, {
         hour: '2-digit',
         minute: '2-digit',
       });
     } catch {
       return '';
     }
-  }, [nextEvent]);
+  }, [nextEvent, i18n.language]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -431,20 +443,9 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
       {/* ── Today's Focus ── */}
       <Panel title={t('dailyMode.topTasksTitle', "Today's Focus")} icon="🎯" theme={theme}>
+        <EarlierOpenLine count={earlierOpen} />
         {tasks.length === 0 ? (
-          <p
-            style={{
-              color: theme.colors.muted,
-              margin: 0,
-              fontSize: '0.95rem',
-              fontFamily: theme.typography?.body?.family,
-            }}
-          >
-            {t(
-              'dailyMode.noTasks',
-              'No tasks scheduled for today. Enjoy the breathing room! 🌿',
-            )}
-          </p>
+          <NoTasksToday earlierOpen={earlierOpen} theme={theme} />
         ) : (
           <ul
             aria-label={t('dailyMode.taskListAriaLabel', 'Top tasks for today')}
@@ -479,6 +480,8 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
             </span>
             <span
               style={{
+                minWidth: 0,
+                overflowWrap: 'anywhere',
                 fontSize: '1rem',
                 color: theme.colors.text,
                 fontWeight: 500,
@@ -510,6 +513,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
         {budgetNudge ? (
           <p
             style={{
+              overflowWrap: 'anywhere',
               margin: 0,
               fontSize: '1rem',
               color: theme.colors.text,
@@ -522,11 +526,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
                 fontSize: '1.15rem',
               }}
             >
-              {new Intl.NumberFormat(undefined, {
-                style: 'currency',
-                currency: 'USD',
-                maximumFractionDigits: 0,
-              }).format(budgetNudge.remaining)}
+              {budgetNudge.remaining.toFixed(2)}
             </strong>{' '}
             {t('dailyMode.budgetNudgeText', 'remaining in')}{' '}
             <strong>{budgetNudge.category}</strong>

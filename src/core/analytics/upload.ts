@@ -28,7 +28,8 @@ type Queued = { id?: string; signedIn?: boolean; name: string; props?: Record<st
 
 function readQueue(): Queued[] {
   try {
-    return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    const parsed: unknown = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    return Array.isArray(parsed) ? (parsed.filter((event) => event && typeof event === 'object') as Queued[]) : [];
   } catch {
     return [];
   }

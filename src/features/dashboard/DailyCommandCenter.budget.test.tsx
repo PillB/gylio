@@ -29,7 +29,7 @@ const speak = vi.hoisted(() => async () => undefined);
 vi.mock('../../core/hooks/useAccessibility', () => ({ default: () => ({ speak }) }));
 vi.mock('../../core/analytics', () => ({ track: vi.fn(), Events: {} }));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, fallback?: string) => (typeof fallback === 'string' ? fallback : key) }),
+  useTranslation: () => ({ t: (key: string, fallback?: string) => (typeof fallback === 'string' ? fallback : key), i18n: { language: 'en' } }),
 }));
 
 // Only Date is faked, so Testing Library's polling timers keep working.
@@ -61,7 +61,9 @@ describe('DailyCommandCenter budget snapshot', () => {
     render(<DailyCommandCenter onExitSimplified={() => undefined} />);
 
     const nudge = (await screen.findByText('Groceries')).closest('p');
-    expect(nudge?.textContent).toMatch(/\b250\b/);
+    expect(nudge?.textContent).toMatch(/\b250\.00\b/);
+    // The budget has no currency of its own, so none is made up (it used to say US dollars in Peru).
+    expect(nudge?.textContent).not.toMatch(/\$|USD/);
     expect(screen.queryByText('Rent')).toBeNull();
     expect(screen.queryByText('Travel')).toBeNull();
     expect(dbApi.getBudgets).toHaveBeenCalledTimes(1);

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
-export const UNDO_WINDOW_MS = 4500;
+// Long enough to notice the message, read it and reach Undo. It was 4.5 s, which is gone before a slow reader gets there.
+export const UNDO_WINDOW_MS = 10_000;
 
 type Options = {
   remove: (id: number) => Promise<unknown>;

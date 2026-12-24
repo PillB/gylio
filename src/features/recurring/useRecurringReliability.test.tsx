@@ -9,7 +9,7 @@ const dbApi = {
 };
 const showToast = vi.fn();
 const toastApi = { showToast };
-const i18nApi = { t: (_key: string, fallback?: unknown) => (typeof fallback === 'string' ? fallback : _key) };
+const i18nApi = { t: (key: string, options?: object) => (options ? `${key} ${JSON.stringify(options)}` : key) };
 
 // The real useDB hands back a new object on each render, so the hook must not re-check just because of that.
 vi.mock('../../core/hooks/useDB', () => ({ default: () => ({ ...dbApi }) }));
@@ -31,7 +31,7 @@ describe('useRecurringReliability', () => {
     // ToastProvider.showToast takes one options object; a bare string has no
     // message and an undefined duration, so the toast would be empty and vanish at once.
     expect(showToast.mock.calls[0]).toEqual([
-      expect.objectContaining({ message: expect.stringContaining('1 recurring'), type: 'warning' }),
+      expect.objectContaining({ message: 'recurring.missingWarning {"count":1}', type: 'warning' }),
     ]);
   });
 

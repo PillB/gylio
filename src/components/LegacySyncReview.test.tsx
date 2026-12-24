@@ -8,7 +8,7 @@ const updateTask = vi.fn(async () => undefined);
 const deleteTask = vi.fn(async () => undefined);
 const removeSyncConflict = vi.fn(async (_id: string) => undefined);
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('../core/context/ThemeContext', async () => {
   const { themes } = await import('../core/themes');
   return { useTheme: () => ({ theme: themes.light }) };

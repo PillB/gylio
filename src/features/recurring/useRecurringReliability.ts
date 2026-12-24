@@ -246,10 +246,7 @@ export function useRecurringReliability(todayKey?: string) {
 
         if (missingIds.length > 0 && !silent) {
           showToast({
-            message: t(
-              'recurring.missingWarning',
-              '{{count}} recurring task(s) expected today are missing. Use "Rebuild" to fix.',
-            ).replace('{{count}}', String(missingIds.length)),
+            message: t('recurring.missingWarning', { count: missingIds.length }),
             type: 'warning',
             duration: 6000,
           });

@@ -10,6 +10,7 @@
     "emptyBody": "Empieza con una sola cosa que haría que hoy se sienta como un triunfo. Si se siente grande, divídelo — el primer paso es suficiente.",
     "emptyCta": "+ Agregar tu primera tarea",
     "emptyTodayHeadline": "Nada programado para hoy.",
+    "emptyTodayBodyEarlier": "Agrega una tarea para hoy, o retoma una de un día anterior.",
     "emptyTodayBody": "Un lienzo en blanco. Agrega una tarea que quieras terminar hoy — incluso un pequeño triunfo cambia tu impulso.",
     "emptyTodayCta": "+ Agregar una tarea para hoy",
     "stepCount_one": "{{count}} paso",
@@ -21,6 +22,11 @@
     "viewToday": "Hoy",
     "viewWeek": "Esta semana",
     "viewUpcoming": "Próximas",
+    "showFinished_one": "Ver {{count}} tarea terminada",
+    "showFinished_other": "Ver {{count}} tareas terminadas",
+    "earlierOpen_one": "1 tarea de un día anterior sigue abierta. Verla",
+    "earlierOpen_other": "{{count}} tareas de días anteriores siguen abiertas. Verlas",
+    "hideFinished": "Ocultar tareas terminadas",
     "viewBacklog": "Pendientes",
     "sectionOverdue": "Vencidas",
     "sectionToday": "Hoy",
@@ -71,7 +77,7 @@
     "startTimerBtn": "🍅 {{minutes}} min",
     "startTimerAria": "Iniciar {{minutes}} min de enfoque para {{title}}",
     "startTwoBtn": "Solo 2 min",
-    "startTwoAria": "Empieza solo 2 minutos con {{title}}",
+    "startTwoAria": "Solo 2 min: empezar {{title}}",
     "timerPhaseFocus": "Enfoque",
     "timerPhaseShortBreak": "Descanso corto",
     "timerPhaseLongBreak": "Descanso largo",
@@ -328,6 +334,7 @@
     "sourceRequired": "La fuente de ingreso es obligatoria.",
     "durationPositive": "La duración debe ser mayor que cero.",
     "categoryRequired": "La categoría es obligatoria.",
+    "categoryExists": "Ya tienes una categoría con este nombre.",
     "amountPositive": "Ingresa un monto positivo.",
     "invalidNumber": "Ingresa un número válido.",
     "invalidDateTime": "Ingresa una fecha y hora válidas.",
@@ -359,12 +366,17 @@
   "settingsAnimationLabel": "Permitir animaciones",
   "settingsAnimationHelper": "Desactiva animaciones no esenciales para mantener la interfaz tranquila.",
   "budget": {
+    "duplicate": {
+      "notice": "{{month}} tiene {{count}} presupuestos, probablemente creados en dispositivos distintos. Solo se muestra uno.",
+      "combine": "Combinarlos"
+    },
     "title": "Presupuesto",
     "placeholder": "Planifica el mes: lo que entra, para qué es cada parte y lo que gastaste.",
     "debtSnowball": "Proyecciones de pago con método bola de nieve y coaching de presupuesto aparecerán aquí.",
     "confirmDelete": "¿Eliminar {{category}}? Esta acción no se puede deshacer.",
     "monthHeading": "Mes de presupuesto",
     "openBudget": "Abrir presupuesto",
+    "copyFrom": "Copiar ingresos y categorías de {{month}}",
     "incomeHeading": "Ingresos",
     "debtsOptional": "Plan de pago de deudas (opcional)",
     "remainingLabel": "Restante",
@@ -555,7 +567,7 @@
     "levelSummary": "Nivel {{level}}",
     "xpSummary": "{{points}} XP / {{target}} XP",
     "skipTokensLabel": "Pases de omisión",
-    "skipTokensHelper": "Un pase mantiene tu racha después de un día perdido, sin tener que dar una razón.",
+    "skipTokensHelper": "Gylio usa un pase por sí solo después de un día perdido, así tu racha de concentración o de presupuesto continúa.",
     "streakHeading": "Estado de rachas",
     "focusStreak_one": "Racha de enfoque diario: {{count}} día",
     "focusStreak_other": "Racha de enfoque diario: {{count}} días",
@@ -1078,6 +1090,14 @@
   "calendarTaskLinkLabel": "Tarea vinculada",
   "calendarTaskLinkNone": "Sin tarea vinculada",
   "calendarReminderLabel": "Minutos antes del recordatorio",
+  "reminders": {
+    "eventTitle": "Recordatorio de evento",
+    "body": "{{title}} empieza a las {{time}}.",
+    "onlyWhileOpen": "El recordatorio aparece mientras Gylio está abierto.",
+    "focusDone": "Terminó el bloque de concentración. Toca descansar.",
+    "breakDone": "Terminó el descanso. Empieza el siguiente bloque cuando quieras.",
+    "blocked": "Las notificaciones de Gylio están desactivadas, así que este recordatorio solo aparece dentro de la app abierta."
+  },
   "calendarAddEvent": "Agregar evento",
   "calendarSaveEvent": "Guardar evento",
   "calendarResetForm": "Reiniciar formulario",
@@ -1085,6 +1105,9 @@
   "calendarConvertTask": "Convertir a evento",
   "calendarConvertTaskNamed": "Convertir a evento: {{title}}",
   "calendarEventsHeading": "Eventos programados",
+  "calendarShowPast_one": "Ver {{count}} evento pasado",
+  "calendarShowPast_other": "Ver {{count}} eventos pasados",
+  "calendarHidePast": "Ocultar eventos pasados",
   "calendarEmptyDay": "No hay eventos programados.",
   "calendarReadEvent": "Leer este evento",
   "calendarLinkedTask": "Tarea vinculada: {{title}}",
@@ -1102,6 +1125,11 @@
   "settingsFontLabel": "Estilo de lectura",
   "settingsFontHelper": "Cambia a fuentes amigables con la dislexia o texto más grande para una lectura estable.",
   "settingsMotionLabel": "Preferencia de movimiento",
+  "settingsMotionChoice": {
+    "system": "Como mi dispositivo",
+    "reduced": "Menos movimiento",
+    "standard": "Todo el movimiento"
+  },
   "settingsMotionHelper": "Reduce el movimiento para bajar la carga sensorial; solo animamos lo esencial.",
   "settingsTtsHelper": "Mantén las señales audibles si prefieres que te lean los recordatorios.",
   "onboarding": {
@@ -1231,7 +1259,22 @@
       "no": "No"
     }
   },
+  "storageFull": {
+    "message": "Este dispositivo no tiene espacio, así que tus últimos cambios no quedaron guardados en él. Libera espacio y vuelve a intentarlo antes de cerrar Gylio.",
+    "retry": "Intentar guardar de nuevo"
+  },
   "sync": {
+    "earlier": {
+      "show": "Ver versiones anteriores",
+      "hide": "Ocultar versiones anteriores",
+      "intro": "Un cambio más reciente de otro dispositivo reemplazó estas versiones. Copia lo que todavía quieras.",
+      "changed": "Cambiado el {{time}}",
+      "done": "Hecha",
+      "notDone": "Sin hacer",
+      "discard": "Descartar",
+      "discardNamed": "Descartar la versión anterior de {{name}}",
+      "unnamed": "Sin título"
+    },
     "entity": {
       "task": "Tarea",
       "event": "Evento",
@@ -1250,6 +1293,7 @@
       "offline": "Guardado en este dispositivo. Se sincronizará cuando vuelvas a tener conexión.",
       "paused": "Guardado en este dispositivo. La sincronización está en una breve pausa y continuará sola.",
       "retrying": "Guardado en este dispositivo. La sincronización volverá a intentarlo en un momento.",
+      "ended": "Tu invitación para sincronizar terminó. Todo sigue a salvo en este dispositivo. Pide a quien te invitó que la renueve.",
       "closed": "La sincronización aún no está abierta. Todo se queda a salvo en este dispositivo.",
       "otherAccount": "Este dispositivo tiene datos de otra cuenta. Abre Ajustes para elegir qué hacer.",
       "pending_one": "1 cambio está esperando para sincronizarse.",
@@ -1550,6 +1594,8 @@
     "freshStart": "Empezar de nuevo hoy"
   },
   "recurring": {
+    "missingWarning_one": "Falta {{count}} tarea recurrente prevista para hoy. Usa «Reconstruir» para corregirlo.",
+    "missingWarning_other": "Faltan {{count}} tareas recurrentes previstas para hoy. Usa «Reconstruir» para corregirlo.",
     "showPanel": "Estado de recurrencia",
     "hidePanel": "Ocultar estado de recurrencia",
     "panelTitle": "Fiabilidad de tareas recurrentes",
@@ -1663,7 +1709,7 @@
       "location": "¿Dónde ocurre esto? Opcional, pero útil para recordatorios de tiempo de traslado y contexto.",
       "description": "Detalles opcionales — puntos de agenda, notas de preparación, códigos de acceso. Los verás cuando hagas clic en el evento.",
       "taskLink": "Conecta este evento a una tarea existente. Al completar el evento, puede marcar la tarea como hecha también — manteniendo ambas listas sincronizadas.",
-      "reminder": "Recibe una notificación antes de que comience el evento. Especialmente útil para citas que requieren tiempo de traslado o preparación.",
+      "reminder": "Gylio te avisa antes de que empiece el evento mientras esté abierto en una pestaña o como app. No puede avisarte si está cerrado, así que pon también una alarma para lo que no puedas perderte.",
       "addEvent": "Crea un nuevo evento. Darle un horario a una tarea es el paso entre planear y hacer."
     },
     "budget": {
@@ -1698,7 +1744,7 @@
       "section": "Convierte los hábitos diarios en un juego de progreso. Gana XP completando tareas, mantén rachas de consistencia y define recompensas que realmente quieras ganar.",
       "gamification": "Activa o desactiva puntos XP, niveles y rachas. Tus puntos se quedan en este dispositivo y no se comparten.",
       "streak": "Una racha cuenta los días consecutivos que has sido constante. Las rachas de tareas, enfoque y presupuesto se siguen por separado — romper una no rompe las demás.",
-      "skipTokens": "Usa un token de salto para tomarte un día de descanso sin culpa y sin romper tu racha. Los tokens se ganan siendo constante. Saltarse un día estratégicamente es planificación, no fracaso.",
+      "skipTokens": "Gylio gasta un pase por sí solo cuando pierdes un día de bloques de concentración o una semana de revisión del presupuesto, así esa racha continúa. Ganas uno por cada {{days}} días de concentración y cada {{weeks}} semanas de revisión del presupuesto. La racha de tareas no usa pases.",
       "rewardsList": "Premios personales que te has comprometido a ganar. Define un objetivo de puntos, nombra tu recompensa y canjéala sin culpa al alcanzar la meta. ¿Qué te genera realmente entusiasmo?",
       "level": "Tu nivel XP actual. Cada nivel representa esfuerzo constante a lo largo del tiempo — no perfección, solo perseverancia. Sube de nivel completando tareas y manteniendo rachas.",
       "rewardTitle": "¿Qué recompensa quieres desbloquear? Elige algo que realmente esperes con entusiasmo — una comida especial, un libro nuevo, un día libre sin culpa.",
@@ -1758,6 +1804,25 @@
   "timerAutoBreak": "Iniciar descansos automáticamente al terminar el enfoque",
   "timerInsight": "Los sprints cortos (25 min) sirven para la mayoría de tareas; los largos (45 a 90 min) funcionan mejor con descansos más largos. Prueba varias duraciones y quédate con la que te resulte cómoda.",
   "timerBreakInsight": "Los bloques de enfoque más largos van con descansos más largos: para 45 minutos de enfoque, prueba 15 minutos de descanso; para 90, prueba 20.",
+  "dailyMode": {
+    "ariaMain": "Centro de Comando Diario",
+    "earlierOpen_one": "1 tarea de un día anterior sigue abierta.",
+    "earlierOpen_other": "{{count}} tareas de días anteriores siguen abiertas.",
+    "heading": "Centro de Comando Diario",
+    "loading": "Cargando tu día…",
+    "topTasksTitle": "Tu foco de hoy",
+    "taskListAriaLabel": "Tareas principales de hoy",
+    "completeTaskAria": "Marcar «{{title}}» como completada",
+    "noTasks": "No tienes tareas programadas para hoy. ¡Disfruta el respiro! 🌿",
+    "nextEventTitle": "Próximo evento",
+    "eventTimeAria": "Hora del evento: {{time}}",
+    "noEvent": "No hay más eventos hoy. ¡Tienes el resto del día libre! ☀️",
+    "budgetTitle": "Resumen del presupuesto",
+    "budgetNudgeText": "disponible en",
+    "noBudget": "Aún no hay datos de presupuesto.",
+    "seeAll": "Ver todas las tareas",
+    "seeAllAriaLabel": "Ver todas las tareas y salir de la vista diaria"
+  },
   "dailyViewHeading": "Vista diaria",
   "dailyViewDescription": "Muestra un Centro de Comando Diario simplificado en la pestaña de Tareas — solo tus 3 tareas principales, el próximo evento y un recordatorio de presupuesto.",
   "clock": {

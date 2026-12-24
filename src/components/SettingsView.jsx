@@ -294,9 +294,9 @@ const SettingsView = () => {
                 color: theme.colors.text
               }}
             >
-              <option value="system">{t('onboarding.accessibility.motionSystem')}</option>
-              <option value="reduced">{t('onboarding.accessibility.reducedMotion')}</option>
-              <option value="standard">{t('onboarding.accessibility.standardMotion')}</option>
+              <option value="system">{t('settingsMotionChoice.system')}</option>
+              <option value="reduced">{t('settingsMotionChoice.reduced')}</option>
+              <option value="standard">{t('settingsMotionChoice.standard')}</option>
             </select>
             <SettingToggle
               bare

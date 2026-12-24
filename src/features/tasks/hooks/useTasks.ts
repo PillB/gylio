@@ -109,7 +109,8 @@ const useTasks = (): UseTasksResult => {
         if (!updated) return false;
         saved = true;
 
-        setTasks((prev) => prev.map((entry) => (entry.id === taskId ? { ...entry, status: nextStatus } : entry)));
+        // The saved record, not just its status: the list reads when it was finished.
+        setTasks((prev) => prev.map((entry) => (entry.id === taskId ? { ...entry, ...updated } : entry)));
 
         // Points once per task: reopening and completing again is an undo, not new work.
         if (nextStatus === 'completed' && (await claim(taskRewardKey(taskId)))) {

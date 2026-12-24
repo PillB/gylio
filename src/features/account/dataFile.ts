@@ -26,3 +26,14 @@ export function parseDataFile(text: string): { exportedAt: string; data: Snapsho
   if (!Object.values(data).every((v) => typeof v === 'string')) throw new Error('not_gylio');
   return { exportedAt: String(file.exportedAt ?? ''), data: data as Snapshot };
 }
+
+/** How many things the file holds (tasks, events, budgets and so on), so a person can tell files apart. */
+export function countEntries(data: Snapshot): number {
+  try {
+    const tables = JSON.parse(String((data as Record<string, string>).gylio_sqlite ?? '{}')) as Record<string, { rows?: unknown[] }>;
+    // Reward progress is one running total the app keeps, not something the person added.
+    return Object.entries(tables).reduce((sum, [name, table]) => sum + (name === 'rewards_progress' ? 0 : table?.rows?.length ?? 0), 0);
+  } catch {
+    return 0;
+  }
+}

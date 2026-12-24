@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TaskList from './TaskList';
+import { UNDO_WINDOW_MS } from '../hooks/useDeferredDelete';
 import { getLocalDateKey } from '../../../core/hooks/useClock';
 import { addDaysToKey } from '../utils/taskViews';
 
@@ -20,6 +21,7 @@ type TestTask = {
   completedSteps: number;
   totalSteps: number;
   steps: string[];
+  updatedAt?: string;
 };
 
 const state = { tasks: [] as TestTask[], loading: false };
@@ -345,7 +347,7 @@ describe('TaskList', () => {
     const undo = showSuccess.mock.calls[0][1] as { onClick: () => void };
     act(() => undo.onClick());
     expect(screen.getByText('Water plants')).toBeTruthy();
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
     expect(removeTask).not.toHaveBeenCalled();
   });
 
@@ -355,7 +357,7 @@ describe('TaskList', () => {
     render(<TaskList />);
     fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed / }));
     await act(async () => {
-      vi.advanceTimersByTime(4500);
+      vi.advanceTimersByTime(UNDO_WINDOW_MS);
     });
     expect(removeTask).toHaveBeenCalledWith(1);
   });
@@ -368,10 +370,10 @@ describe('TaskList', () => {
       state.tasks = [makeTask(1, 'Water plants'), makeTask(2, 'Call mum')];
       render(<TaskList />);
       fireEvent.click(screen.getAllByRole('button', { name: /^tasks\.deleteNamed / })[1]);
-      await act(async () => { vi.advanceTimersByTime(4500); });
+      await act(async () => { vi.advanceTimersByTime(UNDO_WINDOW_MS); });
       expect(timer.stopTimer).not.toHaveBeenCalled(); // another task's delete leaves the timer alone
       fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed .*Water plants/ }));
-      await act(async () => { vi.advanceTimersByTime(4500); });
+      await act(async () => { vi.advanceTimersByTime(UNDO_WINDOW_MS); });
       expect(timer.stopTimer).toHaveBeenCalledTimes(1);
     } finally {
       timer.taskId = null;
@@ -384,6 +386,45 @@ describe('TaskList', () => {
     expect(screen.queryByText('Task 4')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /tasks\.focusModeShowAll/ }));
     expect(screen.getByText('Task 5')).toBeTruthy();
+  });
+
+  it('says on Today that unfinished work from earlier days is still there', () => {
+    state.tasks = [
+      makeTask(1, 'Yesterday', { plannedDate: addDaysToKey(todayKey, -1) }),
+      makeTask(2, 'Done last week', { status: 'completed', plannedDate: addDaysToKey(todayKey, -7) }),
+      makeTask(3, 'Next week', { plannedDate: addDaysToKey(todayKey, 8) }),
+    ];
+    render(<TaskList />);
+    expect(screen.queryByText('Yesterday')).toBeNull();
+    // The empty day does not call itself a clean slate while that task is open.
+    expect(screen.getByText('tasks.emptyTodayBodyEarlier')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'tasks.earlierOpen {"count":1}' }));
+    expect(screen.getByText('Yesterday')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'tasks.viewUpcoming' }));
+  });
+
+  it('stops counting an earlier task the moment it is deleted', () => {
+    state.tasks = [makeTask(1, 'Yesterday', { plannedDate: addDaysToKey(todayKey, -1) })];
+    render(<TaskList />);
+    openTab('tasks.viewBacklog');
+    fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed / }));
+    openTab('tasks.viewToday');
+    expect(screen.queryByRole('button', { name: /^tasks\.earlierOpen/ })).toBeNull();
+  });
+
+  it('leaves work finished on earlier days out of Upcoming until it is asked for', () => {
+    state.tasks = [
+      makeTask(1, 'Old and done', { status: 'completed', plannedDate: addDaysToKey(todayKey, -9), updatedAt: new Date(Date.now() - 8 * 86_400_000).toISOString() }),
+      makeTask(2, 'Still open', { plannedDate: addDaysToKey(todayKey, -9) }),
+    ];
+    render(<TaskList />);
+    openTab('tasks.viewUpcoming');
+    expect(screen.queryByText('Old and done')).toBeNull();
+    expect(screen.getByText('Still open')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'tasks.showFinished {"count":1}' }));
+    expect(screen.getByText('Old and done')).toBeTruthy();
   });
 
   it('groups the Upcoming view into dated sections', () => {

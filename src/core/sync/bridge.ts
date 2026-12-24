@@ -125,8 +125,10 @@ const changedRows = (loaded: Loaded, mirror: Record<string, string>, pending: Re
   return { puts, droppedLinks };
 };
 
-const vanishedRows = (loaded: Loaded, mirror: Record<string, string>) => {
+const vanishedRows = (loaded: Loaded, mirror: Record<string, string>, databaseGone: boolean) => {
   const known = Object.keys(mirror).filter((key) => isSyncedTable(tableOfKey(key)));
+  // No database at all is never a person deleting things, however few rows there were.
+  if (databaseGone) return { deletes: [], lost: known };
   const deletes: string[] = [];
   const lost: string[] = [];
   for (const table of SYNCED_TABLES) {
@@ -137,9 +139,9 @@ const vanishedRows = (loaded: Loaded, mirror: Record<string, string>) => {
   return { deletes, lost };
 };
 
-export const planScan = (loaded: Loaded, mirror: Record<string, string>, pending: Record<string, string>): ScanPlan => ({
+export const planScan = (loaded: Loaded, mirror: Record<string, string>, pending: Record<string, string>, databaseGone = false): ScanPlan => ({
   ...changedRows(loaded, mirror, pending),
-  ...vanishedRows(loaded, mirror),
+  ...vanishedRows(loaded, mirror, databaseGone),
 });
 
 type ApplyPlan = {
@@ -240,10 +242,26 @@ export class Bridge implements SyncApplier {
 
   // ---- looking ------------------------------------------------------------------------------------
 
+  /**
+   * While the device cannot store its database, nothing may be noted as stored here: after the next page load the
+   * missing rows would look like the person deleting them, and they would be deleted from the account.
+   */
+  private unsaved(): boolean {
+    return this.o.store.saved?.() === false;
+  }
+
+  /** After writing the account's changes: give them up, to be fetched again, rather than note rows that are not stored. */
+  private requireSaved() {
+    if (!this.unsaved()) return;
+    this.o.store.discardUnsaved?.();
+    throw new Error('Device storage is full');
+  }
+
   private async doScan(): Promise<ScanReport> {
+    if (this.unsaved()) return { recorded: 0, deleted: 0, restoring: 0 };
     const loaded = await this.load();
     const [mirror, pending] = await this.maps();
-    const plan = planScan(loaded, mirror, pending);
+    const plan = planScan(loaded, mirror, pending, this.o.store.present?.() === false);
     const at = this.now();
     const changes: NewChange[] = [
       ...plan.puts.map((p) => ({ entity: p.table, id: p.syncId, op: 'put' as const, data: p.data, localUpdatedAt: at })),
@@ -272,6 +290,7 @@ export class Bridge implements SyncApplier {
   private async doApply(records: RemoteRecord[]): Promise<void> {
     const wanted = records.filter((r) => isSyncedTable(r.entity) && isValidSyncId(r.id));
     if (wanted.length === 0) return;
+    if (this.unsaved()) throw new Error('Device storage is full');
     const loaded = await this.load();
     const [mirror, pending] = await this.maps();
     this.refuseIfEdited(wanted, loaded, mirror, pending);
@@ -301,8 +320,10 @@ export class Bridge implements SyncApplier {
 
   private async writeAndSettle(plan: ApplyPlan, pending: Record<string, string>) {
     await this.o.store.apply(plan.ops);
+    this.requireSaved();
     const after = await this.load();
     const waiting = await this.settleLinks({ ...pending, ...plan.unresolved }, plan.cleared, after);
+    this.requireSaved();
     const settled = waiting.fixed ? await this.load() : after;
     const mirrorPatch: Record<string, string | null> = {};
     for (const key of plan.removed) mirrorPatch[key] = null;

@@ -55,7 +55,7 @@ const REMOTE_FIELDS = {
  * talk to a separate API origin (see legacySyncEnabled); builds with account sync use SyncSettingsSection.
  */
 const LegacySyncReview = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { updateTask, deleteTask, updateEvent, deleteEvent, updateTransaction, deleteTransaction } = useDB();
   const [syncConflicts, setSyncConflicts] = useState([]);
@@ -163,7 +163,7 @@ const LegacySyncReview = () => {
                   </p>
                   <small style={{ color: theme.colors.muted }}>
                     {t('sync.reviewDetected', {
-                      timestamp: new Date(conflict.detectedAt).toLocaleString()
+                      timestamp: new Date(conflict.detectedAt).toLocaleString(i18n.language)
                     })}
                   </small>
                   <div style={{ display: 'flex', gap: theme.spacing.sm, marginTop: theme.spacing.sm, flexWrap: 'wrap' }}>
