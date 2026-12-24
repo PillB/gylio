@@ -3,8 +3,8 @@ import useDB from './useDB';
 import { readGamificationEnabled } from './useGamification';
 import { calculateLevel, formatDateKey, formatWeekKey, getNextStreakState } from '../utils/rewards';
 
-const DAILY_STREAK_MILESTONE = 7;
-const WEEKLY_STREAK_MILESTONE = 4;
+export const DAILY_STREAK_MILESTONE = 7;
+export const WEEKLY_STREAK_MILESTONE = 4;
 
 type ApplyRewardsOptions = {
   points?: number;

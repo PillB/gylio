@@ -9,6 +9,7 @@ import SectionCard from './SectionCard.jsx';
 import BudgetTooltip from './atoms/BudgetTooltip';
 import HelpField from './atoms/HelpField';
 import AdSlot from '../features/ads/AdSlot';
+import { DAILY_STREAK_MILESTONE, WEEKLY_STREAK_MILESTONE } from '../core/hooks/useRewards';
 
 /**
  * RewardsView component
@@ -267,11 +268,11 @@ const RewardsView = () => {
                 <div>
                   <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center' }}>
                     {t('rewards.skipTokensLabel') || 'Skip tokens'}
-                    <BudgetTooltip about={t('rewards.skipTokensLabel')} content={t('tooltips.rewards.skipTokens', 'Skip tokens protect your streak when life gets in the way. Earn them by completing tasks or budget reviews. Use them on days you miss — no guilt, no reset.')} />
+                    <BudgetTooltip about={t('rewards.skipTokensLabel')} content={t('tooltips.rewards.skipTokens', { days: DAILY_STREAK_MILESTONE, weeks: WEEKLY_STREAK_MILESTONE })} />
                   </p>
                   <p style={{ margin: '0.25rem 0 0' }}>{progressSummary.skipTokens}</p>
                   <small style={{ color: theme.colors.muted }}>
-                    {t('rewards.skipTokensHelper') || 'Use a token to preserve a streak after a missed day.'}
+                    {t('rewards.skipTokensHelper')}
                   </small>
                 </div>
               </div>
