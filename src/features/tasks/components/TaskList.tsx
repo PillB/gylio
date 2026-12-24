@@ -36,6 +36,7 @@ import UpcomingTaskList from './UpcomingTaskList';
 import RecurringStatusToggle from './RecurringStatusToggle';
 import TaskHelp from './TaskHelp';
 import type { ChecklistTask, TaskActions } from './taskActions';
+import { shortTitle } from '../utils/titleLimits';
 
 /** Today shows at most this many tasks until the person asks for all, to reduce visual load. */
 const FOCUS_MODE_LIMIT = 3;
@@ -146,7 +147,7 @@ const useTaskDelete = (removeTask: (id: number) => Promise<boolean>, t: Translat
   const titles = useRef(new Map<number, string>());
   const offerUndo = useCallback(
     (id: number, undo: () => void) => {
-      showSuccess(t('tasks.deleted', { title: titles.current.get(id) }), { label: t('tasks.undoDelete'), onClick: undo }, UNDO_WINDOW_MS);
+      showSuccess(t('tasks.deleted', { title: shortTitle(titles.current.get(id)) }), { label: t('tasks.undoDelete'), onClick: undo }, UNDO_WINDOW_MS);
     },
     [showSuccess, t]
   );

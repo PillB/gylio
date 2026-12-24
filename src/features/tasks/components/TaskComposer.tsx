@@ -13,6 +13,7 @@ import TaskHelp from './TaskHelp';
 import { HelpLabel } from '../../../components/atoms/HelpField';
 import { controlStyle, primaryControlStyle, textInputStyle } from './taskStyles';
 import { scrollBehavior } from '../../../core/accessibility/motion';
+import { TASK_TITLE_MAX } from '../utils/titleLimits';
 
 type Props = {
   draft: TaskDraft;
@@ -175,6 +176,7 @@ const TaskComposer: React.FC<Props> = ({ draft, todayKey, tomorrowKey, titleRef,
           value={draft.title}
           onChange={(event) => draft.changeTitle(event.target.value)}
           placeholder={t('taskPlaceholder')}
+          maxLength={TASK_TITLE_MAX}
           style={textInputStyle(theme, { minWidth: 0 })}
         />
         {draft.titleError ? <span style={{ color: theme.colors.primary, alignSelf: 'center' }}>{draft.titleError}</span> : null}
