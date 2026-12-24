@@ -117,4 +117,18 @@ describe('ReminderWatcher', () => {
     await passTime(31 * 60_000);
     expect(notified.map((n) => n.options?.body)).toEqual(['reminders.body Lunch']);
   });
+
+  it('shows a reminder once when the browser will not store that it was shown', async () => {
+    const db = await database();
+    await act(async () => { await db.current.insertEvent('Physio', null, '2026-10-05T14:10', null, null, null, 30); });
+    const store = Storage.prototype.setItem;
+    const refused = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === 'gylio:reminders:shown') throw new DOMException('full', 'QuotaExceededError');
+      store.call(this, key, value);
+    });
+    await open();
+    await passTime(CHECK_EVERY_MS * 3);
+    expect(notified).toHaveLength(1);
+    refused.mockRestore();
+  });
 });

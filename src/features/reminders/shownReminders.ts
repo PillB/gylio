@@ -14,13 +14,17 @@ const read = (): Shown[] => {
   }
 };
 
-export const shownKeys = (): Set<string> => new Set(read().map((entry) => entry.key));
+/** Reminders that storage would not take, kept for as long as the page lives. */
+const unsaved = new Set<string>();
+
+export const shownKeys = (): Set<string> => new Set([...read().map((entry) => entry.key), ...unsaved]);
 
 export const rememberShown = (key: string, startsAt: number, now: number): void => {
   const kept = read().filter((entry) => entry.startsAt > now - KEEP_AFTER_START_MS);
   try {
     localStorage.setItem(SHOWN_KEY, JSON.stringify([...kept, { key, startsAt }]));
   } catch {
-    // Storage full or refused: the worst case is the same reminder again after a reload.
+    // Storage full or refused: without this the next check would show it again, every 20 seconds.
+    unsaved.add(key);
   }
 };
