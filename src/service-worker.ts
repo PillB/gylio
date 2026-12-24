@@ -4,7 +4,8 @@ declare const self: ServiceWorkerGlobalScope;
 export {};
 
 // v2: v1 caches held only the start page, because the worker read the wrong file list.
-const STATIC_CACHE = 'gylio-static-v2';
+// v3: v2 could hold error pages, and the start page under the name of a missing script.
+const STATIC_CACHE = 'gylio-static-v3';
 /** Written by the build (vite.config.ts, precacheList): every script, style, font and image it emitted. */
 const PRECACHE_URL = new URL('precache.json', self.registration.scope).toString();
 
@@ -47,6 +48,22 @@ self.addEventListener('activate', (event) => {
 
 const isSameOriginRequest = (request: Request) => new URL(request.url).origin === self.location.origin;
 
+/** A page worth showing offline: it arrived properly, and it is not an answer from the account server. */
+const isKeepablePage = (request: Request, response: Response) =>
+  response.ok && !new URL(request.url).pathname.startsWith('/api/');
+
+/**
+ * A script, style, image or font worth keeping. The host answers a file that does not exist (an old tab after a
+ * deploy) with index.html and 200, so HTML is never stored under one of these names.
+ */
+const isKeepableAsset = (response: Response) =>
+  response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
+
+const keep = (request: Request, response: Response) => {
+  const copy = response.clone();
+  caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
@@ -56,8 +73,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const responseClone = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, responseClone));
+          if (isKeepablePage(request, response)) keep(request, response);
           return response;
         })
         .catch(async () => {
@@ -77,8 +93,7 @@ self.addEventListener('fetch', (event) => {
       caches.match(request, { ignoreVary: true }).then((cached) =>
         cached ||
         fetch(request).then((response) => {
-          const responseClone = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, responseClone));
+          if (isKeepableAsset(response)) keep(request, response);
           return response;
         })
       )
