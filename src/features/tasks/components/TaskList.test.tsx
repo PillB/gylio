@@ -401,6 +401,7 @@ describe('TaskList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'tasks.earlierOpen {"count":1}' }));
     expect(screen.getByText('Yesterday')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'tasks.viewUpcoming' }));
   });
 
   it('stops counting an earlier task the moment it is deleted', () => {

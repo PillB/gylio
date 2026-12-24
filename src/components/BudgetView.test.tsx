@@ -149,6 +149,9 @@ describe('BudgetView', () => {
     expect(updateBudget.mock.calls[0][1]).toEqual({ income, categories });
     expect(insertTransaction).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('button', { name: /budget.copyFrom/ })).toBeNull());
+    const month = screen.getByRole('button', { name: '2026-10' });
+    expect(month.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(month));
   });
 
   it('opens on this month, not on whichever budget was made last', async () => {

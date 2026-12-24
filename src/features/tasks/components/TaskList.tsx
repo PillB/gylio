@@ -79,6 +79,12 @@ const EarlierOpenHint: React.FC<{ view: ViewFilter; tasks: Parameters<typeof ope
   );
 };
 
+/** The line that was pressed goes away with the view, so keyboard focus moves to the tab now selected. */
+const showUpcoming = (setView: (view: ViewFilter) => void) => {
+  document.getElementById('task-view-upcoming')?.focus();
+  setView('upcoming');
+};
+
 const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string) => {
   if (plannedDate === todayKey) return t('tasks.taskAddedToday', 'Added to Today.');
   return plannedDate ? t('tasks.taskAddedScheduled', 'Task added.') : t('tasks.taskAddedBacklog', 'Added to Backlog.');
@@ -364,7 +370,7 @@ const TaskList: React.FC = () => {
             onAdd={focusTitle}
           />
         </div>
-        <EarlierOpenHint view={viewFilter} tasks={tasks.filter((task) => !hiddenIds.has(task.id))} todayKey={todayKey} onShow={() => setViewFilter('upcoming')} />
+        <EarlierOpenHint view={viewFilter} tasks={tasks.filter((task) => !hiddenIds.has(task.id))} todayKey={todayKey} onShow={() => showUpcoming(setViewFilter)} />
         <FinishedToggle count={finishedCount} shown={showFinished} onToggle={() => setShowFinished((open) => !open)} />
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>

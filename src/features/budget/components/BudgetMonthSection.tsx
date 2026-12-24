@@ -57,16 +57,23 @@ const CopyPreviousMonth: React.FC<{ source: Budget | null; onCopy: Props['onCopy
   const { t } = useTranslation();
   // A second tap before the first is saved would create the month twice.
   const copying = useRef(false);
+  const wrapper = useRef<HTMLDivElement>(null);
   if (!source) return null;
   const copy = () => {
     if (copying.current) return;
     copying.current = true;
-    onCopy(source).finally(() => {
-      copying.current = false;
-    });
+    const section = wrapper.current?.closest('section');
+    onCopy(source)
+      .then((saved) => {
+        // This button goes away once the month has lines; keyboard focus moves to that month instead of nowhere.
+        if (saved) window.setTimeout(() => section?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus());
+      })
+      .finally(() => {
+        copying.current = false;
+      });
   };
   return (
-    <div>
+    <div ref={wrapper}>
       <SecondaryButton onClick={copy}>
         {t('budget.copyFrom', { month: source.month })}
       </SecondaryButton>
