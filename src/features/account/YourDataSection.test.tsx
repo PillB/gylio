@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { themes } from '../../core/themes';
 import YourDataSection from './YourDataSection';
-import { buildDataFile } from './dataFile';
+import { buildDataFile, countEntries } from './dataFile';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 vi.mock('../../core/context/ThemeContext', () => ({ useTheme: () => ({ theme: themes.light }) }));
@@ -39,5 +39,14 @@ describe('restoring from a file', () => {
     await chooseFile();
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     expect(screen.queryByText('account.restore.synced')).toBeNull();
+  });
+});
+
+describe('the number shown for a file', () => {
+  it('counts what is inside, not the storage keys', () => {
+    const rows = (n: number) => ({ rows: Array.from({ length: n }, (_, id) => ({ id })) });
+    const data = { gylio_sqlite: JSON.stringify({ tasks: rows(3), events: rows(2), rewards_progress: rows(1) }), gylio_lang: 'en', 'gylio:dailyMode': 'true' };
+    expect(countEntries(data)).toBe(5);
+    expect(countEntries({ gylio_sqlite: 'damaged' })).toBe(0);
   });
 });

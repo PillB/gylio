@@ -9,7 +9,7 @@ import { useAppAuth } from '../../core/context/AuthContext';
 import { syncEnabled } from '../../core/sync/flag';
 import { useAccountSync } from './AccountSyncContext';
 import { applySnapshot, backupsFor, dropBackup, type Snapshot } from './accountSync';
-import { parseDataFile } from './dataFile';
+import { countEntries, parseDataFile } from './dataFile';
 import { downloadDataFile } from './download';
 
 /** Tells other open tabs to reload so they don't write their stale copy back. */
@@ -81,7 +81,7 @@ function RestoreFromFile() {
       {pending && (
         <div role="alertdialog" aria-labelledby="restore-confirm" style={{ display: 'grid', gap: theme.spacing.xs }}>
           <p id="restore-confirm" style={{ margin: 0 }}>
-            {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: Object.keys(pending.data).length })}
+            {t('account.restore.confirm', { date: new Date(pending.exportedAt).toLocaleString(i18n.language), count: countEntries(pending.data) })}
           </p>
           {/* "On this device" is not the whole story when it syncs: the account follows the file. */}
           {syncEnabled() && userId && <p id="restore-synced" style={{ margin: 0, fontWeight: 600 }}>{t('account.restore.synced')}</p>}
