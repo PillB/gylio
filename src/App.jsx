@@ -41,6 +41,7 @@ import GuidedTourOverlay from './components/GuidedTourOverlay';
 import TourFlowSelector from './components/TourFlowSelector';
 import { useGuidedTour } from './core/context/GuidedTourContext';
 import { useDailyMode } from './features/dashboard/useDailyMode';
+import { usePageTitle } from './core/hooks/usePageTitle';
 import DailyCommandCenter from './features/dashboard/DailyCommandCenter';
 import { EntitlementProvider } from './features/billing/EntitlementContext';
 import TrialBanner from './features/billing/TrialBanner';
@@ -454,6 +455,8 @@ function TabsLayout() {
     ],
     [t, hasFeature]
   );
+  const activeKey = location.pathname.replace('/', '') || 'tasks';
+  usePageTitle(navItems.find((item) => item.key === activeKey)?.label);
 
   if (!isOnboardingComplete) {
     return <Navigate to="/onboarding" replace />;
@@ -463,7 +466,7 @@ function TabsLayout() {
     <div style={{ marginTop: theme.spacing.sm }}>
       <NavBar
         items={navItems}
-        activeKey={location.pathname.replace('/', '') || 'tasks'}
+        activeKey={activeKey}
         onNavigate={(key) => navigate(`/${key}`)}
       />
       <ReminderWatcher />
