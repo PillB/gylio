@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import type { Event } from '../../../core/hooks/useDB';
 import type { CalendarFormat } from '../hooks/useCalendarFormat';
+import { useMinuteClock } from '../hooks/useMinuteClock';
 import { monthGrid, toDateKey, type TintedEvent } from '../utils/calendarDates';
 
 const MAX_DOTS = 4;
@@ -113,7 +114,7 @@ type Props = {
 const MonthView: React.FC<Props> = ({ selectedDate, eventsByDay, format, onOpenDay }) => {
   const { theme } = useTheme();
   const month = Number(selectedDate.split('-')[1]) - 1;
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(useMinuteClock());
   return (
     <div style={{ marginBottom: `${theme.spacing.lg}px`, minWidth: 0, overflow: 'hidden' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 2, marginBottom: 2 }}>

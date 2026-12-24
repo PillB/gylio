@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useTranslation } from 'react-i18next';
 import type { Event } from '../../../core/hooks/useDB';
 import type { ThemeTokens } from '../../../core/themes';
+import { useMinuteClock } from '../hooks/useMinuteClock';
 import { daysCovered } from '../utils/eventSpan';
 import { initialGridScrollTop } from '../utils/gridScroll';
 import { layoutWeek } from '../utils/weekLayout';
@@ -114,10 +115,8 @@ export const WeeklyGrid: React.FC<Props> = ({
   const totalHours = hourEnd - hourStart;
   const gridH = totalHours * hourHeight;
 
-  const nowMinutes = useMemo(() => {
-    const now = new Date();
-    return (now.getHours() + now.getMinutes() / 60 - hourStart) * hourHeight;
-  }, [hourHeight, hourStart]);
+  const now = useMinuteClock();
+  const nowMinutes = (now.getHours() + now.getMinutes() / 60 - hourStart) * hourHeight;
 
   // Open the grid near the current time rather than at the earliest hour.
   useEffect(() => {
@@ -139,10 +138,7 @@ export const WeeklyGrid: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hourStart]);
 
-  const today = useMemo(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  }, []);
+  const today = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
 
   const isToday = (day: Date) =>
     `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}` === today;
@@ -269,6 +265,7 @@ export const WeeklyGrid: React.FC<Props> = ({
                 {isToday(day) && nowMinutes >= 0 && nowMinutes <= gridH && (
                   <div
                     aria-hidden="true"
+                    data-testid="now-line"
                     style={{
                       position: 'absolute',
                       top: nowMinutes,
