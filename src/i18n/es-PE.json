@@ -1289,6 +1289,7 @@
       "offline": "Guardado en este dispositivo. Se sincronizará cuando vuelvas a tener conexión.",
       "paused": "Guardado en este dispositivo. La sincronización está en una breve pausa y continuará sola.",
       "retrying": "Guardado en este dispositivo. La sincronización volverá a intentarlo en un momento.",
+      "ended": "Tu invitación para sincronizar terminó. Todo sigue a salvo en este dispositivo. Pide a quien te invitó que la renueve.",
       "closed": "La sincronización aún no está abierta. Todo se queda a salvo en este dispositivo.",
       "otherAccount": "Este dispositivo tiene datos de otra cuenta. Abre Ajustes para elegir qué hacer.",
       "pending_one": "1 cambio está esperando para sincronizarse.",

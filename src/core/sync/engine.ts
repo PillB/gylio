@@ -18,7 +18,7 @@ export type SyncState =
   /** Saved on this device; trying again by itself. `retryAt` is null while the browser reports no network. */
   | { kind: 'waiting'; reason: PauseReason; retryAt: number | null }
   /** Sign-up is not open yet, so nothing leaves this device. */
-  | { kind: 'closed' }
+  | { kind: 'closed'; ended?: true }
   | { kind: 'signed-out' }
   /** This device holds another person's synced data. Nothing is sent until the person chooses. */
   | { kind: 'other-account' };
@@ -441,7 +441,7 @@ export class SyncEngine {
         this.pause(verdict);
         break;
       case 'closed':
-        this.closeUntil(this.now() + SYNC_LIMITS.closedRecheckMs);
+        this.closeUntil(this.now() + SYNC_LIMITS.closedRecheckMs, verdict.ended);
         break;
       case 'unauthorized':
         this.setState({ kind: 'signed-out' });
@@ -461,10 +461,10 @@ export class SyncEngine {
     this.schedule(Math.max(0, verdict.retryAt - this.now()), 'retry');
   }
 
-  private closeUntil(at: number) {
+  private closeUntil(at: number, ended?: true) {
     this.pausedUntil = at;
     this.pauseReason = null;
-    this.setState({ kind: 'closed' });
+    this.setState({ kind: 'closed', ...(ended ? { ended } : {}) });
     this.schedule(at - this.now(), 'retry');
   }
 

@@ -1289,6 +1289,7 @@
       "offline": "Saved on this device. It will sync when you're back online.",
       "paused": "Saved on this device. Syncing is taking a short break and will pick up on its own.",
       "retrying": "Saved on this device. Syncing will try again shortly.",
+      "ended": "Your invitation to sync has ended. Everything stays safely on this device. Ask whoever invited you to renew it.",
       "closed": "Syncing isn't open yet. Everything stays safely on this device.",
       "otherAccount": "This device holds another account's data. Open Settings to choose what to do.",
       "pending_one": "1 change is waiting to sync.",

@@ -30,6 +30,8 @@ describe('what the person is told while syncing', () => {
 
   it('is calm about a sign-up that is not open yet, and only a needed choice gets a stronger tone', () => {
     expect(noticeFor(snap({ kind: 'closed' }))).toMatchObject({ messageKey: 'sync.status.closed', tone: 'quiet' });
+    // Someone whose invitation ran out is not told that syncing "isn't open yet": it was, for them.
+    expect(noticeFor(snap({ kind: 'closed', ended: true }))).toMatchObject({ messageKey: 'sync.status.ended', tone: 'quiet' });
     expect(noticeFor(snap({ kind: 'other-account' }))).toMatchObject({ messageKey: 'sync.status.otherAccount', tone: 'attention' });
   });
 

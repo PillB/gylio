@@ -21,7 +21,7 @@ export const noticeFor = (snapshot: SyncSnapshot): SyncNotice | null => {
     case 'waiting':
       return { messageKey: waitingKey(state.reason), tone: 'quiet', pending };
     case 'closed':
-      return { messageKey: 'sync.status.closed', tone: 'quiet', pending };
+      return { messageKey: state.ended ? 'sync.status.ended' : 'sync.status.closed', tone: 'quiet', pending };
     case 'other-account':
       return { messageKey: 'sync.status.otherAccount', tone: 'attention', pending };
     default:
