@@ -1082,6 +1082,8 @@
     "eventTitle": "Recordatorio de evento",
     "body": "{{title}} empieza a las {{time}}.",
     "onlyWhileOpen": "El recordatorio aparece mientras Gylio está abierto.",
+    "focusDone": "Terminó el bloque de concentración. Toca descansar.",
+    "breakDone": "Terminó el descanso. Empieza el siguiente bloque cuando quieras.",
     "blocked": "Las notificaciones de Gylio están desactivadas, así que este recordatorio solo aparece dentro de la app abierta."
   },
   "calendarAddEvent": "Agregar evento",
