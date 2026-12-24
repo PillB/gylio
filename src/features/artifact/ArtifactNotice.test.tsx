@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
 import i18n, { ready as languageReady } from '../../i18n/i18n.js';
@@ -20,7 +20,8 @@ describe('ArtifactNotice', () => {
     expect(dialog.textContent).toContain('Nothing is saved on this device');
     expect(dialog.textContent).toMatch(/No account and no sync/);
     expect(dialog.textContent).toMatch(/No plans or payments/);
-    expect(document.activeElement).toBe(screen.getByRole('button'));
+    // Focus moves in an effect, which can run a moment after the dialog is in the page when the machine is busy.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button')));
   });
 
   it('does not claim data is lost when storage works', async () => {
