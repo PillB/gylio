@@ -77,7 +77,7 @@
     "startTimerBtn": "🍅 {{minutes}} min",
     "startTimerAria": "Iniciar {{minutes}} min de enfoque para {{title}}",
     "startTwoBtn": "Solo 2 min",
-    "startTwoAria": "Empieza solo 2 minutos con {{title}}",
+    "startTwoAria": "Solo 2 min: empezar {{title}}",
     "timerPhaseFocus": "Enfoque",
     "timerPhaseShortBreak": "Descanso corto",
     "timerPhaseLongBreak": "Descanso largo",

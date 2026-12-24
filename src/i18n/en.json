@@ -77,7 +77,7 @@
     "startTimerBtn": "🍅 {{minutes}} min",
     "startTimerAria": "Start {{minutes}} min focus for {{title}}",
     "startTwoBtn": "Just 2 min",
-    "startTwoAria": "Start with just 2 minutes on {{title}}",
+    "startTwoAria": "Just 2 min: start {{title}}",
     "timerPhaseFocus": "Focus",
     "timerPhaseShortBreak": "Short break",
     "timerPhaseLongBreak": "Long break",

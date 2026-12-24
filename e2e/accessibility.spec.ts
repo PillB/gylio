@@ -130,6 +130,52 @@ for (const combo of COMBOS) {
   });
 }
 
+/** Yesterday's finished work, a late task, events today and an edge-of-month grid: colours only data shows. */
+async function seedData(page: Page) {
+  await page.addInitScript(() => {
+    const key = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const task = (id: number, title: string, status: string, offset: number) => ({ id, title, status, plannedDate: key(offset), subtasks: '[]', createdAt: new Date().toISOString() });
+    const event = (id: number, from: string, to: string) => ({ id, title: `Meeting ${id}`, description: 'Bring notes', location: 'Home', startDate: `${key(0)}T${from}`, endDate: `${key(0)}T${to}`, createdAt: new Date().toISOString() });
+    const table = (rows: unknown[]) => ({ rows, nextId: rows.length + 1 });
+    localStorage.setItem('gylio_sqlite', JSON.stringify({
+      tasks: table([task(1, 'Late one', 'pending', -3), task(2, 'Finished late one', 'completed', -9), task(3, 'Finished today', 'completed', 0)]),
+      events: table([event(1, '09:00', '10:00'), event(2, '12:00', '13:00'), event(3, '15:00', '16:00')]),
+    }));
+  });
+}
+
+/** axe's own label-in-name rule runs two stacked lines together; labelNotInName reads them as shown. */
+const colourAndStructure = async (page: Page) => (await axeViolations(page)).filter((line) => !line.startsWith('label-content-name-mismatch'));
+
+for (const combo of COMBOS) {
+  test.describe(`accessibility with data — ${combo.locale}, ${combo.theme}, ${combo.width}px`, () => {
+    test.use({ viewport: { width: combo.width, height: 900 } });
+
+    test('finished tasks and the calendar views stay readable', async ({ page }) => {
+      await seed(page, combo);
+      await seedData(page);
+      await open(page, '/tasks');
+      // Upcoming and Backlog, the third and fourth views, keep finished work behind "Show finished".
+      for (const index of [2, 3]) {
+        await page.getByRole('tab').nth(index).click();
+        const finished = page.getByRole('button', { name: /finished|terminadas/i }).first();
+        if (await finished.isVisible()) await finished.click();
+        expect(await colourAndStructure(page)).toEqual([]);
+      }
+      await open(page, '/calendar');
+      expect(await colourAndStructure(page)).toEqual([]);
+      for (const view of [/^(day|día)$/i, /^(month|mes)$/i]) {
+        await page.getByRole('button', { name: view }).or(page.getByRole('tab', { name: view })).first().click();
+        expect(await colourAndStructure(page)).toEqual([]);
+      }
+    });
+  });
+}
+
 test.describe('accessible names in lists', () => {
   test('Edit and Delete buttons on task cards say which task they act on', async ({ page }) => {
     await seed(page, COMBOS[0]);

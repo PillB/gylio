@@ -97,10 +97,10 @@ const EventCard: React.FC<CardProps> = ({ event, color, linkedTask, format, acti
         <div style={{ fontWeight: theme.typography.heading.weight, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
           {event.title}
         </div>
-        <div style={{ color: theme.colors.muted }}>{format.timeRange(event.startDate, event.endDate, true)}</div>
+        <div style={{ color: theme.colors.text }}>{format.timeRange(event.startDate, event.endDate, true)}</div>
         {event.location ? <div>{t('calendarAtLocation', { location: event.location })}</div> : null}
         {event.description ? <div>{event.description}</div> : null}
-        {linkedTask ? <div style={{ color: theme.colors.muted }}>{t('calendarLinkedTask', { title: linkedTask.title })}</div> : null}
+        {linkedTask ? <div style={{ color: theme.colors.text }}>{t('calendarLinkedTask', { title: linkedTask.title })}</div> : null}
       </div>
       <div style={{ display: 'flex', gap: `${theme.spacing.sm}px`, marginTop: `${theme.spacing.sm}px`, flexWrap: 'wrap' }}>
         <button

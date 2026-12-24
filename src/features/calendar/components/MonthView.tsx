@@ -65,7 +65,6 @@ const DayCell: React.FC<DayCellProps> = ({ date, events, inMonth, isToday, isSel
         backgroundColor: cellBackground(theme, isSelected, inMonth),
         minHeight: '64px',
         cursor: 'pointer',
-        opacity: inMonth ? 1 : 0.4,
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
@@ -75,7 +74,8 @@ const DayCell: React.FC<DayCellProps> = ({ date, events, inMonth, isToday, isSel
         style={{
           fontSize: '0.8125rem',
           fontWeight: isToday ? 700 : 400,
-          color: isToday ? theme.colors.primary : theme.colors.text,
+          // Other months' days are muted, not faded: a faded number cannot be read in any theme.
+          color: isToday ? theme.colors.primary : inMonth ? theme.colors.text : theme.colors.muted,
           lineHeight: 1,
         }}
       >
