@@ -9,7 +9,7 @@ export const COMPLEXITY_CEILING = 10;
 // src/test/complexityBaseline.test.ts fails if a cap is looser than needed.
 export const COMPLEXITY_BASELINE = {
   'src/App.jsx': 22,
-  'src/components/RewardsView.jsx': 51,
+  'src/components/RewardsView.jsx': 50,
   'src/components/atoms/DateTimeWidget.tsx': 14,
   'src/core/hooks/useDB.ts': 11,
   'src/core/hooks/useRewards.ts': 17,
