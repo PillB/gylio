@@ -4,7 +4,7 @@
  * column lists in appData.ts, never from stored text, and every value travels as a parameter.
  */
 import type { Database } from '../db';
-import { discardUnsaved, flushUnsaved } from '../device/localDatabase';
+import { discardUnsaved, flushUnsaved, hasStoredDatabase } from '../device/localDatabase';
 import { isSyncedTable, type Row } from './appData';
 import type { EntityName } from './types';
 
@@ -21,6 +21,8 @@ export interface LocalStore {
   saved?(): boolean;
   /** Drops what could not be stored. */
   discardUnsaved?(): void;
+  /** False when the stored database is gone or unreadable, so rows missing from it were not deleted by anyone. */
+  present?(): boolean;
 }
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -51,6 +53,7 @@ export const statementFor = (op: Op): { sql: string; args: unknown[] } => {
 export const createSqlStore = (db: Pick<Database, 'transaction'>): LocalStore => ({
   saved: flushUnsaved,
   discardUnsaved,
+  present: hasStoredDatabase,
   list: (table) =>
     new Promise<Row[]>((resolve, reject) => {
       const rows: Row[] = [];

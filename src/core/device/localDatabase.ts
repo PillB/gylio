@@ -111,6 +111,16 @@ export const flushUnsaved = (): boolean => {
   return !_unsaved;
 };
 
+/** Whether storage holds a database this app can read: not after a cleanup tool removed it, or damaged it. */
+export const hasStoredDatabase = (): boolean => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw !== null && typeof JSON.parse(raw) === 'object';
+  } catch {
+    return false;
+  }
+};
+
 /** Forgets what could not be written, so memory matches storage again. */
 export const discardUnsaved = (): void => {
   if (_unsaved) _loadStore();

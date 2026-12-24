@@ -1,5 +1,5 @@
 /**
- * A device whose storage is full. The app database used to swallow the failed write and keep the row in memory, so
+ * A device whose storage lets sync down. First, storage that is full. The app database used to swallow the failed write and keep the row in memory, so
  * sync noted it as stored; after the next reload the row was gone and sync read that as the person deleting it,
  * and deleted it from the account and every other device. Runs the real app database, bridge and engine.
  */
@@ -93,5 +93,26 @@ describe('sync on a device whose storage is full', () => {
     expect((await first.store.list('tasks')).map((row) => row.title).sort()).toEqual(['Typed while full', 'Written on the phone']);
     expect(server.requests((r) => r.method === 'DELETE')).toHaveLength(0);
     expect(server.requests((r) => r.method === 'PUT')).toHaveLength(1);
+  });
+
+  it.each([
+    ['removed', () => localStorage.removeItem(KEY)],
+    ['damaged', () => localStorage.setItem(KEY, '{broken')],
+  ])('fetches a few rows again, not deletes them, when the database itself was %s', async (_what, lose) => {
+    const time = new FakeTime();
+    const server = new FakeServer(time);
+    const storage = new MemoryStorage();
+    server.otherDeviceSets('tasks', 'only-one', { title: 'Keep me', status: 'pending', subtasks: [] });
+    const first = await open(storage, server, time);
+    await first.engine.start();
+    await time.advance(10 * SECOND);
+    first.engine.stop();
+
+    lose();
+    const second = await open(storage, server, time);
+    await second.engine.start();
+    await time.advance(30 * SECOND);
+    expect(server.requests((r) => r.method === 'DELETE')).toHaveLength(0);
+    expect((await second.store.list('tasks')).map((row) => row.title)).toEqual(['Keep me']);
   });
 });

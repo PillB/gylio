@@ -125,8 +125,10 @@ const changedRows = (loaded: Loaded, mirror: Record<string, string>, pending: Re
   return { puts, droppedLinks };
 };
 
-const vanishedRows = (loaded: Loaded, mirror: Record<string, string>) => {
+const vanishedRows = (loaded: Loaded, mirror: Record<string, string>, databaseGone: boolean) => {
   const known = Object.keys(mirror).filter((key) => isSyncedTable(tableOfKey(key)));
+  // No database at all is never a person deleting things, however few rows there were.
+  if (databaseGone) return { deletes: [], lost: known };
   const deletes: string[] = [];
   const lost: string[] = [];
   for (const table of SYNCED_TABLES) {
@@ -137,9 +139,9 @@ const vanishedRows = (loaded: Loaded, mirror: Record<string, string>) => {
   return { deletes, lost };
 };
 
-export const planScan = (loaded: Loaded, mirror: Record<string, string>, pending: Record<string, string>): ScanPlan => ({
+export const planScan = (loaded: Loaded, mirror: Record<string, string>, pending: Record<string, string>, databaseGone = false): ScanPlan => ({
   ...changedRows(loaded, mirror, pending),
-  ...vanishedRows(loaded, mirror),
+  ...vanishedRows(loaded, mirror, databaseGone),
 });
 
 type ApplyPlan = {
@@ -259,7 +261,7 @@ export class Bridge implements SyncApplier {
     if (this.unsaved()) return { recorded: 0, deleted: 0, restoring: 0 };
     const loaded = await this.load();
     const [mirror, pending] = await this.maps();
-    const plan = planScan(loaded, mirror, pending);
+    const plan = planScan(loaded, mirror, pending, this.o.store.present?.() === false);
     const at = this.now();
     const changes: NewChange[] = [
       ...plan.puts.map((p) => ({ entity: p.table, id: p.syncId, op: 'put' as const, data: p.data, localUpdatedAt: at })),
