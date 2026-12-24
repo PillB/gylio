@@ -14,6 +14,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { flushUnsaved } from '../device/localDatabase';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -93,8 +94,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const success = useCallback(
-    (message: string, action?: ToastAction, duration = 4500): string =>
-      showToast({ message, type: 'success', duration, action }),
+    (message: string, action?: ToastAction, duration = 4500): string => {
+      // "Added" and "saved" would be untrue while storage is full (StorageFullNotice says what is wrong).
+      // A message that offers Undo still shows: the way back matters more than its wording.
+      if (!action && !flushUnsaved()) return '';
+      return showToast({ message, type: 'success', duration, action });
+    },
     [showToast]
   );
 
