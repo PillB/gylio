@@ -8,10 +8,12 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import SectionCard from '../../components/SectionCard.jsx';
 import { requestRemoval } from '../../core/account/removeDeviceData';
+import { Events, track } from '../../core/analytics';
+import { uploadOnce } from '../../core/analytics/upload';
 import { useAppAuth } from '../../core/context/AuthContext';
 import { useTheme } from '../../core/context/ThemeContext';
 import { syncEnabled } from '../../core/sync/flag';
-import { holdSync, releaseSync, useHeldUser } from '../../core/sync/hold';
+import { heldUser, holdSync, releaseSync, useHeldUser } from '../../core/sync/hold';
 import { authHeaders } from '../../core/utils/authToken';
 import { apiUrl } from '../../core/utils/apiUrl';
 import { downloadDataFile } from './download';
@@ -26,7 +28,31 @@ const eraseServerData = async () => {
   if (!response.ok) throw new Error(`erase failed: ${response.status}`);
 };
 
-type Step = 'idle' | 'confirm' | 'busy' | 'failed' | 'signInLeft';
+type Step = 'idle' | 'confirm' | 'busy' | 'failed' | 'signInLeft' | 'stillUnfinished';
+
+/** The funnel from the question to a finished deletion; nothing about the person or their data. */
+const count = (step: string) => track(Events.ACCOUNT_DELETE, { step });
+
+/** Clearing this device also clears the events waiting to be sent, so these get a moment to leave first. */
+const SEND_WAIT_MS = 2_000;
+const sendCounts = () =>
+  Promise.race([
+    (async () => {
+      while ((await uploadOnce()) > 0);
+    })(),
+    new Promise((resolve) => window.setTimeout(resolve, SEND_WAIT_MS)),
+  ]);
+
+/**
+ * Where a failed attempt leaves the person. A hold from an earlier attempt means the server may already be erased, so
+ * this attempt failing must not let sync start again and send everything back.
+ */
+const afterFailure = (erased: boolean, startedBefore: boolean): Step => {
+  if (erased) return 'signInLeft';
+  if (startedBefore) return 'stillUnfinished';
+  releaseSync();
+  return 'failed';
+};
 
 const useButtonStyle = (danger = false): React.CSSProperties => {
   const { theme } = useTheme();
@@ -76,6 +102,8 @@ const useDeletion = (userId: string, deleteSignIn: () => Promise<unknown>) => {
 
   const run = async () => {
     setStep('busy');
+    count('started');
+    const startedBefore = heldUser() === userId;
     let erased = false;
     try {
       holdSync(userId);
@@ -85,11 +113,13 @@ const useDeletion = (userId: string, deleteSignIn: () => Promise<unknown>) => {
       await deleteSignIn();
     } catch (error) {
       console.warn('Account deletion did not finish', error instanceof Error ? error.message : error);
-      // Nothing was erased: carry on as before. Something was: stay paused, or sync would send it all back.
-      if (!erased) releaseSync();
-      setStep(erased ? 'signInLeft' : 'failed');
+      const next = afterFailure(erased, startedBefore);
+      count(next === 'failed' ? 'failed' : 'sign_in_left');
+      setStep(next);
       return;
     }
+    count('deleted');
+    await sendCounts();
     requestRemoval(userId);
     window.location.replace(`${import.meta.env.BASE_URL}sign-in`);
   };
@@ -111,14 +141,19 @@ function Actions({ step, finishOnly, onStep, onDelete }: ActionsProps) {
       </div>
     );
   }
+  const ask = () => {
+    count('asked');
+    onStep('confirm');
+  };
   const cancel = () => {
+    count('cancelled');
     onStep('idle');
     requestAnimationFrame(() => openRef.current?.focus());
   };
   return (
     <>
       <div>
-        <button type="button" ref={openRef} style={danger} onClick={() => onStep('confirm')} disabled={step === 'busy'} aria-expanded={step !== 'idle'}>
+        <button type="button" ref={openRef} style={danger} onClick={ask} disabled={step === 'busy'} aria-expanded={step !== 'idle'}>
           {t('account.delete.open')}
         </button>
       </div>
@@ -131,7 +166,11 @@ function Actions({ step, finishOnly, onStep, onDelete }: ActionsProps) {
 function Progress({ step, unfinished }: { step: Step; unfinished: boolean }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const problem = { failed: 'account.delete.failed', signInLeft: 'account.delete.signInLeft' }[step as 'failed' | 'signInLeft'];
+  const problem = {
+    failed: 'account.delete.failed',
+    signInLeft: 'account.delete.signInLeft',
+    stillUnfinished: 'account.delete.stillUnfinished',
+  }[step as 'failed' | 'signInLeft' | 'stillUnfinished'];
   return (
     <>
       {unfinished && <p role="alert" style={{ margin: 0 }}>{t('account.delete.unfinished')}</p>}
@@ -156,7 +195,7 @@ function DeleteAccount({ userId, user }: { userId: string; user: Person }) {
       <p style={{ margin: 0 }}>{t('account.delete.intro')}</p>
       <Progress step={step} unfinished={unfinished} />
       {/* Once something has been erased there is no going back, only finishing. */}
-      <Actions step={step} finishOnly={unfinished || step === 'signInLeft'} onStep={setStep} onDelete={() => void run()} />
+      <Actions step={step} finishOnly={unfinished || step === 'signInLeft' || step === 'stillUnfinished'} onStep={setStep} onDelete={() => void run()} />
     </div>
   );
 }

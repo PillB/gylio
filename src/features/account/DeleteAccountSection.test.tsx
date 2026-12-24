@@ -20,7 +20,8 @@ vi.mock('../../core/context/ThemeContext', async () => {
 });
 vi.mock('../../core/hooks/useAccessibility', () => ({ default: () => ({ speak: () => undefined }) }));
 
-const erase = vi.fn(async (_url: string, _init?: RequestInit) => {
+const erase = vi.fn(async (url: string, _init?: RequestInit) => {
+  if (String(url).includes('/api/analytics/events')) return new Response(null, { status: 202 });
   // Sync must already be paused when the server is erased, or it would send everything back.
   calls.push(`erase held=${localStorage.getItem(HOLD_KEY)}`);
   return new Response(null, { status: 204 });
@@ -97,6 +98,56 @@ describe('deleting the account from Settings', () => {
       await vi.advanceTimersByTimeAsync(SETTLE_MS);
     });
     expect(localStorage.getItem(REMOVE_ON_LOAD_KEY)).toBe('user_a');
+  });
+
+  const finish = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'account.delete.finish' }));
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    });
+  };
+  const steps = () =>
+    JSON.parse(localStorage.getItem('analytics:queue') ?? '[]')
+      .filter((event: { name: string }) => event.name === 'account_delete')
+      .map((event: { props: { step: string } }) => event.props.step);
+
+  it('stays paused when finishing fails, because the server was already erased', async () => {
+    clerk.user.delete.mockRejectedValueOnce(new Error('cancelled'));
+    render(<DeleteAccountCard />);
+    await confirmAndDelete();
+    erase.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    await finish();
+    expect(localStorage.getItem(HOLD_KEY)).toBe('user_a');
+    expect(screen.getByRole('alert').textContent).toBe('account.delete.stillUnfinished');
+    expect(screen.getByRole('button', { name: 'account.delete.finish' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'account.delete.open' })).toBeNull();
+  });
+
+  it('stays paused when a deletion left unfinished before a reload fails again', async () => {
+    localStorage.setItem(HOLD_KEY, 'user_a');
+    erase.mockRejectedValueOnce(new TypeError('offline'));
+    render(<DeleteAccountCard />);
+    await finish();
+    expect(localStorage.getItem(HOLD_KEY)).toBe('user_a');
+    expect(screen.getByRole('button', { name: 'account.delete.finish' })).toBeTruthy();
+  });
+
+  it('counts the question, a change of mind, and where an attempt ended', async () => {
+    clerk.user.delete.mockRejectedValueOnce(new Error('cancelled'));
+    render(<DeleteAccountCard />);
+    fireEvent.click(screen.getByRole('button', { name: 'account.delete.open' }));
+    fireEvent.click(screen.getByRole('button', { name: 'account.signOut.cancel' }));
+    await confirmAndDelete();
+    expect(steps()).toEqual(['asked', 'cancelled', 'asked', 'started', 'sign_in_left']);
+  });
+
+  it('sends the count of a finished deletion before this device clears its queue', async () => {
+    render(<DeleteAccountCard />);
+    await confirmAndDelete();
+    const sent = erase.mock.calls
+      .filter(([url]) => String(url).includes('/api/analytics/events'))
+      .flatMap(([, init]) => JSON.parse(String(init?.body)).events);
+    expect(sent.map((event: { props?: { step?: string } }) => event.props?.step)).toContain('deleted');
   });
 
   it('offers email instead when the sign-in provider does not let people delete themselves', () => {

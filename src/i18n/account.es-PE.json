@@ -43,8 +43,9 @@
     "understand": "Entiendo que esto no se puede deshacer.",
     "confirm": "Eliminar mi cuenta definitivamente",
     "busy": "Eliminando tu cuenta…",
-    "failed": "No se borró nada. Revisa tu conexión e inténtalo de nuevo.",
+    "failed": "No se pudo eliminar. Revisa tu conexión e inténtalo de nuevo.",
     "signInLeft": "Tus datos guardados se borraron de nuestros servidores, pero tu inicio de sesión sigue ahí. Toca Terminar de eliminar o escribe a {{email}}.",
+    "stillUnfinished": "No se pudo completar. La eliminación de tu cuenta sigue pendiente, así que la sincronización sigue en pausa. Presiona Terminar de eliminar para intentarlo de nuevo, o escribe a {{email}}.",
     "unfinished": "No terminaste de eliminar tu cuenta. La sincronización está en pausa en este dispositivo.",
     "finish": "Terminar de eliminar",
     "byEmail": "Para eliminar tu cuenta, escribe a {{email}} desde el correo con el que iniciaste sesión."

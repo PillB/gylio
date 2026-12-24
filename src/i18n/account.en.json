@@ -43,8 +43,9 @@
     "understand": "I understand this cannot be undone.",
     "confirm": "Delete my account permanently",
     "busy": "Deleting your account…",
-    "failed": "Nothing was deleted. Check your connection and try again.",
+    "failed": "The deletion did not go through. Check your connection and try again.",
     "signInLeft": "Your saved data was deleted from our servers, but your sign-in is still there. Press Finish deleting, or email {{email}}.",
+    "stillUnfinished": "That did not go through. Deleting your account is still unfinished, so syncing stays paused. Press Finish deleting to try again, or email {{email}}.",
     "unfinished": "Deleting your account was not finished. Syncing is paused on this device.",
     "finish": "Finish deleting",
     "byEmail": "To delete your account, email {{email}} from the address you signed in with."
