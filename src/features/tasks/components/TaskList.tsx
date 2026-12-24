@@ -359,7 +359,7 @@ const TaskList: React.FC = () => {
             onAdd={focusTitle}
           />
         </div>
-        <EarlierOpenHint view={viewFilter} tasks={tasks} todayKey={todayKey} onShow={() => setViewFilter('upcoming')} />
+        <EarlierOpenHint view={viewFilter} tasks={tasks.filter((task) => !hiddenIds.has(task.id))} todayKey={todayKey} onShow={() => setViewFilter('upcoming')} />
         <FinishedToggle count={finishedCount} shown={showFinished} onToggle={() => setShowFinished((open) => !open)} />
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>
