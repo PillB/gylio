@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import type { Budget } from '../../../core/hooks/useDB';
 import { validateMonth } from '../utils/budgetValidation';
+import { copySource } from '../utils/copySource';
 import { BudgetInput, PrimaryButton, SecondaryButton, SectionHeading, ToggleButton, stackStyle } from './BudgetControls';
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
   onOpen: () => void;
   onRevealErrors: () => void;
   onDelete: () => Promise<boolean>;
+  onCopy: (source: Budget) => Promise<boolean>;
 };
 
 type ConfirmProps = { month: string; onConfirm: () => void; onCancel: () => void };
@@ -50,6 +52,28 @@ const DeleteConfirm: React.FC<ConfirmProps> = ({ month, onConfirm, onCancel }) =
   );
 };
 
+/** A new month starts from the last one, instead of typing every income and category again. */
+const CopyPreviousMonth: React.FC<{ source: Budget | null; onCopy: Props['onCopy'] }> = ({ source, onCopy }) => {
+  const { t } = useTranslation();
+  // A second tap before the first is saved would create the month twice.
+  const copying = useRef(false);
+  if (!source) return null;
+  const copy = () => {
+    if (copying.current) return;
+    copying.current = true;
+    onCopy(source).finally(() => {
+      copying.current = false;
+    });
+  };
+  return (
+    <div>
+      <SecondaryButton onClick={copy}>
+        {t('budget.copyFrom', { month: source.month })}
+      </SecondaryButton>
+    </div>
+  );
+};
+
 const BudgetMonthSection: React.FC<Props> = ({
   budgets,
   activeBudget,
@@ -60,6 +84,7 @@ const BudgetMonthSection: React.FC<Props> = ({
   onOpen,
   onRevealErrors,
   onDelete,
+  onCopy,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -93,13 +118,14 @@ const BudgetMonthSection: React.FC<Props> = ({
       />
       {budgets.length > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.xs}px` }}>
-          {budgets.map((budget) => (
+          {[...budgets].sort((a, b) => b.month.localeCompare(a.month)).map((budget) => (
             <ToggleButton key={budget.id} selected={budget.id === activeId} onClick={() => onSelect(budget)}>
               {budget.month}
             </ToggleButton>
           ))}
         </div>
       ) : null}
+      <CopyPreviousMonth source={copySource(budgets, monthInput)} onCopy={onCopy} />
       <div style={{ display: 'flex', gap: `${theme.spacing.sm}px` }}>
         <PrimaryButton onClick={handleOpen}>{t('budget.openBudget', 'Open budget')}</PrimaryButton>
         {activeBudget && confirming ? (

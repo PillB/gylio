@@ -369,6 +369,7 @@
     "confirmDelete": "¿Eliminar {{category}}? Esta acción no se puede deshacer.",
     "monthHeading": "Mes de presupuesto",
     "openBudget": "Abrir presupuesto",
+    "copyFrom": "Copiar ingresos y categorías de {{month}}",
     "incomeHeading": "Ingresos",
     "debtsOptional": "Plan de pago de deudas (opcional)",
     "remainingLabel": "Restante",

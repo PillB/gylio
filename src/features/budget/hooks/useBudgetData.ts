@@ -61,9 +61,6 @@ export const useBudgetData = () => {
         setBudgets(loadedBudgets);
         setTransactions(loadedTransactions);
         setDebts(loadedDebts);
-        if (loadedBudgets.length > 0) {
-          setMonthInput(loadedBudgets[0].month);
-        }
       })
       .catch(logFailure('load budget data'))
       .finally(() => setLoading(false));
@@ -152,6 +149,13 @@ export const useBudgetData = () => {
       target
     );
   };
+
+  /** Starts an empty month with an earlier month's income and categories. Spending is not copied. */
+  const copyMonth = (source: Budget) =>
+    patchBudget('copy month', (budget) => ({
+      income: budget.income.length ? budget.income : source.income.map((entry) => ({ ...entry })),
+      categories: budget.categories.length ? budget.categories : source.categories.map((entry) => ({ ...entry })),
+    }));
 
   const addCategory = (entry: CategoryEntry) =>
     patchBudget('add category', (budget) => ({ categories: [...budget.categories, entry] }));
@@ -273,6 +277,7 @@ export const useBudgetData = () => {
     removeIncome,
     restoreIncome: (budgetId: number, index: number, entry: IncomeEntry) => restoreLine('income', budgetId, index, entry),
     addCategory,
+    copyMonth,
     addCategories,
     removeCategory,
     restoreCategory: (budgetId: number, index: number, entry: CategoryEntry) => restoreLine('categories', budgetId, index, entry),

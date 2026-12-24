@@ -369,6 +369,7 @@
     "confirmDelete": "Delete {{category}}? This cannot be undone.",
     "monthHeading": "Budget month",
     "openBudget": "Open budget",
+    "copyFrom": "Copy income and categories from {{month}}",
     "incomeHeading": "Income",
     "debtsOptional": "Debt payoff (optional)",
     "remainingLabel": "Remaining",
