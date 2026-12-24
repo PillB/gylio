@@ -7,6 +7,8 @@ import { track, Events } from '../../core/analytics';
 import useTasks from '../tasks/hooks/useTasks';
 import DayPlanCard from '../planning/DayPlanCard';
 import { inCents } from '../budget/utils/budgetTotals';
+import type { ThemeTokens } from '../../core/themes';
+import { openEarlier } from '../tasks/utils/taskViews';
 import { nextEventToday } from './nextEvent';
 
 // ---------------------------------------------------------------------------
@@ -217,6 +219,22 @@ interface DailyCommandCenterProps {
   onExitSimplified: () => void;
 }
 
+/** Today's Focus lists today only, so unfinished work from earlier days gets one plain line. */
+const EarlierOpenLine: React.FC<{ count: number }> = ({ count }) => {
+  const { t } = useTranslation();
+  return count ? <p style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>{t('dailyMode.earlierOpen', { count })}</p> : null;
+};
+
+const NoTasksToday: React.FC<{ earlierOpen: number; theme: ThemeTokens }> = ({ earlierOpen, theme }) => {
+  const { t } = useTranslation();
+  if (earlierOpen) return null;
+  return (
+    <p style={{ color: theme.colors.muted, margin: 0, fontSize: '0.95rem', fontFamily: theme.typography?.body?.family }}>
+      {t('dailyMode.noTasks', 'No tasks scheduled for today. Enjoy the breathing room! 🌿')}
+    </p>
+  );
+};
+
 const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplified }) => {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
@@ -230,6 +248,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [planTasks, setPlanTasks] = useState<Task[]>([]);
+  const [earlierOpen, setEarlierOpen] = useState(0);
   const [nextEvent, setNextEvent] = useState<CalendarEvent | null>(null);
   const [budgetNudge, setBudgetNudge] = useState<{
     category: string;
@@ -251,6 +270,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
       const sorted = [...todayTasks].sort((a, b) => priorityScore(a) - priorityScore(b));
       setTasks(sorted.slice(0, 3));
       setPlanTasks(sorted);
+      setEarlierOpen(openEarlier(allTasks, todayKey));
 
       // ── Next calendar event today, or the one going on
       setNextEvent(nextEventToday(await getEvents(), new Date()));
@@ -420,20 +440,9 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
       {/* ── Today's Focus ── */}
       <Panel title={t('dailyMode.topTasksTitle', "Today's Focus")} icon="🎯" theme={theme}>
+        <EarlierOpenLine count={earlierOpen} />
         {tasks.length === 0 ? (
-          <p
-            style={{
-              color: theme.colors.muted,
-              margin: 0,
-              fontSize: '0.95rem',
-              fontFamily: theme.typography?.body?.family,
-            }}
-          >
-            {t(
-              'dailyMode.noTasks',
-              'No tasks scheduled for today. Enjoy the breathing room! 🌿',
-            )}
-          </p>
+          <NoTasksToday earlierOpen={earlierOpen} theme={theme} />
         ) : (
           <ul
             aria-label={t('dailyMode.taskListAriaLabel', 'Top tasks for today')}

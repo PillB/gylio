@@ -1573,6 +1573,8 @@
     "freshStart": "Empezar de nuevo hoy"
   },
   "recurring": {
+    "missingWarning_one": "Falta {{count}} tarea recurrente prevista para hoy. Usa «Reconstruir» para corregirlo.",
+    "missingWarning_other": "Faltan {{count}} tareas recurrentes previstas para hoy. Usa «Reconstruir» para corregirlo.",
     "showPanel": "Estado de recurrencia",
     "hidePanel": "Ocultar estado de recurrencia",
     "panelTitle": "Fiabilidad de tareas recurrentes",
@@ -1781,6 +1783,25 @@
   "timerAutoBreak": "Iniciar descansos automáticamente al terminar el enfoque",
   "timerInsight": "Los sprints cortos (25 min) sirven para la mayoría de tareas; los largos (45 a 90 min) funcionan mejor con descansos más largos. Prueba varias duraciones y quédate con la que te resulte cómoda.",
   "timerBreakInsight": "Los bloques de enfoque más largos van con descansos más largos: para 45 minutos de enfoque, prueba 15 minutos de descanso; para 90, prueba 20.",
+  "dailyMode": {
+    "ariaMain": "Centro de Comando Diario",
+    "earlierOpen_one": "1 tarea de un día anterior sigue abierta.",
+    "earlierOpen_other": "{{count}} tareas de días anteriores siguen abiertas.",
+    "heading": "Centro de Comando Diario",
+    "loading": "Cargando tu día…",
+    "topTasksTitle": "Tu foco de hoy",
+    "taskListAriaLabel": "Tareas principales de hoy",
+    "completeTaskAria": "Marcar «{{title}}» como completada",
+    "noTasks": "No tienes tareas programadas para hoy. ¡Disfruta el respiro! 🌿",
+    "nextEventTitle": "Próximo evento",
+    "eventTimeAria": "Hora del evento: {{time}}",
+    "noEvent": "No hay más eventos hoy. ¡Tienes el resto del día libre! ☀️",
+    "budgetTitle": "Resumen del presupuesto",
+    "budgetNudgeText": "disponible en",
+    "noBudget": "Aún no hay datos de presupuesto.",
+    "seeAll": "Ver todas las tareas",
+    "seeAllAriaLabel": "Ver todas las tareas y salir de la vista diaria"
+  },
   "dailyViewHeading": "Vista diaria",
   "dailyViewDescription": "Muestra un Centro de Comando Diario simplificado en la pestaña de Tareas — solo tus 3 tareas principales, el próximo evento y un recordatorio de presupuesto.",
   "clock": {
