@@ -126,7 +126,7 @@ const BudgetMonthSection: React.FC<Props> = ({
         </div>
       ) : null}
       <CopyPreviousMonth source={copySource(budgets, monthInput)} onCopy={onCopy} />
-      <div style={{ display: 'flex', gap: `${theme.spacing.sm}px` }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.sm}px` }}>
         <PrimaryButton onClick={handleOpen}>{t('budget.openBudget', 'Open budget')}</PrimaryButton>
         {activeBudget && confirming ? (
           <DeleteConfirm month={activeBudget.month} onConfirm={onDelete} onCancel={() => setConfirming(false)} />

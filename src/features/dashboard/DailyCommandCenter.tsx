@@ -181,6 +181,9 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
         htmlFor={checkboxId}
         style={{
           flex: 1,
+          // A long word or link in a title wraps inside the row instead of running off the screen.
+          minWidth: 0,
+          overflowWrap: 'anywhere',
           cursor: 'pointer',
           textDecoration: isDone ? 'line-through' : 'none',
           color: theme.colors.text,
@@ -477,6 +480,8 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
             </span>
             <span
               style={{
+                minWidth: 0,
+                overflowWrap: 'anywhere',
                 fontSize: '1rem',
                 color: theme.colors.text,
                 fontWeight: 500,
@@ -508,6 +513,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
         {budgetNudge ? (
           <p
             style={{
+              overflowWrap: 'anywhere',
               margin: 0,
               fontSize: '1rem',
               color: theme.colors.text,

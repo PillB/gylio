@@ -27,7 +27,8 @@ const PlannedActualRow: React.FC<RowProps> = ({ label, planned, actual, max }) =
   const { theme } = useTheme();
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: theme.spacing.sm }}>
+      {/* Wraps on a narrow phone: a long amount otherwise squeezed "Needs" into one letter per line. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: theme.spacing.sm }}>
         <span>{label}</span>
         <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
           {t('budget.spentOfPlanned', { spent: actual.toFixed(2), planned: planned.toFixed(2) })}
