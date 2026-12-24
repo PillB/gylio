@@ -1,3 +1,4 @@
+import { sameName } from './budgetTotals';
 export type Translate = (key: string) => string;
 
 export type IncomeFields = { source: string; amount: string };
@@ -61,8 +62,13 @@ export const validateIncome = (fields: IncomeFields, t: Translate): FieldErrors<
   amount: positiveAmount(fields.amount, t),
 });
 
-export const validateCategory = (fields: CategoryFields, t: Translate): FieldErrors<CategoryFields> => ({
-  name: requiredText(fields.name, t('validation.categoryRequired')),
+/** Spending is matched to a category by its name, so two with one name would each show all of it. */
+const categoryName = (name: string, taken: string[], t: Translate): string =>
+  requiredText(name, t('validation.categoryRequired')) ||
+  (taken.some((other) => sameName(other, name)) ? t('validation.categoryExists') : '');
+
+export const validateCategory = (fields: CategoryFields, t: Translate, taken: string[] = []): FieldErrors<CategoryFields> => ({
+  name: categoryName(fields.name, taken, t),
   type: fields.type ? '' : t('validation.categoryRequired'),
   plannedAmount: positiveAmount(fields.plannedAmount, t),
 });

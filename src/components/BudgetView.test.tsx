@@ -84,6 +84,7 @@ vi.mock('react-i18next', () => ({
       options && typeof options === 'object' && Object.keys(options).length
         ? `${key} ${JSON.stringify(options)}`
         : key,
+    i18n: { language: 'en' },
   }),
 }));
 
@@ -113,6 +114,9 @@ const renderLoaded = async () => {
 };
 
 beforeEach(() => {
+  // The screen opens on this month, so the seeded September budget needs September to be this month.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 8, 15));
   db.budgets = [seedBudget()];
   db.transactions = [
     { id: 1, budgetMonth: '2026-09', amount: 1300, categoryName: 'Rent', isNeed: true, date: '2026-09-02', note: null },
@@ -122,13 +126,57 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('BudgetView', () => {
   it('shows the zero-based remaining amount as income minus planned', async () => {
     await renderLoaded();
     // 3000 income - (1200 + 300) planned
     expect(screen.getByText('1500.00')).toBeTruthy();
+  });
+
+  it('starts a new month from the last one, without copying its spending', async () => {
+    await renderLoaded();
+    fireEvent.change(inputAfterLabel('periodLabel'), { target: { value: '2026-10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'budget.copyFrom {"month":"2026-09"}' }));
+    await waitFor(() => expect(updateBudget).toHaveBeenCalled());
+
+    const { income, categories } = seedBudget();
+    expect(insertBudget).toHaveBeenCalledWith('2026-10', [], []);
+    expect(updateBudget.mock.calls[0][1]).toEqual({ income, categories });
+    expect(insertTransaction).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /budget.copyFrom/ })).toBeNull());
+    const month = screen.getByRole('button', { name: '2026-10' });
+    expect(month.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(month));
+  });
+
+  it('opens on this month, not on whichever budget was made last', async () => {
+    // Listed newest-created first, as the database returns them.
+    db.budgets = [{ ...seedBudget(), id: 2, month: '2026-06', income: [] }, seedBudget()];
+    await renderLoaded();
+    expect(inputAfterLabel('periodLabel').value).toBe('2026-09');
+    expect(screen.getAllByRole('button', { name: /^2026-/ }).map((button) => button.textContent)).toEqual(['2026-09', '2026-06']);
+
+    cleanup();
+    vi.setSystemTime(new Date(2026, 9, 1));
+    await renderLoaded();
+    expect(inputAfterLabel('periodLabel').value).toBe('2026-10');
+    expect(screen.getByRole('button', { name: 'budget.copyFrom {"month":"2026-09"}' })).toBeTruthy();
+  });
+
+  it('shows one button for a month two devices both started, and combines the two when asked', async () => {
+    db.budgets = [seedBudget(), { id: 2, month: '2026-09', income: [{ source: 'Side work', amount: 500 }], categories: [] }];
+    await renderLoaded();
+    expect(screen.getAllByRole('button', { name: '2026-09' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'budget.duplicate.combine' }));
+    await waitFor(() => expect(deleteBudget).toHaveBeenCalledWith(2));
+    expect(updateBudget.mock.calls[0]).toEqual([1, { income: [{ source: 'Salary', amount: 3000 }, { source: 'Side work', amount: 500 }], categories: seedBudget().categories }]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'budget.duplicate.combine' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '2026-09' })));
   });
 
   it('blocks invalid income and shows inline errors without saving', async () => {

@@ -237,13 +237,6 @@ file_mode() {
 # or leaves it empty (sign-up stays closed) with the reason in HOLDER_NOTE.
 HOLDER_VALUE=""
 HOLDER_NOTE=""
-# The manual's example line is "Your legal name"; copying it as written must stop the deploy, not be offered as a holder.
-is_placeholder_holder() {
-  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
-    "your legal name" | "legal name" | "your name" | "todo"* | "<"*) return 0 ;;
-  esac
-  return 1
-}
 load_holder() {
   local file="${GYLIO_HOLDER_FILE:-$HOME/.config/gylio/holder}" dir value
   dir="$(dirname "$file")"
@@ -260,9 +253,11 @@ load_holder() {
     HOLDER_NOTE="The holder file at $file is empty."
     return 0
   fi
-  if is_placeholder_holder "$value"; then
-    die "The holder file at $file still holds the example text \"$value\". Put the legal name exactly as the privacy page prints it, or delete the file."
-  fi
+  case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+    "your legal name"|"legal name"|"your name"|"name"|"todo"*|"changeme"|"example"*)
+      die "The holder file at $file still holds example text (\"$value\"). Put the real name the privacy notice gives, or delete the file to keep sign-up closed."
+      ;;
+  esac
   if interactive; then
     ask_yes "Holder on file: \"$value\". Use it for this deploy?" || die "Edit $file and run again."
   fi

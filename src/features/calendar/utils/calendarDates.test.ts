@@ -78,3 +78,10 @@ describe('defaultCalendarView', () => {
     expect(defaultCalendarView(1280)).toBe('week');
   });
 });
+
+describe('groupByDay with events that run past their first day', () => {
+  it('lists the event on every day it covers', () => {
+    const trip = { id: 1, startDate: '2026-03-10T18:00', endDate: '2026-03-12T11:00' };
+    expect([...groupByDay([trip], ['red']).keys()]).toEqual(['2026-03-10', '2026-03-11', '2026-03-12']);
+  });
+});

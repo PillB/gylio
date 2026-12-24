@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useDB, { type Routine, type RoutineStep } from '../../../core/hooks/useDB';
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
-import { formatLocalDateKey, normalizeRoutineSteps } from '../utils/routineHelpers';
+import { currentSteps, formatLocalDateKey, normalizeRoutineSteps } from '../utils/routineHelpers';
 
 type UseRoutinesResult = {
   routines: Routine[];
@@ -125,9 +125,10 @@ const useRoutines = (): UseRoutinesResult => {
     async (id: number, stepIndex: number) => {
       const target = await getRoutineById(id).catch(() => null);
       if (!target) return;
-      const updatedSteps = target.steps.map((step, i) =>
-        i === stepIndex ? { ...step, done: !step.done } : step
-      );
+      const updatedSteps = currentSteps(target).map((step, i) => {
+        if (i !== stepIndex) return step;
+        return step.done ? { label: step.label, done: false } : { label: step.label, done: true, checkedOn: formatLocalDateKey() };
+      });
       await editRoutine(id, { steps: updatedSteps });
     },
     [editRoutine, getRoutineById]
@@ -146,12 +147,15 @@ const useRoutines = (): UseRoutinesResult => {
     [editRoutine, getRoutineById]
   );
 
+  // Read on every draw, so a tab left open past midnight shows the new day's steps.
+  const today = formatLocalDateKey();
   const sortedRoutines = useMemo(
     () =>
-      [...routines].sort((a, b) =>
-        a.createdAt && b.createdAt ? b.createdAt.localeCompare(a.createdAt) : b.id - a.id
-      ),
-    [routines]
+      [...routines]
+        .sort((a, b) => (a.createdAt && b.createdAt ? b.createdAt.localeCompare(a.createdAt) : b.id - a.id))
+        .map((routine) => ({ ...routine, steps: currentSteps(routine) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [routines, today]
   );
 
   return {

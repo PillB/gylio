@@ -13,6 +13,8 @@ import TaskHelp from './TaskHelp';
 import { HelpLabel } from '../../../components/atoms/HelpField';
 import { controlStyle, primaryControlStyle, textInputStyle } from './taskStyles';
 import { scrollBehavior } from '../../../core/accessibility/motion';
+import { TASK_TITLE_MAX } from '../utils/titleLimits';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 type Props = {
   draft: TaskDraft;
@@ -80,6 +82,7 @@ const IntentionField: React.FC<{ draft: TaskDraft }> = ({ draft }) => {
       <textarea
         id="new-task-intention"
         rows={2}
+        maxLength={FIELD_LIMITS.intention}
         value={draft.intention}
         onChange={(event) => draft.setIntention(event.target.value)}
         placeholder={t('tasks.intentionPlaceholder', 'When I finish breakfast, I will...')}
@@ -175,6 +178,7 @@ const TaskComposer: React.FC<Props> = ({ draft, todayKey, tomorrowKey, titleRef,
           value={draft.title}
           onChange={(event) => draft.changeTitle(event.target.value)}
           placeholder={t('taskPlaceholder')}
+          maxLength={TASK_TITLE_MAX}
           style={textInputStyle(theme, { minWidth: 0 })}
         />
         {draft.titleError ? <span style={{ color: theme.colors.primary, alignSelf: 'center' }}>{draft.titleError}</span> : null}

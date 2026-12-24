@@ -75,7 +75,6 @@ const UpcomingRow: React.FC<RowProps> = ({ task, overdue, actions }) => {
           borderRadius: theme.shape.radiusMd,
           border: `1px solid ${theme.colors.border}`,
           backgroundColor: theme.colors.surface,
-          opacity: isCompleted ? 0.6 : 1,
           flexWrap: 'wrap',
         }}
       >
@@ -100,7 +99,7 @@ const UpcomingRow: React.FC<RowProps> = ({ task, overdue, actions }) => {
         >
           {task.title}
         </span>
-        {planned && <PlannedDate label={actions.formatDate(planned)} overdue={overdue} />}
+        {planned && <PlannedDate label={actions.formatDate(planned)} overdue={overdue && !isCompleted} />}
         <span
           aria-hidden="true"
           style={{

@@ -40,6 +40,7 @@ const TaskViewControls: React.FC<Props> = ({ view, onViewChange, energy, onEnerg
         {views.map((option, index) => (
           <button
             key={option.id}
+            id={`task-view-${option.id}`}
             ref={(node) => {
               tabRefs.current[index] = node;
             }}

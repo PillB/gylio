@@ -12,6 +12,7 @@ import { useTheme } from '../../core/context/ThemeContext';
 import { Events, track } from '../../core/analytics';
 import { ApiRequestError, feedbackApi, type FeedbackKind, type FeedbackReport, type Severity } from '../billing/billingApi';
 import { collectDiagnostics } from './diagnostics';
+import { FEEDBACK_LIMITS } from '../../core/utils/fieldLimits';
 
 const KINDS: FeedbackKind[] = ['bug', 'idea', 'question', 'praise'];
 const SEVERITIES: Severity[] = ['low', 'medium', 'high', 'blocker'];
@@ -30,14 +31,14 @@ function useFieldStyles() {
   };
 }
 
-function TextField({ label, value, onChange, multiline = false, required = false, hint, minLength }: {
-  label: string; value: string; onChange: (v: string) => void; multiline?: boolean; required?: boolean; hint?: string; minLength?: number;
+function TextField({ label, value, onChange, multiline = false, required = false, hint, minLength, maxLength }: {
+  label: string; value: string; onChange: (v: string) => void; multiline?: boolean; required?: boolean; hint?: string; minLength?: number; maxLength: number;
 }) {
   const styles = useFieldStyles();
   const { theme } = useTheme();
   const hintId = useId();
   const common = {
-    value, required, minLength, 'aria-describedby': hint ? hintId : undefined,
+    value, required, minLength, maxLength, 'aria-describedby': hint ? hintId : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),
   };
   return (
@@ -75,9 +76,9 @@ function BugFields({ draft, set }: { draft: Draft; set: (patch: Partial<Draft>) 
   const styles = useFieldStyles();
   return (
     <>
-      <TextField label={t('feedback.steps')} value={draft.steps} onChange={(v) => set({ steps: v })} multiline hint={t('feedback.stepsHint')} />
-      <TextField label={t('feedback.expected')} value={draft.expected} onChange={(v) => set({ expected: v })} multiline />
-      <TextField label={t('feedback.actual')} value={draft.actual} onChange={(v) => set({ actual: v })} multiline />
+      <TextField label={t('feedback.steps')} value={draft.steps} onChange={(v) => set({ steps: v })} maxLength={FEEDBACK_LIMITS.stepsToReproduce} multiline hint={t('feedback.stepsHint')} />
+      <TextField label={t('feedback.expected')} value={draft.expected} onChange={(v) => set({ expected: v })} maxLength={FEEDBACK_LIMITS.expected} multiline />
+      <TextField label={t('feedback.actual')} value={draft.actual} onChange={(v) => set({ actual: v })} maxLength={FEEDBACK_LIMITS.actual} multiline />
       <label style={styles.label}>
         {t('feedback.severity')}
         <select value={draft.severity} onChange={(e) => set({ severity: e.target.value as Severity })} style={styles.input}>
@@ -123,7 +124,11 @@ function buildPayload(draft: Draft, route: string, diagnostics: Record<string, u
 }
 
 /** Server messages are English-only; show the reporter a translated reason instead. */
+// The server takes reports only from an account that may sync, so "try again" would never work for these.
+const NO_ACCOUNT = new Set(['SIGNUP_CLOSED', 'ACCESS_ENDED']);
+
 function describeError(error: unknown, t: (key: string) => string): string {
+  if (error instanceof ApiRequestError && NO_ACCOUNT.has(error.code)) return t('feedback.errorNoAccess');
   if (error instanceof ApiRequestError && error.status === 401) return t('feedback.qa.signInToReport');
   if (error instanceof ApiRequestError && error.status === 429) return t('feedback.errorRateLimited');
   // The server's minimums (3-character summary, 10-character description): say what to fix.
@@ -159,8 +164,8 @@ export function FeedbackForm({ onSubmitted, initialKind = 'bug' }: { onSubmitted
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: theme.spacing.md }}>
       <KindPicker value={draft.kind} onChange={(kind) => set({ kind })} />
-      <TextField label={t('feedback.title')} value={draft.title} onChange={(v) => set({ title: v })} required minLength={3} hint={t('feedback.titleHint')} />
-      <TextField label={t(`feedback.descriptionLabel.${draft.kind}`)} value={draft.description} onChange={(v) => set({ description: v })} multiline required minLength={10} hint={t('feedback.privacyHint')} />
+      <TextField label={t('feedback.title')} value={draft.title} onChange={(v) => set({ title: v })} maxLength={FEEDBACK_LIMITS.title} required minLength={3} hint={t('feedback.titleHint')} />
+      <TextField label={t(`feedback.descriptionLabel.${draft.kind}`)} value={draft.description} onChange={(v) => set({ description: v })} maxLength={FEEDBACK_LIMITS.description} multiline required minLength={10} hint={t('feedback.privacyHint')} />
       {draft.kind === 'bug' && <BugFields draft={draft} set={set} />}
       <DiagnosticsToggle include={includeDiagnostics} onChange={setIncludeDiagnostics} preview={diagnostics} />
       {state.error && <p role="alert" style={{ margin: 0, color: theme.colors.errorStrong }}>{state.error}</p>}

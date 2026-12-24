@@ -47,11 +47,11 @@ const DayView: React.FC<Props> = ({ date, events, format, onEventClick }) => {
                 onClick={() => onEventClick(event)}
               >
                 <div style={{ fontWeight: theme.typography.heading.weight, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{event.title}</div>
-                <div style={{ fontSize: '0.85rem', color: theme.colors.muted }}>{format.timeRange(event.startDate, event.endDate)}</div>
+                <div style={{ fontSize: '0.85rem', color: theme.colors.text }}>{format.timeRange(event.startDate, event.endDate)}</div>
                 {event.description && (
-                  <div style={{ fontSize: '0.8rem', color: theme.colors.muted, wordBreak: 'break-word' }}>{event.description}</div>
+                  <div style={{ fontSize: '0.8rem', color: theme.colors.text, wordBreak: 'break-word' }}>{event.description}</div>
                 )}
-                {event.location && <div style={{ fontSize: '0.8rem', color: theme.colors.muted }}>{event.location}</div>}
+                {event.location && <div style={{ fontSize: '0.8rem', color: theme.colors.text }}>{event.location}</div>}
               </li>
             ))}
           </ul>

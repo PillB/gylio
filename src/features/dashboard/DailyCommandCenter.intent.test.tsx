@@ -24,6 +24,7 @@ vi.mock('../../core/analytics', () => ({ track: vi.fn(), Events: {} }));
 vi.mock('../../core/hooks/useAccessibility', () => ({ default: () => ({ reduceMotionEnabled: true, animationsEnabled: false }) }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
+    i18n: { language: 'en' },
     t: (key: string, fallback?: unknown, vars?: Record<string, string>) =>
       typeof fallback === 'string' ? fallback.replace(/{{(\w+)}}/g, (_, k: string) => vars?.[k] ?? '') : key,
   }),

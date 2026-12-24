@@ -4,6 +4,7 @@ import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import type { EventPayload } from '../utils/eventFields';
 import { planLinkRepairs } from '../utils/linkRepairs';
 import { toDateKey } from '../utils/calendarDates';
+import { useReminderPermission } from '../../reminders/useReminderPermission';
 
 type ScheduleInput = { title: string; startDate: string; endDate: string; taskId: number };
 
@@ -18,6 +19,7 @@ const logFailure = (action: string) => (error: unknown) => {
  * deletes the task.
  */
 export const useCalendarData = () => {
+  const askForReminder = useReminderPermission();
   const { ready, getEvents, insertEvent, updateEvent, deleteEvent, getTasks, updateTask } = useDB();
   const [events, setEvents] = useState<Event[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -85,13 +87,17 @@ export const useCalendarData = () => {
   };
 
   /** Resolves true once saved, so the form can reset. */
-  const createEvent = (payload: EventPayload) => insert(payload).catch(logFailure('add event'));
+  const createEvent = (payload: EventPayload) => {
+    askForReminder(payload.reminderMinutesBefore);
+    return insert(payload).catch(logFailure('add event'));
+  };
 
   /** Quick-schedules a task (from "convert" or a suggestion) as an event linked to it. */
   const scheduleTask = (input: ScheduleInput, action: string) =>
     insert({ ...input, description: null, location: null, reminderMinutesBefore: null }).catch(logFailure(action));
 
   const saveEvent = async (id: number, payload: EventPayload) => {
+    askForReminder(payload.reminderMinutesBefore);
     const previousTaskId = events.find((entry) => entry.id === id)?.taskId ?? null;
     try {
       const updated = await updateEvent(id, payload);

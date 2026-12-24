@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { parseDateTime } from '../utils/eventForm';
+import { daysCovered } from '../utils/eventSpan';
 
 /** Locale-aware labels for calendar days and event times. */
 export const useCalendarFormat = (language: string, unknownTime: string) =>
@@ -13,6 +14,10 @@ export const useCalendarFormat = (language: string, unknownTime: string) =>
       const start = parseDateTime(startValue);
       if (!start) return unknownTime;
       const end = parseDateTime(endValue);
+      // Over more than one day, the times alone would mislead: name both days.
+      if (end && daysCovered({ startDate: startValue as string, endDate: endValue }).length > 1) {
+        return `${dayFormat.format(start)} ${timeFormat.format(start)} – ${dayFormat.format(end)} ${timeFormat.format(end)}`;
+      }
       const range = `${timeFormat.format(start)}${end ? `–${timeFormat.format(end)}` : ''}`;
       return withDay ? `${dayFormat.format(start)} · ${range}` : range;
     };

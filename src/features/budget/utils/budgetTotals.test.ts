@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { localDateKey } from '../../../core/utils/dateKey';
 import {
+  withCheckup,
   latestTransactionDate,
   actualByCategory,
   actualByType,
@@ -94,5 +95,50 @@ describe('latestTransactionDate', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('withCheckup', () => {
+  const takeHome = { source: 'Monthly take-home', amount: 3000 };
+  const suggested = [
+    { name: 'Rent', type: 'NEED' as const, plannedAmount: 900 },
+    { name: 'Savings', type: 'GOAL' as const, plannedAmount: 300 },
+  ];
+
+  it('gives the same budget when the check-up is applied twice', () => {
+    const once = withCheckup({ income: [], categories: [] }, takeHome, suggested);
+    expect(withCheckup(once, takeHome, suggested)).toEqual(once);
+    expect(once).toEqual({ income: [takeHome], categories: suggested });
+  });
+
+  it('updates the planned amount of a category the person has, keeping its type, and leaves the rest alone', () => {
+    const budget = {
+      income: [{ source: 'Side job', amount: 200 }],
+      categories: [
+        { name: ' rent ', type: 'DEBT' as const, plannedAmount: 850 },
+        { name: 'Books', type: 'WANT' as const, plannedAmount: 40 },
+      ],
+    };
+    expect(withCheckup(budget, takeHome, suggested)).toEqual({
+      income: [{ source: 'Side job', amount: 200 }, takeHome],
+      categories: [
+        { name: ' rent ', type: 'DEBT', plannedAmount: 900 },
+        { name: 'Books', type: 'WANT', plannedAmount: 40 },
+        { name: 'Savings', type: 'GOAL', plannedAmount: 300 },
+      ],
+    });
+  });
+});
+
+describe('adding money', () => {
+  const planned = (amount: number) => ({ name: `c${amount}`, type: 'NEED' as const, plannedAmount: amount });
+
+  it('gives exactly the total of amounts that do not add exactly in floating point', () => {
+    expect(sumPlanned([planned(33.4), planned(33.3), planned(33.3)])).toBe(100);
+  });
+
+  it('does not call a category over its plan when it is exactly spent', () => {
+    const spent = actualByCategory([0.1, 0.2].map((amount) => ({ budgetMonth: '2026-10', categoryName: 'Bus', amount })));
+    expect(categoryProgress(0.3, spent.get('Bus') ?? 0).status).toBe('warning');
   });
 });

@@ -10,6 +10,7 @@
     "emptyBody": "Start with one thing that would make today feel like a win. Break it into steps if it feels big — the first step is enough.",
     "emptyCta": "+ Add your first task",
     "emptyTodayHeadline": "Nothing scheduled for today.",
+    "emptyTodayBodyEarlier": "Add one task for today, or pick one up from an earlier day.",
     "emptyTodayBody": "A clean slate. Add one task you want done today — even one small win changes your momentum.",
     "emptyTodayCta": "+ Add a task for today",
     "stepCount_one": "{{count}} step",
@@ -21,6 +22,11 @@
     "viewToday": "Today",
     "viewWeek": "This week",
     "viewUpcoming": "Upcoming",
+    "showFinished_one": "Show {{count}} finished task",
+    "showFinished_other": "Show {{count}} finished tasks",
+    "earlierOpen_one": "1 task from an earlier day is still open. See it",
+    "earlierOpen_other": "{{count}} tasks from earlier days are still open. See them",
+    "hideFinished": "Hide finished tasks",
     "viewBacklog": "Backlog",
     "sectionOverdue": "Overdue",
     "sectionToday": "Today",
@@ -71,7 +77,7 @@
     "startTimerBtn": "🍅 {{minutes}} min",
     "startTimerAria": "Start {{minutes}} min focus for {{title}}",
     "startTwoBtn": "Just 2 min",
-    "startTwoAria": "Start with just 2 minutes on {{title}}",
+    "startTwoAria": "Just 2 min: start {{title}}",
     "timerPhaseFocus": "Focus",
     "timerPhaseShortBreak": "Short break",
     "timerPhaseLongBreak": "Long break",
@@ -328,6 +334,7 @@
     "sourceRequired": "Income source is required.",
     "durationPositive": "Duration must be greater than zero.",
     "categoryRequired": "Category is required.",
+    "categoryExists": "You already have a category with this name.",
     "amountPositive": "Enter a positive amount.",
     "invalidNumber": "Enter a valid number.",
     "invalidDateTime": "Enter a valid date and time.",
@@ -344,6 +351,7 @@
     "reminderTooFar": "Choose a reminder up to 4 weeks (40,320 minutes) before."
   },
   "calendar": "Calendar",
+  "calendarEventSaved": "Event saved.",
   "theme": {
     "light": "Light",
     "dark": "Dark",
@@ -358,15 +366,21 @@
   "settingsAnimationLabel": "Allow animations",
   "settingsAnimationHelper": "Disable non-essential animations to keep the interface calm.",
   "budget": {
+    "duplicate": {
+      "notice": "{{month}} has {{count}} budgets, probably started on different devices. Only one is shown.",
+      "combine": "Combine them"
+    },
     "title": "Budget",
     "placeholder": "Plan the month: what comes in, what each part is for, and what you spent.",
     "debtSnowball": "Debt snowball coaching and payoff projections will appear here alongside your budget overview.",
     "confirmDelete": "Delete {{category}}? This cannot be undone.",
     "monthHeading": "Budget month",
     "openBudget": "Open budget",
+    "copyFrom": "Copy income and categories from {{month}}",
     "incomeHeading": "Income",
     "debtsOptional": "Debt payoff (optional)",
     "remainingLabel": "Remaining",
+    "remainingNoIncome": "Add income to see what is left. Planned so far: {{planned}}.",
     "remainingHint": "Zero-based budgeting: before the month starts, give every dollar of income a category, until Remaining is 0.",
     "incomeSourceLabel": "Income source",
     "incomeAmountLabel": "Amount",
@@ -553,7 +567,7 @@
     "levelSummary": "Level {{level}}",
     "xpSummary": "{{points}} XP / {{target}} XP",
     "skipTokensLabel": "Skip tokens",
-    "skipTokensHelper": "A skip token keeps your streak going after a missed day, with no reason needed.",
+    "skipTokensHelper": "Gylio uses one by itself after a missed day, so your focus or budget streak carries on.",
     "streakHeading": "Streak status",
     "focusStreak_one": "Daily focus streak: {{count}} day",
     "focusStreak_other": "Daily focus streak: {{count}} days",
@@ -1076,6 +1090,14 @@
   "calendarTaskLinkLabel": "Linked task",
   "calendarTaskLinkNone": "No task linked",
   "calendarReminderLabel": "Reminder minutes before",
+  "reminders": {
+    "eventTitle": "Event reminder",
+    "body": "{{title}} starts at {{time}}.",
+    "onlyWhileOpen": "The reminder shows while Gylio is open.",
+    "focusDone": "Focus block finished. Time for a break.",
+    "breakDone": "Break over. Start the next focus block when you are ready.",
+    "blocked": "Notifications are off for Gylio, so this reminder only shows inside the open app."
+  },
   "calendarAddEvent": "Add event",
   "calendarSaveEvent": "Save event",
   "calendarResetForm": "Reset form",
@@ -1083,6 +1105,9 @@
   "calendarConvertTask": "Convert to event",
   "calendarConvertTaskNamed": "Convert to event: {{title}}",
   "calendarEventsHeading": "Scheduled events",
+  "calendarShowPast_one": "Show {{count}} past event",
+  "calendarShowPast_other": "Show {{count}} past events",
+  "calendarHidePast": "Hide past events",
   "calendarEmptyDay": "No events scheduled.",
   "calendarReadEvent": "Read this event",
   "calendarLinkedTask": "Linked task: {{title}}",
@@ -1100,6 +1125,11 @@
   "settingsFontLabel": "Reading style",
   "settingsFontHelper": "Switch to dyslexia-friendly fonts or larger text for steadier reading.",
   "settingsMotionLabel": "Motion preference",
+  "settingsMotionChoice": {
+    "system": "Same as my device",
+    "reduced": "Less motion",
+    "standard": "All motion"
+  },
   "settingsMotionHelper": "Reduce motion to lower sensory load; we only animate essentials.",
   "settingsTtsHelper": "Keep audible cues on if you prefer reminders read aloud.",
   "onboarding": {
@@ -1229,7 +1259,22 @@
       "no": "No"
     }
   },
+  "storageFull": {
+    "message": "This device is out of storage, so your latest changes are not saved on it. Free up some space, then try again before closing Gylio.",
+    "retry": "Try saving again"
+  },
   "sync": {
+    "earlier": {
+      "show": "Show earlier versions",
+      "hide": "Hide earlier versions",
+      "intro": "A newer change from another device replaced these. Copy anything you still want.",
+      "changed": "Changed {{time}}",
+      "done": "Done",
+      "notDone": "Not done",
+      "discard": "Discard",
+      "discardNamed": "Discard the earlier version of {{name}}",
+      "unnamed": "Untitled"
+    },
     "entity": {
       "task": "Task",
       "event": "Event",
@@ -1248,6 +1293,7 @@
       "offline": "Saved on this device. It will sync when you're back online.",
       "paused": "Saved on this device. Syncing is taking a short break and will pick up on its own.",
       "retrying": "Saved on this device. Syncing will try again shortly.",
+      "ended": "Your invitation to sync has ended. Everything stays safely on this device. Ask whoever invited you to renew it.",
       "closed": "Syncing isn't open yet. Everything stays safely on this device.",
       "otherAccount": "This device holds another account's data. Open Settings to choose what to do.",
       "pending_one": "1 change is waiting to sync.",
@@ -1256,7 +1302,7 @@
     },
     "detail": {
       "title": "Sync",
-      "upToDate": "Everything is saved to your account.",
+      "upToDate": "Your tasks, calendar and budget are saved to your account. Points and streaks stay on this device.",
       "soon": "Saving your latest changes.",
       "syncing": "Syncing.",
       "signedOut": "Sign in to keep your data in sync across devices. Until then, everything stays on this device.",
@@ -1548,6 +1594,8 @@
     "freshStart": "Start fresh today"
   },
   "recurring": {
+    "missingWarning_one": "{{count}} recurring task expected today is missing. Use \"Rebuild\" to fix.",
+    "missingWarning_other": "{{count}} recurring tasks expected today are missing. Use \"Rebuild\" to fix.",
     "showPanel": "Reliability status",
     "hidePanel": "Hide reliability status",
     "panelTitle": "Recurring task reliability",
@@ -1661,7 +1709,7 @@
       "location": "Where is this happening? Optional, but useful for travel time reminders and context.",
       "description": "Optional details — agenda items, prep notes, access codes. You will see this when you click the event.",
       "taskLink": "Connect this event to an existing task. When you complete the event, it can mark the task done too — keeping both lists in sync.",
-      "reminder": "Get a notification before the event starts. Especially helpful for appointments that need travel time or preparation.",
+      "reminder": "Gylio reminds you before the event starts, as long as it is open in a tab or as an app. It can't reach you when it is closed, so set an alarm too for anything you must not miss.",
       "addEvent": "Create a new calendar event. Giving a task a time slot is the step between planning and doing."
     },
     "budget": {
@@ -1696,7 +1744,7 @@
       "section": "Turn daily habits into a progress game. Earn XP by completing tasks, maintain streaks for consistency, and set rewards you actually want to earn.",
       "gamification": "Turn XP points, level-ups and streaks on or off. Your points stay on this device and are not shared.",
       "streak": "A streak counts consecutive days you've been consistent. Task, focus, and budget streaks are tracked separately — breaking one doesn't break them all.",
-      "skipTokens": "Use a skip token to take a guilt-free rest day without breaking your streak. Tokens are earned by staying consistent. Skipping strategically is planning, not failing.",
+      "skipTokens": "Gylio spends a skip token by itself when you miss a day of focus blocks or a week of budget review, so that streak carries on. You earn one for every {{days}} days of focus and every {{weeks}} weeks of budget review. The task streak does not use tokens.",
       "rewardsList": "Personal treats you've committed to earning. Set a point target, name your reward, and redeem it guilt-free when you hit the goal. Make rewards you actually want.",
       "level": "Your current XP level. Each level represents consistent effort over time — not perfection, just persistence. Level up by completing tasks and maintaining streaks.",
       "rewardTitle": "What reward do you want to unlock? Make it something you genuinely look forward to — a meal out, a new book, a guilt-free lazy day.",
@@ -1756,6 +1804,25 @@
   "timerAutoBreak": "Auto-start breaks when focus ends",
   "timerInsight": "Shorter sprints (25 min) suit most tasks; longer ones (45 to 90 min) work better with longer breaks. Try a few lengths and keep the one that feels right.",
   "timerBreakInsight": "Longer focus blocks go with longer breaks: for 45 minutes of focus, try a 15-minute break; for 90 minutes, try 20.",
+  "dailyMode": {
+    "ariaMain": "Daily Command Center",
+    "earlierOpen_one": "1 task from an earlier day is still open.",
+    "earlierOpen_other": "{{count}} tasks from earlier days are still open.",
+    "heading": "Daily Command Center",
+    "loading": "Loading your day…",
+    "topTasksTitle": "Today's Focus",
+    "taskListAriaLabel": "Top tasks for today",
+    "completeTaskAria": "Mark \"{{title}}\" as complete",
+    "noTasks": "No tasks scheduled for today. Enjoy the breathing room! 🌿",
+    "nextEventTitle": "Next Event",
+    "eventTimeAria": "Event time: {{time}}",
+    "noEvent": "No more events today. You have the rest of the day free! ☀️",
+    "budgetTitle": "Budget Snapshot",
+    "budgetNudgeText": "remaining in",
+    "noBudget": "No budget data available yet.",
+    "seeAll": "See all tasks",
+    "seeAllAriaLabel": "Exit simplified view and see all tasks"
+  },
   "dailyViewHeading": "Daily view",
   "dailyViewDescription": "Show a simplified Daily Command Center on the Tasks tab — just your top 3 tasks, next event, and a budget nudge.",
   "clock": {

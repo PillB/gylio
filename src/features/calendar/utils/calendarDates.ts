@@ -1,4 +1,5 @@
 import { parseDateTime } from './eventForm';
+import { daysCovered } from './eventSpan';
 
 export type CalendarViewMode = 'day' | 'week' | 'month';
 
@@ -61,7 +62,7 @@ export const stepDate = (selectedDate: string, viewMode: CalendarViewMode, direc
   return toDateKey(new Date(base.getFullYear(), base.getMonth() + direction, 1));
 };
 
-type Dated = { startDate: string };
+type Dated = { startDate: string; endDate?: string | null };
 
 /** Earliest first; events without a valid start go last. */
 export const sortByStart = <T extends Dated>(events: T[]): T[] => {
@@ -78,11 +79,13 @@ export type TintedEvent<T> = { event: T; color: string };
 export const groupByDay = <T extends Dated>(sortedEvents: T[], palette: string[]): Map<string, TintedEvent<T>[]> => {
   const byDay = new Map<string, TintedEvent<T>[]>();
   sortedEvents.forEach((event, index) => {
-    const key = eventDateKey(event.startDate);
-    if (!key) return;
-    const entries = byDay.get(key) ?? [];
-    entries.push({ event, color: palette[index % palette.length] });
-    byDay.set(key, entries);
+    // An event that runs into later days is listed on each of them.
+    daysCovered(event).forEach((day) => {
+      const key = toDateKey(day);
+      const entries = byDay.get(key) ?? [];
+      entries.push({ event, color: palette[index % palette.length] });
+      byDay.set(key, entries);
+    });
   });
   return byDay;
 };

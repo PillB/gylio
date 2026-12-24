@@ -62,5 +62,23 @@ export const isRoutineDueToday = (routine: {
   return true;
 };
 
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+/**
+ * The steps as they stand now: a tick lasts for the day it was made, or seven days for a weekly routine, and then
+ * the step is open again. A tick saved before days were recorded counts from the routine's last completion.
+ */
+export const currentSteps = (
+  routine: { frequency: RoutineFrequency; lastCompletedAt: string | null; steps: RoutineStep[] },
+  now: Date = new Date(),
+): RoutineStep[] => {
+  const today = formatLocalDateKey(now);
+  const lifetime = routine.frequency === 'WEEKLY' ? 7 : 1;
+  const completedOn = routine.lastCompletedAt ? formatLocalDateKey(new Date(routine.lastCompletedAt)) : today;
+  return routine.steps.map((step) =>
+    step.done && daysBetween(step.checkedOn ?? completedOn, today) >= lifetime ? { label: step.label, done: false } : step,
+  );
+};
+
 export const formatTriggerTime = (triggerTime: string | null): string =>
   triggerTime ?? '';

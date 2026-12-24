@@ -8,6 +8,7 @@ import type { ThemeTokens } from '../../../core/themes';
 import { fieldControlStyle } from './calendarStyles';
 import CalendarHelp, { type CalendarHelpTopic } from './CalendarHelp';
 import HelpField from '../../../components/atoms/HelpField';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 const VALIDATED_LABELS: Record<ValidatedField, true> = { title: true, startDate: true, endDate: true, reminderMinutesBefore: true };
 
@@ -17,16 +18,19 @@ type FieldProps = {
   labelKey: string;
   help: CalendarHelpTopic;
   type?: 'text' | 'datetime-local' | 'number';
+  maxLength?: number;
+  hint?: string;
 };
 
-const FormField: React.FC<FieldProps> = ({ form, name, labelKey, help, type = 'text' }) => {
+const FormField: React.FC<FieldProps> = ({ form, name, labelKey, help, type = 'text', maxLength, hint }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const error = name in VALIDATED_LABELS ? form.errorFor(name as ValidatedField) : '';
   return (
-    <HelpField label={t(labelKey)} help={<CalendarHelp topic={help} />} error={error || undefined} style={fieldStackStyle(theme)} labelStyle={LABEL_STYLE}>
+    <HelpField label={t(labelKey)} help={<CalendarHelp topic={help} />} error={error || undefined} hint={hint} style={fieldStackStyle(theme)} labelStyle={LABEL_STYLE}>
       <input
         type={type}
+        maxLength={maxLength}
         min={type === 'number' ? '0' : undefined}
         value={form.fields[name]}
         onChange={(event) => form.setField(name, event.target.value)}
@@ -52,11 +56,11 @@ const EventFormFields: React.FC<Props> = ({ form, tasks }) => {
   const { theme } = useTheme();
   return (
     <div style={{ display: 'grid', gap: `${theme.spacing.sm}px`, gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))' }}>
-      <FormField form={form} name="title" labelKey="titleLabel" help="title" />
+      <FormField form={form} name="title" labelKey="titleLabel" help="title" maxLength={FIELD_LIMITS.title} />
       <FormField form={form} name="startDate" labelKey="calendarStartLabel" help="startDate" type="datetime-local" />
       <FormField form={form} name="endDate" labelKey="calendarEndLabel" help="endDate" type="datetime-local" />
-      <FormField form={form} name="location" labelKey="calendarLocationLabel" help="location" />
-      <FormField form={form} name="description" labelKey="calendarDescriptionLabel" help="description" />
+      <FormField form={form} name="location" labelKey="calendarLocationLabel" help="location" maxLength={FIELD_LIMITS.location} />
+      <FormField form={form} name="description" labelKey="calendarDescriptionLabel" help="description" maxLength={FIELD_LIMITS.eventDescription} />
       <HelpField label={t('calendarTaskLinkLabel')} help={<CalendarHelp topic="taskLink" />} style={fieldStackStyle(theme)} labelStyle={LABEL_STYLE}>
         <select value={form.fields.taskId} onChange={(event) => form.setField('taskId', event.target.value)} style={fieldControlStyle(theme)}>
           <option value="">{t('calendarTaskLinkNone')}</option>
@@ -67,7 +71,7 @@ const EventFormFields: React.FC<Props> = ({ form, tasks }) => {
           ))}
         </select>
       </HelpField>
-      <FormField form={form} name="reminderMinutesBefore" labelKey="calendarReminderLabel" help="reminder" type="number" />
+      <FormField form={form} name="reminderMinutesBefore" labelKey="calendarReminderLabel" help="reminder" type="number" hint={t('reminders.onlyWhileOpen')} />
     </div>
   );
 };

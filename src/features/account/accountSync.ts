@@ -28,6 +28,7 @@ const DEVICE_ONLY: readonly RegExp[] = [
   /^gylio:welcomeBackDismissed$/,
   // A focus timer running on this device, and its stretches until they are saved into the tasks themselves.
   /^gylio:focusTimer:/,
+  /^gylio:reminders:/,
   /^gylio:lastStreakBeforeBreak$/,
   // Whose data is on this device, other accounts' data set aside here, a removal still to finish
   // (src/core/account): never part of one person's copy, and a restore must not remove them.
@@ -87,7 +88,7 @@ export type Backup = { savedAt: string; ownerId: string | null; data: Snapshot }
 
 function readBackups(storage: StorageLike): Backup[] {
   const raw = parseJson(storage.getItem(BACKUP_KEY) ?? undefined);
-  if (Array.isArray(raw)) return raw as Backup[];
+  if (Array.isArray(raw)) return raw.filter((entry) => entry && typeof entry === 'object' && entry.data) as Backup[];
   // Older single-backup format, before backups were tagged with their owner.
   if (raw && typeof raw === 'object' && 'data' in raw) return [{ ownerId: null, ...(raw as Omit<Backup, 'ownerId'>) }];
   return [];
@@ -115,25 +116,57 @@ export function dropBackup(storage: StorageLike, savedAt: string): void {
   writeBackups(storage, readBackups(storage).filter((b) => b.savedAt !== savedAt));
 }
 
-/**
- * Replace this device's app data with `data`. The previous data is kept as a
- * backup tagged with whose it was (the last three are kept), so a restore can
- * be undone, and never by a different person.
- */
-export function applySnapshot(storage: StorageLike, data: Snapshot, now: string, ownerId: string | null = null): void {
-  // A focus timer kept on this device points at this device's task ids, which the new data gives to other tasks:
-  // it is dropped on every replacement rather than credited to the wrong task.
-  storage.removeItem(FOCUS_TIMER_KEY);
-  const previous = collectSnapshot(storage);
-  if (Object.keys(previous).length) {
-    writeBackups(storage, [{ savedAt: now, ownerId, data: previous }, ...readBackups(storage)].slice(0, MAX_BACKUPS));
-  }
+/** Removes what `data` does not have and writes what it does. Throws when the browser has no room. */
+function writeData(storage: StorageLike, previous: Snapshot, data: Snapshot): void {
   for (const key of Object.keys(previous)) {
     if (!(key in data)) storage.removeItem(key);
   }
   for (const [key, value] of Object.entries(data)) {
     if (!isDeviceOnly(key)) storage.setItem(key, value);
   }
+}
+
+/** Puts the app data and the backups back exactly as they were before a replacement that did not fit. */
+function putBack(storage: StorageLike, previous: Snapshot, data: Snapshot, backups: string | null): void {
+  // Free everything the attempt wrote before writing again: what was there before is known to fit.
+  for (const key of Object.keys(data)) {
+    if (!isDeviceOnly(key)) storage.removeItem(key);
+  }
+  storage.removeItem(BACKUP_KEY);
+  for (const [key, value] of Object.entries(previous)) storage.setItem(key, value);
+  if (backups !== null) storage.setItem(BACKUP_KEY, backups);
+}
+
+/**
+ * Replace this device's app data with `data`. The previous data is kept as a
+ * backup tagged with whose it was (the last three are kept), so a restore can
+ * be undone, and never by a different person.
+ *
+ * All or nothing: when the browser has no room for `data`, older backups are dropped first, and if it still
+ * does not fit, everything is put back and `Error('no_space')` is thrown.
+ */
+export function applySnapshot(storage: StorageLike, data: Snapshot, now: string, ownerId: string | null = null): void {
+  // A focus timer kept on this device points at this device's task ids, which the new data gives to other tasks:
+  // it is dropped on every replacement rather than credited to the wrong task.
+  storage.removeItem(FOCUS_TIMER_KEY);
+  const previous = collectSnapshot(storage);
+  const backupsBefore = storage.getItem(BACKUP_KEY);
+  if (Object.keys(previous).length) {
+    writeBackups(storage, [{ savedAt: now, ownerId, data: previous }, ...readBackups(storage)].slice(0, MAX_BACKUPS));
+  }
+  for (;;) {
+    try {
+      writeData(storage, previous, data);
+      return;
+    } catch {
+      const kept = readBackups(storage);
+      // The newest backup stays: it is the way back from the replacement being made now.
+      if (kept.length <= 1) break;
+      writeBackups(storage, kept.slice(0, -1));
+    }
+  }
+  putBack(storage, previous, data, backupsBefore);
+  throw new Error('no_space');
 }
 
 export type ServerState = { version: number; updatedAt: string; data: Snapshot } | null;

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import SectionCard from '../../../components/SectionCard.jsx';
-import WinCard from '../../../components/WinCard';
+import Celebration from '../../../components/Celebration';
 import EmptyStateAction from '../../../components/EmptyStateAction';
 import { useTheme } from '../../../core/context/ThemeContext';
 import { useTaskTimer } from '../../../core/context/TaskTimerContext';
@@ -12,13 +12,14 @@ import { useClock, getLocalDateKey } from '../../../core/hooks/useClock';
 import { track, Events } from '../../../core/analytics';
 import { listState, useScreenState } from '../../../core/analytics/useScreenState';
 import useTasks from '../hooks/useTasks';
+import { controlStyle } from './taskStyles';
 import { useTaskDraft, type NewTaskInput } from '../hooks/useTaskDraft';
 import { useDeferredDelete, UNDO_WINDOW_MS } from '../hooks/useDeferredDelete';
 import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
 import { chunkTasks } from '../utils/taskForm';
 import {
   addDaysToKey,
-  filterTasksByView,
+  filterTasksByView, finishedEarlier, openEarlier,
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
@@ -36,6 +37,7 @@ import UpcomingTaskList from './UpcomingTaskList';
 import RecurringStatusToggle from './RecurringStatusToggle';
 import TaskHelp from './TaskHelp';
 import type { ChecklistTask, TaskActions } from './taskActions';
+import { shortTitle } from '../utils/titleLimits';
 
 /** Today shows at most this many tasks until the person asks for all, to reduce visual load. */
 const FOCUS_MODE_LIMIT = 3;
@@ -43,6 +45,47 @@ const FOCUS_MODE_LIMIT = 3;
 const DEFAULT_TASK_MINUTES = 25;
 
 type Translate = ReturnType<typeof useTranslation>['t'];
+
+/** Upcoming and Backlog hold back what was finished on earlier days until it is asked for. */
+const splitFinished = <T extends Parameters<typeof finishedEarlier>[0]>(tasks: T[], view: ViewFilter, todayKey: string, showAll: boolean) => {
+  if (view !== 'backlog' && view !== 'upcoming') return { filteredTasks: tasks, finishedCount: 0 };
+  // One pass each: a year of finished tasks made "is it in the finished list" cost millions of comparisons a draw.
+  const rest = tasks.filter((task) => !finishedEarlier(task, todayKey));
+  return { filteredTasks: showAll ? tasks : rest, finishedCount: tasks.length - rest.length };
+};
+
+const FinishedToggle: React.FC<{ count: number; shown: boolean; onToggle: () => void }> = ({ count, shown, onToggle }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  if (!count) return null;
+  return (
+    <button type="button" aria-expanded={shown} onClick={onToggle} style={{ ...controlStyle(theme), minHeight: 44, justifySelf: 'start' }}>
+      {shown ? t('tasks.hideFinished') : t('tasks.showFinished', { count })}
+    </button>
+  );
+};
+
+/**
+ * Today only lists what is planned for today, so yesterday's unfinished task dropped out of sight and Today could
+ * call that a clean slate. One plain line says it is there, without moving or marking anything.
+ */
+const EarlierOpenHint: React.FC<{ view: ViewFilter; tasks: Parameters<typeof openEarlier>[0]; todayKey: string; onShow: () => void }> = ({ view, tasks, todayKey, onShow }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const count = view === 'today' ? openEarlier(tasks, todayKey) : 0;
+  if (!count) return null;
+  return (
+    <button type="button" onClick={onShow} style={{ ...controlStyle(theme), minHeight: 44, justifySelf: 'start', textAlign: 'start' }}>
+      {t('tasks.earlierOpen', { count })}
+    </button>
+  );
+};
+
+/** The line that was pressed goes away with the view, so keyboard focus moves to the tab now selected. */
+const showUpcoming = (setView: (view: ViewFilter) => void) => {
+  document.getElementById('task-view-upcoming')?.focus();
+  setView('upcoming');
+};
 
 const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string) => {
   if (plannedDate === todayKey) return t('tasks.taskAddedToday', 'Added to Today.');
@@ -55,6 +98,9 @@ const firstDoneMessage = (t: Translate) =>
 
 /** The win card's second line: its usual sentence, or the first-finished one. Kept out of TaskList for its complexity. */
 const winSublabel = (t: Translate, first: boolean) => (first ? firstDoneMessage(t) : undefined);
+
+/** Said instead of the card when Gamification is off. */
+const quietWin = (t: Translate, first: boolean) => (first ? firstDoneMessage(t) : t('win.allTasksDone.sub'));
 
 /** The very first task gets one more, unannounced sentence after the usual confirmation. */
 const firstAddedMessage = (t: Translate, added: string) =>
@@ -88,16 +134,16 @@ const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, showLabel, editingTaskI
   );
 };
 
-type EmptyProps = { view: ViewFilter; onAddForToday: () => void; onAdd: () => void };
+type EmptyProps = { view: ViewFilter; hasEarlier: boolean; onAddForToday: () => void; onAdd: () => void };
 
-const EmptyTaskList: React.FC<EmptyProps> = ({ view, onAddForToday, onAdd }) => {
+const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
   if (view === 'today') {
     return (
       <EmptyStateAction
         emoji="✅"
         headline={t('tasks.emptyTodayHeadline', 'Nothing scheduled for today.')}
-        body={t('tasks.emptyTodayBody', "That's a clean slate. Add one task you want to get done today — even one small win moves the needle.")}
+        body={hasEarlier ? t('tasks.emptyTodayBodyEarlier') : t('tasks.emptyTodayBody', "That's a clean slate. Add one task you want to get done today — even one small win moves the needle.")}
         ctaLabel={t('tasks.emptyTodayCta', '+ Add a task for today')}
         onCta={onAddForToday}
       />
@@ -116,6 +162,7 @@ const EmptyTaskList: React.FC<EmptyProps> = ({ view, onAddForToday, onAdd }) => 
 
 type BodyProps = {
   loading: boolean;
+  hasEarlier: boolean;
   view: ViewFilter;
   visibleTasks: ChecklistTask[];
   upcomingGroups: Record<UpcomingGroup, ChecklistTask[]> | null;
@@ -125,11 +172,11 @@ type BodyProps = {
   onAdd: () => void;
 };
 
-const TaskListBody: React.FC<BodyProps> = ({ loading, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
+const TaskListBody: React.FC<BodyProps> = ({ loading, hasEarlier, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
   const chunks = useMemo(() => chunkTasks(visibleTasks), [visibleTasks]);
   if (loading) return <p>{t('loading')}</p>;
-  if (!visibleTasks.length) return <EmptyTaskList view={view} onAddForToday={onAddForToday} onAdd={onAdd} />;
+  if (!visibleTasks.length) return <EmptyTaskList view={view} hasEarlier={hasEarlier} onAddForToday={onAddForToday} onAdd={onAdd} />;
   if (upcomingGroups) return <UpcomingTaskList groups={upcomingGroups} actions={actions} onAddTask={onAdd} />;
   return (
     <>
@@ -146,7 +193,7 @@ const useTaskDelete = (removeTask: (id: number) => Promise<boolean>, t: Translat
   const titles = useRef(new Map<number, string>());
   const offerUndo = useCallback(
     (id: number, undo: () => void) => {
-      showSuccess(t('tasks.deleted', { title: titles.current.get(id) }), { label: t('tasks.undoDelete'), onClick: undo }, UNDO_WINDOW_MS);
+      showSuccess(t('tasks.deleted', { title: shortTitle(titles.current.get(id)) }), { label: t('tasks.undoDelete'), onClick: undo }, UNDO_WINDOW_MS);
     },
     [showSuccess, t]
   );
@@ -203,10 +250,12 @@ const TaskList: React.FC = () => {
   const estimateSamples = useMemo(() => calibrationSamples(tasks), [tasks]);
 
   const formatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }), [i18n.language]);
-  const filteredTasks = useMemo(
+  const [showFinished, setShowFinished] = useState(false);
+  const inView = useMemo(
     () => filterTasksByView(tasks.filter((task) => !hiddenIds.has(task.id)), viewFilter, energyFilter, todayKey),
     [tasks, hiddenIds, viewFilter, energyFilter, todayKey]
   );
+  const { filteredTasks, finishedCount } = useMemo(() => splitFinished(inView, viewFilter, todayKey, showFinished), [inView, viewFilter, todayKey, showFinished]);
   const upcomingGroups = useMemo(
     () => (viewFilter === 'upcoming' ? groupUpcomingTasks(filteredTasks, todayKey) : null),
     [filteredTasks, todayKey, viewFilter]
@@ -318,14 +367,18 @@ const TaskList: React.FC = () => {
             upcomingGroups={upcomingGroups}
             editingTaskId={editingTaskId}
             actions={actions}
+            hasEarlier={openEarlier(tasks, todayKey) > 0}
             onAddForToday={addForToday}
             onAdd={focusTitle}
           />
         </div>
+        <EarlierOpenHint view={viewFilter} tasks={tasks.filter((task) => !hiddenIds.has(task.id))} todayKey={todayKey} onShow={() => showUpcoming(setViewFilter)} />
+        <FinishedToggle count={finishedCount} shown={showFinished} onToggle={() => setShowFinished((open) => !open)} />
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>
       {win && (
-        <WinCard
+        <Celebration
+          quiet={quietWin(t, win.first)}
           type="all_tasks_done"
           label={t('tasks.allTodayDone', 'All {{count}} tasks done today', { count: filteredTasks.length })}
           sublabel={winSublabel(t, win.first)}

@@ -41,9 +41,11 @@ import GuidedTourOverlay from './components/GuidedTourOverlay';
 import TourFlowSelector from './components/TourFlowSelector';
 import { useGuidedTour } from './core/context/GuidedTourContext';
 import { useDailyMode } from './features/dashboard/useDailyMode';
+import { usePageTitle } from './core/hooks/usePageTitle';
 import DailyCommandCenter from './features/dashboard/DailyCommandCenter';
 import { EntitlementProvider } from './features/billing/EntitlementContext';
 import TrialBanner from './features/billing/TrialBanner';
+import StorageFullNotice from './components/StorageFullNotice';
 import FeedbackButton from './features/feedback/FeedbackButton';
 import { reportsEnabled, serverFeaturesEnabled } from './core/utils/serverFeatures';
 import { installErrorCapture } from './features/feedback/diagnostics';
@@ -52,6 +54,8 @@ import { startHealthTelemetry } from './core/analytics/health';
 import { AccountSyncProvider } from './features/account/AccountSyncContext';
 import SyncConflictBanner from './features/account/SyncConflictBanner';
 import { NotFoundPage, RouteErrorPage } from './features/routeProblem/RouteProblem';
+import ReminderWatcher from './features/reminders/ReminderWatcher';
+import TimerAnnouncer from './features/reminders/TimerAnnouncer';
 
 // Phones reach feedback from Settings → Report a bug or idea, so the header stays one line. A build with nowhere to
 // send a report (reportsEnabled in serverFeatures.ts: GitHub Pages) shows no button that cannot send.
@@ -452,6 +456,8 @@ function TabsLayout() {
     ],
     [t, hasFeature]
   );
+  const activeKey = location.pathname.replace('/', '') || 'tasks';
+  usePageTitle(navItems.find((item) => item.key === activeKey)?.label);
 
   if (!isOnboardingComplete) {
     return <Navigate to="/onboarding" replace />;
@@ -461,10 +467,13 @@ function TabsLayout() {
     <div style={{ marginTop: theme.spacing.sm }}>
       <NavBar
         items={navItems}
-        activeKey={location.pathname.replace('/', '') || 'tasks'}
+        activeKey={activeKey}
         onNavigate={(key) => navigate(`/${key}`)}
       />
+      <ReminderWatcher />
+      <TimerAnnouncer />
       <main>
+        <StorageFullNotice />
         <WelcomeBackBanner />
         <TrialBanner />
         <Outlet />

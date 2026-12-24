@@ -7,6 +7,7 @@ import type { CalendarFormat } from '../hooks/useCalendarFormat';
 import { useEventForm } from '../hooks/useEventForm';
 import { fieldsFromEvent, type EventPayload } from '../utils/eventFields';
 import EventFormFields from './EventFormFields';
+import { eventSpan, startOfDay } from '../utils/eventSpan';
 import { calendarButtonStyle, panelStyle } from './calendarStyles';
 import { HelpHeading } from './CalendarHelp';
 
@@ -96,10 +97,10 @@ const EventCard: React.FC<CardProps> = ({ event, color, linkedTask, format, acti
         <div style={{ fontWeight: theme.typography.heading.weight, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
           {event.title}
         </div>
-        <div style={{ color: theme.colors.muted }}>{format.timeRange(event.startDate, event.endDate, true)}</div>
+        <div style={{ color: theme.colors.text }}>{format.timeRange(event.startDate, event.endDate, true)}</div>
         {event.location ? <div>{t('calendarAtLocation', { location: event.location })}</div> : null}
         {event.description ? <div>{event.description}</div> : null}
-        {linkedTask ? <div style={{ color: theme.colors.muted }}>{t('calendarLinkedTask', { title: linkedTask.title })}</div> : null}
+        {linkedTask ? <div style={{ color: theme.colors.text }}>{t('calendarLinkedTask', { title: linkedTask.title })}</div> : null}
       </div>
       <div style={{ display: 'flex', gap: `${theme.spacing.sm}px`, marginTop: `${theme.spacing.sm}px`, flexWrap: 'wrap' }}>
         <button
@@ -132,33 +133,61 @@ type Props = {
   actions: EventListActions;
 };
 
-/** Every event in start order, each readable aloud, editable in place, and deletable. */
+const isPast = (event: Event, today: Date) => {
+  const span = eventSpan(event);
+  return span !== null && span.end <= today;
+};
+
+/**
+ * Events from today on in start order, each readable aloud, editable in place, and deletable. Earlier ones wait
+ * behind a button, latest first: listed with the rest, months of them buried what is coming.
+ */
 const EventList: React.FC<Props> = ({ events, tasks, palette, editingId, format, actions }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const [showPast, setShowPast] = useState(false);
   // The grid above already shows an empty calendar; a second "No events yet" under its own
   // heading only made the page longer. The same while events load: a heading that appears and
   // goes again on an empty calendar is a flicker.
   if (events.length === 0) return null;
+  const today = startOfDay(new Date());
+  // Each keeps the colour it has on the grid, which counts every event.
+  const rows = events.map((event, index) => ({ event, color: palette[index % palette.length] }));
+  const coming = rows.filter(({ event }) => !isPast(event, today));
+  const past = rows.filter(({ event }) => isPast(event, today)).reverse();
+  const list = (shown: typeof rows) => (
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: `${theme.spacing.md}px`, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      {shown.map(({ event, color }) =>
+        editingId === event.id ? (
+          <EventEditor key={event.id} event={event} tasks={tasks} actions={actions} />
+        ) : (
+          <EventCard
+            key={event.id}
+            event={event}
+            color={color}
+            linkedTask={tasks.find((task) => task.id === event.taskId)}
+            format={format}
+            actions={actions}
+          />
+        )
+      )}
+    </ul>
+  );
   return (
-    <div>
+    <div style={{ display: 'grid', gap: `${theme.spacing.sm}px`, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <HelpHeading topic="events">{t('calendarEventsHeading')}</HelpHeading>
-      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: `${theme.spacing.md}px`, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        {events.map((event, index) =>
-          editingId === event.id ? (
-            <EventEditor key={event.id} event={event} tasks={tasks} actions={actions} />
-          ) : (
-            <EventCard
-              key={event.id}
-              event={event}
-              color={palette[index % palette.length]}
-              linkedTask={tasks.find((task) => task.id === event.taskId)}
-              format={format}
-              actions={actions}
-            />
-          )
-        )}
-      </ul>
+      {coming.length > 0 && list(coming)}
+      {past.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showPast}
+          onClick={() => setShowPast((open) => !open)}
+          style={calendarButtonStyle(theme, 'plain', { minHeight: '44px', justifySelf: 'start', padding: `0 ${theme.spacing.md}px` })}
+        >
+          {showPast ? t('calendarHidePast') : t('calendarShowPast', { count: past.length })}
+        </button>
+      )}
+      {showPast && past.length > 0 && list(past)}
     </div>
   );
 };

@@ -6,7 +6,7 @@ import { StreakDots } from './StreakDots';
 import RoutineSequence from './RoutineSequence';
 import RoutineTemplateGallery from './RoutineTemplateGallery';
 import type { RoutineTemplate } from '../data/routineTemplateLibrary';
-import WinCard from '../../../components/WinCard';
+import Celebration from '../../../components/Celebration';
 import BudgetTooltip from '../../../components/atoms/BudgetTooltip';
 import { HelpLabel } from '../../../components/atoms/HelpField';
 import { listState, useScreenState } from '../../../core/analytics/useScreenState';
@@ -658,7 +658,8 @@ const RoutinesView: React.FC = () => {
         </ul>
       )}
       {showWinCard && (
-        <WinCard
+        <Celebration
+          quiet={t('win.routineComplete.sub')}
           type="routine_complete"
           label={lastCompletedTitle || t('routines.completeButton', 'Routine complete')}
           onClose={() => setShowWinCard(false)}

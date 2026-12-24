@@ -104,4 +104,17 @@ describe('FeedbackForm', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(track.mock.calls).toEqual([['feedback_failed', { kind: 'question', status: 0 }]]);
   });
+
+  it('does not tell someone without access to try again, and keeps what they wrote', async () => {
+    await i18n.changeLanguage('en');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'SIGNUP_CLOSED', message: 'Sign-up is not open yet' } }), { status: 503 })));
+    await renderForm();
+    fill(/short summary/i, 'Timer stops');
+    fill(/what happened\?/i, 'The focus timer resets when I switch tabs.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('support@gylio.app');
+    expect(alert.textContent).not.toContain('try again');
+    expect((screen.getByLabelText(/short summary/i) as HTMLInputElement).value).toBe('Timer stops');
+  });
 });

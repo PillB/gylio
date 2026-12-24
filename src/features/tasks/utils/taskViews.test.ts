@@ -8,6 +8,7 @@ import {
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
+  finishedEarlier,
 } from './taskViews';
 
 const TODAY = '2026-09-28'; // Monday
@@ -134,5 +135,19 @@ describe('isFirstCompletion', () => {
 
   it('is false for a task that is not in the list', () => {
     expect(isFirstCompletion([entry(1, 'pending')], 3)).toBe(false);
+  });
+});
+
+describe('finishedEarlier', () => {
+  const task = (status: string, plannedDate: string | null, updatedAt: string | null) => ({ status, plannedDate, updatedAt, createdAt: null });
+  const today = '2026-10-05';
+
+  it('is a task ticked off before today and not planned for today or later', () => {
+    expect(finishedEarlier(task('completed', '2026-10-01', '2026-10-01T18:00'), today)).toBe(true);
+    expect(finishedEarlier(task('completed', null, '2026-09-01T18:00'), today)).toBe(true);
+    expect(finishedEarlier(task('completed', '2026-10-01', '2026-10-05T08:00'), today)).toBe(false);
+    expect(finishedEarlier(task('completed', '2026-10-09', '2026-10-01T18:00'), today)).toBe(false);
+    expect(finishedEarlier(task('pending', '2026-10-01', '2026-10-01T18:00'), today)).toBe(false);
+    expect(finishedEarlier(task('completed', null, null), today)).toBe(false);
   });
 });

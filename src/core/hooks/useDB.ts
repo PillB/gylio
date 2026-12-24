@@ -132,6 +132,8 @@ export type SocialPlan = {
 export type RoutineStep = {
   label: string;
   done: boolean;
+  /** The local day (yyyy-mm-dd) the step was ticked, so a tick does not outlive its day or week. */
+  checkedOn?: string;
 };
 
 export type RoutineFrequency = 'DAILY' | 'WEEKLY' | 'CUSTOM';
@@ -313,7 +315,8 @@ const normalizeRoutineSteps = (value: unknown): RoutineStep[] => {
         const label = 'label' in entry ? String((entry as { label?: unknown }).label ?? '') : '';
         if (!label) return null;
         const done = 'done' in entry ? Boolean((entry as { done?: unknown }).done) : false;
-        return { label, done };
+        const checkedOn = (entry as { checkedOn?: unknown }).checkedOn;
+        return { label, done, ...(typeof checkedOn === 'string' ? { checkedOn } : {}) };
       }
       return null;
     })

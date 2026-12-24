@@ -17,9 +17,11 @@
     "label": "Restore from a downloaded file",
     "confirm_one": "Replace the data on this device with the file from {{date}} ({{count}} item)? You can undo this afterwards.",
     "confirm_other": "Replace the data on this device with the file from {{date}} ({{count}} items)? You can undo this afterwards.",
+    "synced": "Because this device syncs, your account and other devices follow: things added or changed since that file can be removed or undone there too.",
     "replace": "Replace my data",
     "cancel": "Cancel",
     "error": {
+      "no_space": "There isn't enough space in this browser for that data. Nothing was changed.",
       "not_json": "That file can't be read. Choose a file downloaded from Gylio.",
       "not_gylio": "That file isn't Gylio data. Choose a file downloaded from Gylio."
     }

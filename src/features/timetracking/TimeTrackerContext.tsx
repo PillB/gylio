@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { track } from '../../core/analytics';
 import { useTaskTimer } from '../../core/context/TaskTimerContext';
 import useDB, { type TimeLogEntry } from '../../core/hooks/useDB';
+import { pageTitle } from '../../core/hooks/usePageTitle';
 import {
   assessRun,
   closeRun,
@@ -129,7 +130,8 @@ const useTabTitle = (run: ActiveRun | null, elapsed: number) => {
   const original = useRef<string | null>(null);
   useEffect(() => {
     if (!run) {
-      if (original.current !== null) document.title = original.current;
+      // The screen may have changed while the clock was showing: restore the name of the one on show now.
+      if (original.current !== null) document.title = pageTitle(original.current);
       original.current = null;
       return;
     }

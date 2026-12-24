@@ -517,6 +517,12 @@ describe('two devices changing the same record', () => {
     expect((await rig.storage.listKept()).map((k) => k.data)).toEqual([{ title: 'edited on laptop earlier' }]);
     expect(rig.engine.snapshot().pending).toBe(0);
     expect(rig.engine.snapshot().kept).toBe(1);
+
+    const [kept] = await rig.engine.listKept();
+    expect(kept.data).toEqual({ title: 'edited on laptop earlier' });
+    await rig.engine.discardKept(kept.key, kept.keptAt);
+    expect(await rig.engine.listKept()).toEqual([]);
+    expect(rig.engine.snapshot().kept).toBe(0);
   });
 
   it('when this device edited last, it goes on top of the server copy', async () => {
