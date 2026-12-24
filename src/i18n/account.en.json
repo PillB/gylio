@@ -20,6 +20,7 @@
     "replace": "Replace my data",
     "cancel": "Cancel",
     "error": {
+      "no_space": "There isn't enough space in this browser for that data. Nothing was changed.",
       "not_json": "That file can't be read. Choose a file downloaded from Gylio.",
       "not_gylio": "That file isn't Gylio data. Choose a file downloaded from Gylio."
     }

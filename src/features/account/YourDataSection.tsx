@@ -60,7 +60,14 @@ function RestoreFromFile() {
   };
   const confirm = () => {
     if (!pending) return;
-    applySnapshot(localStorage, pending.data, new Date().toISOString(), userId);
+    try {
+      applySnapshot(localStorage, pending.data, new Date().toISOString(), userId);
+    } catch {
+      setPending(null);
+      if (inputRef.current) inputRef.current.value = '';
+      setError(t('account.restore.error.no_space'));
+      return;
+    }
     markReplaced();
     window.location.reload();
   };
@@ -99,9 +106,15 @@ export function YourDataSection() {
   // Only this person's own backups (or data made before anyone signed in), newest first.
   const backup = backupsFor(localStorage, userId)[0] ?? null;
 
+  const [undoFailed, setUndoFailed] = useState(false);
   const undo = () => {
     if (!backup) return;
-    applySnapshot(localStorage, backup.data, new Date().toISOString(), userId);
+    try {
+      applySnapshot(localStorage, backup.data, new Date().toISOString(), userId);
+    } catch {
+      setUndoFailed(true);
+      return;
+    }
     dropBackup(localStorage, backup.savedAt);
     markReplaced();
     window.location.reload();
@@ -119,6 +132,7 @@ export function YourDataSection() {
           </button>
         )}
       </div>
+      {undoFailed && <p role="alert" style={{ margin: 0, color: theme.colors.errorStrong }}>{t('account.restore.error.no_space')}</p>}
       <RestoreFromFile />
     </div>
   );
