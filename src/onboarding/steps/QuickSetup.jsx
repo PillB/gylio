@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { useTheme } from '../../core/context/ThemeContext';
+import { FIELD_LIMITS } from '../../core/utils/fieldLimits';
 
 function QuickSetup({ data, onUpdate, t }) {
   const { theme } = useTheme();
@@ -23,6 +24,7 @@ function QuickSetup({ data, onUpdate, t }) {
       <label style={{ display: 'grid', gap: theme.spacing.xs }}>
         <span style={{ fontWeight: 600 }}>{t('onboarding.quickSetup.goalLabel')}</span>
         <textarea
+          maxLength={FIELD_LIMITS.title}
           value={data.starterGoal}
           onChange={(event) => onUpdate({ starterGoal: event.target.value })}
           rows={3}

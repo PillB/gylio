@@ -253,6 +253,11 @@ load_holder() {
     HOLDER_NOTE="The holder file at $file is empty."
     return 0
   fi
+  case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+    "your legal name"|"legal name"|"your name"|"name"|"todo"*|"changeme"|"example"*)
+      die "The holder file at $file still holds example text (\"$value\"). Put the real name the privacy notice gives, or delete the file to keep sign-up closed."
+      ;;
+  esac
   if interactive; then
     ask_yes "Holder on file: \"$value\". Use it for this deploy?" || die "Edit $file and run again."
   fi

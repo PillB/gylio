@@ -8,6 +8,7 @@ import { optionalText, parseMoney, parseNumber, validateDebt, type DebtFields } 
 import { BudgetInput, PrimaryButton, RemovableRowList, SectionHeading, stackStyle } from './BudgetControls';
 import PayoffPanel from './PayoffPanel';
 import BillRemindersCard from './BillRemindersCard';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 const EMPTY_DEBT: DebtFields = { name: '', balance: '', annualRate: '', minPayment: '', categoryName: '', dueDay: '' };
 
@@ -86,6 +87,7 @@ const DebtSection: React.FC<Props> = ({ debts, extraPayment, onAdd, onRemove, on
             'tooltips.budget.debtName',
             'Name this debt clearly so you can identify it at a glance — e.g. "Chase Visa", "Student Loan", "Car Finance". Use the lender name + account type for easy matching with your bank statements.'
           )}
+          maxLength={FIELD_LIMITS.name}
           value={form.values.name}
           onChange={(value) => form.setField('name', value)}
           error={form.errorFor('name')}
@@ -132,6 +134,7 @@ const DebtSection: React.FC<Props> = ({ debts, extraPayment, onAdd, onRemove, on
             'tooltips.budget.debtCategory',
             'Optionally link this debt to a DEBT-type budget category (e.g. "Chase Visa" debt linked to a "Credit Cards" category). This lets your transaction log flow into the payoff tracker automatically. Leave blank if you prefer to track debt separately.'
           )}
+          maxLength={FIELD_LIMITS.name}
           value={form.values.categoryName}
           onChange={(value) => form.setField('categoryName', value)}
         />

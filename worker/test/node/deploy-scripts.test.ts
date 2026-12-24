@@ -491,6 +491,14 @@ describe('holder of the personal data (sign-up stays closed until it is named)',
     expect(wranglerCalls().join('\n')).not.toContain('--var');
   });
 
+  it('refuses example text copied from the manual instead of using it as the holder', async () => {
+    writeHolder('Your legal name\n');
+    const result = await run('setup.sh', { env: env({ FAKE_PRIVACY: 'with' }) });
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('still holds example text');
+    expect(wranglerCalls()).not.toContain('deploy');
+  });
+
   it('treats an empty holder file as no holder', async () => {
     writeHolder('\n');
     const result = await run('setup.sh', { env: env({ FAKE_PRIVACY: 'with' }) });
