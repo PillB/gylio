@@ -396,6 +396,8 @@ describe('TaskList', () => {
     ];
     render(<TaskList />);
     expect(screen.queryByText('Yesterday')).toBeNull();
+    // The empty day does not call itself a clean slate while that task is open.
+    expect(screen.getByText('tasks.emptyTodayBodyEarlier')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'tasks.earlierOpen {"count":1}' }));
     expect(screen.getByText('Yesterday')).toBeTruthy();

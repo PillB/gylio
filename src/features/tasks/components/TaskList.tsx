@@ -126,16 +126,16 @@ const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, showLabel, editingTaskI
   );
 };
 
-type EmptyProps = { view: ViewFilter; onAddForToday: () => void; onAdd: () => void };
+type EmptyProps = { view: ViewFilter; hasEarlier: boolean; onAddForToday: () => void; onAdd: () => void };
 
-const EmptyTaskList: React.FC<EmptyProps> = ({ view, onAddForToday, onAdd }) => {
+const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
   if (view === 'today') {
     return (
       <EmptyStateAction
         emoji="✅"
         headline={t('tasks.emptyTodayHeadline', 'Nothing scheduled for today.')}
-        body={t('tasks.emptyTodayBody', 'Add one task you want done today. Even one small win changes your momentum.')}
+        body={hasEarlier ? t('tasks.emptyTodayBodyEarlier') : t('tasks.emptyTodayBody', "That's a clean slate. Add one task you want to get done today — even one small win moves the needle.")}
         ctaLabel={t('tasks.emptyTodayCta', '+ Add a task for today')}
         onCta={onAddForToday}
       />
@@ -154,6 +154,7 @@ const EmptyTaskList: React.FC<EmptyProps> = ({ view, onAddForToday, onAdd }) => 
 
 type BodyProps = {
   loading: boolean;
+  hasEarlier: boolean;
   view: ViewFilter;
   visibleTasks: ChecklistTask[];
   upcomingGroups: Record<UpcomingGroup, ChecklistTask[]> | null;
@@ -163,11 +164,11 @@ type BodyProps = {
   onAdd: () => void;
 };
 
-const TaskListBody: React.FC<BodyProps> = ({ loading, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
+const TaskListBody: React.FC<BodyProps> = ({ loading, hasEarlier, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
   const chunks = useMemo(() => chunkTasks(visibleTasks), [visibleTasks]);
   if (loading) return <p>{t('loading')}</p>;
-  if (!visibleTasks.length) return <EmptyTaskList view={view} onAddForToday={onAddForToday} onAdd={onAdd} />;
+  if (!visibleTasks.length) return <EmptyTaskList view={view} hasEarlier={hasEarlier} onAddForToday={onAddForToday} onAdd={onAdd} />;
   if (upcomingGroups) return <UpcomingTaskList groups={upcomingGroups} actions={actions} onAddTask={onAdd} />;
   return (
     <>
@@ -358,6 +359,7 @@ const TaskList: React.FC = () => {
             upcomingGroups={upcomingGroups}
             editingTaskId={editingTaskId}
             actions={actions}
+            hasEarlier={openEarlier(tasks, todayKey) > 0}
             onAddForToday={addForToday}
             onAdd={focusTitle}
           />
