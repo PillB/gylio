@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import type { Event } from '../../../core/hooks/useDB';
 import type { ThemeTokens } from '../../../core/themes';
+import { daysCovered } from '../utils/eventSpan';
 import { initialGridScrollTop } from '../utils/gridScroll';
+import { layoutWeek } from '../utils/weekLayout';
 
 type Props = {
   events: Event[];
@@ -11,8 +13,6 @@ type Props = {
   onEventClick: (event: Event) => void;
 };
 
-const HOUR_START = 6;
-const HOUR_END = 22;
 const HOUR_HEIGHT_BASE = 56; // px per hour at zoom 1
 const TIME_COL_W = 44; // px
 const ZOOM_MIN = 28;
@@ -32,9 +32,6 @@ export const WeeklyGrid: React.FC<Props> = ({
   const [hourHeight, setHourHeight] = useState(HOUR_HEIGHT_BASE);
   const containerRef = useRef<HTMLDivElement>(null);
   const touchDistRef = useRef<number | null>(null);
-
-  const totalHours = HOUR_END - HOUR_START;
-  const gridH = totalHours * hourHeight;
 
   // ── Wheel zoom (ctrl+scroll or trackpad pinch = ctrlKey) ─────────────────
   const handleWheel = useCallback((e: WheelEvent) => {
@@ -113,10 +110,14 @@ export const WeeklyGrid: React.FC<Props> = ({
     [i18n.language]
   );
 
+  const { hourStart, hourEnd, days: blocksByDay } = useMemo(() => layoutWeek(events, days), [events, days]);
+  const totalHours = hourEnd - hourStart;
+  const gridH = totalHours * hourHeight;
+
   const nowMinutes = useMemo(() => {
     const now = new Date();
-    return (now.getHours() + now.getMinutes() / 60 - HOUR_START) * hourHeight;
-  }, [hourHeight]);
+    return (now.getHours() + now.getMinutes() / 60 - hourStart) * hourHeight;
+  }, [hourHeight, hourStart]);
 
   // Open the grid near the current time rather than at the earliest hour.
   useEffect(() => {
@@ -128,23 +129,6 @@ export const WeeklyGrid: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const eventsByDay = useMemo(() => {
-    const map: Event[][] = days.map(() => []);
-    events.forEach((ev) => {
-      const evDate = new Date(ev.startDate);
-      days.forEach((day, i) => {
-        if (
-          evDate.getFullYear() === day.getFullYear() &&
-          evDate.getMonth() === day.getMonth() &&
-          evDate.getDate() === day.getDate()
-        ) {
-          map[i].push(ev);
-        }
-      });
-    });
-    return map;
-  }, [events, days]);
-
   const today = useMemo(() => {
     const d = new Date();
     return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -153,24 +137,13 @@ export const WeeklyGrid: React.FC<Props> = ({
   const isToday = (day: Date) =>
     `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}` === today;
 
-  const placeEvent = (ev: Event) => {
-    const start = new Date(ev.startDate);
-    const end = ev.endDate
-      ? new Date(ev.endDate)
-      : new Date(start.getTime() + 60 * 60 * 1000);
-    const startH = start.getHours() + start.getMinutes() / 60;
-    const endH = end.getHours() + end.getMinutes() / 60;
-    const clampedStart = Math.max(startH, HOUR_START);
-    const clampedEnd = Math.min(endH, HOUR_END);
-    const top = (clampedStart - HOUR_START) * hourHeight;
-    const height = Math.max((clampedEnd - clampedStart) * hourHeight, 20);
-    return { top, height, startH, endH };
-  };
-
   const formatEventTime = (ev: Event) => {
     const start = new Date(ev.startDate);
     if (!ev.endDate) return timeFormatter.format(start);
     const end = new Date(ev.endDate);
+    if (daysCovered(ev).length > 1) {
+      return `${dayFormatter.format(start)} ${timeFormatter.format(start)} – ${dayFormatter.format(end)} ${timeFormatter.format(end)}`;
+    }
     return `${timeFormatter.format(start)}–${timeFormatter.format(end)}`;
   };
 
@@ -251,7 +224,7 @@ export const WeeklyGrid: React.FC<Props> = ({
                     lineHeight: '1',
                   }}
                 >
-                  {hourFormatter.format(new Date(2000, 0, 1, HOUR_START + i))}
+                  {hourFormatter.format(new Date(2000, 0, 1, hourStart + i))}
                 </div>
               ))}
             </div>
@@ -299,8 +272,9 @@ export const WeeklyGrid: React.FC<Props> = ({
                 )}
 
                 {/* Events */}
-                {eventsByDay[dayIdx].map((ev, evIdx) => {
-                  const { top, height } = placeEvent(ev);
+                {blocksByDay[dayIdx].map(({ event: ev, start, end, column, columns }, evIdx) => {
+                  const top = (start - hourStart) * hourHeight;
+                  const height = Math.max((end - start) * hourHeight, 20);
                   const color = EVENT_COLORS[evIdx % EVENT_COLORS.length];
                   const isSpacious = height >= 44;
                   return (
@@ -313,8 +287,8 @@ export const WeeklyGrid: React.FC<Props> = ({
                       style={{
                         position: 'absolute',
                         top,
-                        left: 2,
-                        right: 2,
+                        left: `calc(${(column * 100) / columns}% + 2px)`,
+                        width: `calc(${100 / columns}% - 4px)`,
                         height,
                         backgroundColor: `${color}22`,
                         border: `1.5px solid ${color}`,
