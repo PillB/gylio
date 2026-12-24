@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useDB, { type SocialPlan, type SocialStep } from '../../../core/hooks/useDB';
 import useAccessibility from '../../../core/hooks/useAccessibility';
+import { useReminderPermission } from '../../reminders/useReminderPermission';
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 
-type NotificationsModule = typeof import('../../../core/device/reminders');
 
 type UseSocialPlansResult = {
   plans: SocialPlan[];
@@ -33,103 +33,13 @@ const parseDateTime = (value: string | null | undefined) => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-const getReminderTriggerSeconds = (dateTime: string | null, reminderMinutesBefore: number | null) => {
-  const start = parseDateTime(dateTime);
-  if (!start || reminderMinutesBefore == null) return null;
-  const reminderAt = new Date(start.getTime() - reminderMinutesBefore * 60 * 1000);
-  const diff = reminderAt.getTime() - Date.now();
-  if (diff <= 0) return null;
-  return Math.floor(diff / 1000);
-};
-
 const useSocialPlans = (): UseSocialPlansResult => {
   const { t, i18n } = useTranslation();
-  const { speak, ttsEnabled } = useAccessibility();
+  const { speak } = useAccessibility();
   const { ready, getSocialPlans, getSocialPlanById, insertSocialPlan, updateSocialPlan, deleteSocialPlan } = useDB();
   const [loading, setLoading] = useState(true);
   const [plans, setPlans] = useState<SocialPlan[]>([]);
-  const notificationModuleRef = useRef<NotificationsModule | null>(null);
-  const reminderIdsRef = useRef<Map<number, string>>(new Map());
-
-  const loadNotificationsModule = useCallback(async (): Promise<NotificationsModule | null> => {
-    if (notificationModuleRef.current) return notificationModuleRef.current;
-
-    const module = await import('../../../core/device/reminders').catch(() => null);
-    if (!module) {
-      console.warn('Notifications are not available in this environment');
-      return null;
-    }
-    notificationModuleRef.current = module;
-    return module;
-  }, []);
-
-  const requestNotificationPermission = useCallback(async () => {
-    const notifications = await loadNotificationsModule();
-    if (!notifications) return false;
-
-    const current = await notifications.getPermissionsAsync();
-    if (current.granted || current.status === 'granted') return true;
-
-    const requested = await notifications.requestPermissionsAsync();
-    return requested.granted || requested.status === 'granted';
-  }, [loadNotificationsModule]);
-
-  /** Cancels the reminder set for a plan, if this page set one (reminders are timers of this page). */
-  const cancelReminder = useCallback(
-    async (planId: number) => {
-      const existingId = reminderIdsRef.current.get(planId);
-      if (!existingId) return;
-      reminderIdsRef.current.delete(planId);
-      const notifications = await loadNotificationsModule();
-      try {
-        await notifications?.cancelScheduledNotificationAsync(existingId);
-      } catch {
-        // Nothing left to cancel.
-      }
-    },
-    [loadNotificationsModule]
-  );
-
-  const scheduleReminder = useCallback(
-    async (plan: SocialPlan) => {
-      const notifications = await loadNotificationsModule();
-      if (!notifications) return;
-
-      const seconds = getReminderTriggerSeconds(plan.dateTime, plan.reminderMinutesBefore);
-      if (seconds == null) {
-        // No reminder any more (removed, or its time has passed): an earlier one must not still fire.
-        await cancelReminder(plan.id);
-        return;
-      }
-
-      const permissionGranted = await requestNotificationPermission();
-      if (!permissionGranted) return;
-
-      const existingId = reminderIdsRef.current.get(plan.id);
-      if (existingId) {
-        try {
-          await notifications.cancelScheduledNotificationAsync(existingId);
-        } catch {
-          // If cancel fails, continue to schedule a new reminder.
-        }
-      }
-
-      try {
-        const notificationId = await notifications.scheduleNotificationAsync({
-          content: {
-            title: t('social.reminderTitle'),
-            body: t('social.reminderBody', { title: plan.title }),
-            sound: ttsEnabled
-          },
-          trigger: { seconds }
-        });
-        reminderIdsRef.current.set(plan.id, notificationId);
-      } catch (error) {
-        console.warn('Unable to schedule social reminder', error);
-      }
-    },
-    [cancelReminder, loadNotificationsModule, requestNotificationPermission, t, ttsEnabled]
-  );
+  const askForReminder = useReminderPermission();
 
   const refreshPlans = useCallback(async () => {
     if (!ready) return;
@@ -179,6 +89,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
     }) => {
       const trimmed = title.trim();
       if (!trimmed) return null;
+      askForReminder(reminderMinutesBefore, dateTime);
 
       try {
         const created = await insertSocialPlan(
@@ -193,7 +104,6 @@ const useSocialPlans = (): UseSocialPlansResult => {
           person
         );
         setPlans((prev) => [created, ...prev]);
-        await scheduleReminder(created);
         await refreshPlans();
         return created;
       } catch (error) {
@@ -201,16 +111,16 @@ const useSocialPlans = (): UseSocialPlansResult => {
         return null;
       }
     },
-    [insertSocialPlan, refreshPlans, scheduleReminder]
+    [askForReminder, insertSocialPlan, refreshPlans]
   );
 
   const updatePlan = useCallback(
     async (id: number, updates: Partial<Omit<SocialPlan, 'id'>>) => {
+      askForReminder(updates.reminderMinutesBefore);
       try {
         const updated = await updateSocialPlan(id, updates);
         if (!updated) return null;
         setPlans((prev) => prev.map((entry) => (entry.id === id ? updated : entry)));
-        await scheduleReminder(updated);
         await refreshPlans();
         return updated;
       } catch (error) {
@@ -218,7 +128,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
         return null;
       }
     },
-    [refreshPlans, scheduleReminder, updateSocialPlan]
+    [askForReminder, refreshPlans, updateSocialPlan]
   );
 
   const removePlan = useCallback(
@@ -227,7 +137,6 @@ const useSocialPlans = (): UseSocialPlansResult => {
         const removed = await deleteSocialPlan(id);
         if (removed) {
           setPlans((prev) => prev.filter((plan) => plan.id !== id));
-          await cancelReminder(id);
         }
         return removed;
       } catch (error) {
@@ -235,7 +144,7 @@ const useSocialPlans = (): UseSocialPlansResult => {
         return false;
       }
     },
-    [cancelReminder, deleteSocialPlan]
+    [deleteSocialPlan]
   );
 
   const toggleStep = useCallback(

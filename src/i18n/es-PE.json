@@ -1078,6 +1078,12 @@
   "calendarTaskLinkLabel": "Tarea vinculada",
   "calendarTaskLinkNone": "Sin tarea vinculada",
   "calendarReminderLabel": "Minutos antes del recordatorio",
+  "reminders": {
+    "eventTitle": "Recordatorio de evento",
+    "body": "{{title}} empieza a las {{time}}.",
+    "onlyWhileOpen": "El recordatorio aparece mientras Gylio está abierto.",
+    "blocked": "Las notificaciones de Gylio están desactivadas, así que este recordatorio solo aparece dentro de la app abierta."
+  },
   "calendarAddEvent": "Agregar evento",
   "calendarSaveEvent": "Guardar evento",
   "calendarResetForm": "Reiniciar formulario",
@@ -1663,7 +1669,7 @@
       "location": "¿Dónde ocurre esto? Opcional, pero útil para recordatorios de tiempo de traslado y contexto.",
       "description": "Detalles opcionales — puntos de agenda, notas de preparación, códigos de acceso. Los verás cuando hagas clic en el evento.",
       "taskLink": "Conecta este evento a una tarea existente. Al completar el evento, puede marcar la tarea como hecha también — manteniendo ambas listas sincronizadas.",
-      "reminder": "Recibe una notificación antes de que comience el evento. Especialmente útil para citas que requieren tiempo de traslado o preparación.",
+      "reminder": "Gylio te avisa antes de que empiece el evento mientras esté abierto en una pestaña o como app. No puede avisarte si está cerrado, así que pon también una alarma para lo que no puedas perderte.",
       "addEvent": "Crea un nuevo evento. Darle un horario a una tarea es el paso entre planear y hacer."
     },
     "budget": {

@@ -125,6 +125,7 @@ export const Events = {
   TEMPLATE_SELECTED:               'template_selected',
   FOCUS_SESSION_STARTED:           'focus_session_started',
   FOCUS_SESSION_COMPLETED:         'focus_session_completed',
+  REMINDER_SHOWN:                  'reminder_shown',
 
   // Routines
   ROUTINE_CREATED:                 'routine_created',

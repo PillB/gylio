@@ -1078,6 +1078,12 @@
   "calendarTaskLinkLabel": "Linked task",
   "calendarTaskLinkNone": "No task linked",
   "calendarReminderLabel": "Reminder minutes before",
+  "reminders": {
+    "eventTitle": "Event reminder",
+    "body": "{{title}} starts at {{time}}.",
+    "onlyWhileOpen": "The reminder shows while Gylio is open.",
+    "blocked": "Notifications are off for Gylio, so this reminder only shows inside the open app."
+  },
   "calendarAddEvent": "Add event",
   "calendarSaveEvent": "Save event",
   "calendarResetForm": "Reset form",
@@ -1663,7 +1669,7 @@
       "location": "Where is this happening? Optional, but useful for travel time reminders and context.",
       "description": "Optional details — agenda items, prep notes, access codes. You will see this when you click the event.",
       "taskLink": "Connect this event to an existing task. When you complete the event, it can mark the task done too — keeping both lists in sync.",
-      "reminder": "Get a notification before the event starts. Especially helpful for appointments that need travel time or preparation.",
+      "reminder": "Gylio reminds you before the event starts, as long as it is open in a tab or as an app. It can't reach you when it is closed, so set an alarm too for anything you must not miss.",
       "addEvent": "Create a new calendar event. Giving a task a time slot is the step between planning and doing."
     },
     "budget": {

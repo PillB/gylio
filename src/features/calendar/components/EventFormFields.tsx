@@ -19,14 +19,15 @@ type FieldProps = {
   help: CalendarHelpTopic;
   type?: 'text' | 'datetime-local' | 'number';
   maxLength?: number;
+  hint?: string;
 };
 
-const FormField: React.FC<FieldProps> = ({ form, name, labelKey, help, type = 'text', maxLength }) => {
+const FormField: React.FC<FieldProps> = ({ form, name, labelKey, help, type = 'text', maxLength, hint }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const error = name in VALIDATED_LABELS ? form.errorFor(name as ValidatedField) : '';
   return (
-    <HelpField label={t(labelKey)} help={<CalendarHelp topic={help} />} error={error || undefined} style={fieldStackStyle(theme)} labelStyle={LABEL_STYLE}>
+    <HelpField label={t(labelKey)} help={<CalendarHelp topic={help} />} error={error || undefined} hint={hint} style={fieldStackStyle(theme)} labelStyle={LABEL_STYLE}>
       <input
         type={type}
         maxLength={maxLength}
@@ -70,7 +71,7 @@ const EventFormFields: React.FC<Props> = ({ form, tasks }) => {
           ))}
         </select>
       </HelpField>
-      <FormField form={form} name="reminderMinutesBefore" labelKey="calendarReminderLabel" help="reminder" type="number" />
+      <FormField form={form} name="reminderMinutesBefore" labelKey="calendarReminderLabel" help="reminder" type="number" hint={t('reminders.onlyWhileOpen')} />
     </div>
   );
 };

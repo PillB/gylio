@@ -52,6 +52,7 @@ import { startHealthTelemetry } from './core/analytics/health';
 import { AccountSyncProvider } from './features/account/AccountSyncContext';
 import SyncConflictBanner from './features/account/SyncConflictBanner';
 import { NotFoundPage, RouteErrorPage } from './features/routeProblem/RouteProblem';
+import ReminderWatcher from './features/reminders/ReminderWatcher';
 
 // Phones reach feedback from Settings → Report a bug or idea, so the header stays one line. A build with nowhere to
 // send a report (reportsEnabled in serverFeatures.ts: GitHub Pages) shows no button that cannot send.
@@ -464,6 +465,7 @@ function TabsLayout() {
         activeKey={location.pathname.replace('/', '') || 'tasks'}
         onNavigate={(key) => navigate(`/${key}`)}
       />
+      <ReminderWatcher />
       <main>
         <WelcomeBackBanner />
         <TrialBanner />
