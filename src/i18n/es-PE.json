@@ -366,6 +366,10 @@
   "settingsAnimationLabel": "Permitir animaciones",
   "settingsAnimationHelper": "Desactiva animaciones no esenciales para mantener la interfaz tranquila.",
   "budget": {
+    "duplicate": {
+      "notice": "{{month}} tiene {{count}} presupuestos, probablemente creados en dispositivos distintos. Solo se muestra uno.",
+      "combine": "Combinarlos"
+    },
     "title": "Presupuesto",
     "placeholder": "Planifica el mes: lo que entra, para qué es cada parte y lo que gastaste.",
     "debtSnowball": "Proyecciones de pago con método bola de nieve y coaching de presupuesto aparecerán aquí.",

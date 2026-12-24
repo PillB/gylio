@@ -168,6 +168,7 @@ const BudgetView = () => {
             onRevealErrors={() => data.setMonthTouched(true)}
             onDelete={data.deleteActiveBudget}
             onCopy={data.copyMonth}
+            onCombine={data.combineMonth}
           />
           <div style={columnsStyle}>
             {quickAddFirst && transactionSection}

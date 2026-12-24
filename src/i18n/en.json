@@ -366,6 +366,10 @@
   "settingsAnimationLabel": "Allow animations",
   "settingsAnimationHelper": "Disable non-essential animations to keep the interface calm.",
   "budget": {
+    "duplicate": {
+      "notice": "{{month}} has {{count}} budgets, probably started on different devices. Only one is shown.",
+      "combine": "Combine them"
+    },
     "title": "Budget",
     "placeholder": "Plan the month: what comes in, what each part is for, and what you spent.",
     "debtSnowball": "Debt snowball coaching and payoff projections will appear here alongside your budget overview.",

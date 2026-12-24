@@ -18,6 +18,7 @@ type Props = {
   onRevealErrors: () => void;
   onDelete: () => Promise<boolean>;
   onCopy: (source: Budget) => Promise<boolean>;
+  onCombine: () => Promise<boolean>;
 };
 
 type ConfirmProps = { month: string; onConfirm: () => void; onCancel: () => void };
@@ -47,6 +48,23 @@ const DeleteConfirm: React.FC<ConfirmProps> = ({ month, onConfirm, onCancel }) =
         <SecondaryButton compact onClick={onCancel}>
           {t('cancelLabel', 'Cancel')}
         </SecondaryButton>
+      </div>
+    </div>
+  );
+};
+
+/** One button per month, however many budgets the month has. */
+const onePerMonth = (budgets: Budget[]): Budget[] => [...new Map(budgets.map((budget) => [budget.month, budget])).values()];
+
+const DuplicateMonth: React.FC<{ count: number; month: string; onCombine: Props['onCombine'] }> = ({ count, month, onCombine }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  if (count < 2) return null;
+  return (
+    <div role="status" style={{ display: 'grid', gap: theme.spacing.xs, padding: theme.spacing.sm, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}>
+      <span>{t('budget.duplicate.notice', { month, count })}</span>
+      <div>
+        <SecondaryButton onClick={() => void onCombine()}>{t('budget.duplicate.combine')}</SecondaryButton>
       </div>
     </div>
   );
@@ -92,6 +110,7 @@ const BudgetMonthSection: React.FC<Props> = ({
   onRevealErrors,
   onDelete,
   onCopy,
+  onCombine,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -125,13 +144,16 @@ const BudgetMonthSection: React.FC<Props> = ({
       />
       {budgets.length > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.xs}px` }}>
-          {[...budgets].sort((a, b) => b.month.localeCompare(a.month)).map((budget) => (
-            <ToggleButton key={budget.id} selected={budget.id === activeId} onClick={() => onSelect(budget)}>
+          {onePerMonth(budgets).sort((a, b) => b.month.localeCompare(a.month)).map((budget) => (
+            <ToggleButton key={budget.month} selected={budget.month === activeBudget?.month} onClick={() => onSelect(budget)}>
               {budget.month}
             </ToggleButton>
           ))}
         </div>
       ) : null}
+      {activeBudget && (
+        <DuplicateMonth count={budgets.filter((budget) => budget.month === activeBudget.month).length} month={activeBudget.month} onCombine={onCombine} />
+      )}
       <CopyPreviousMonth source={copySource(budgets, monthInput)} onCopy={onCopy} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.sm}px` }}>
         <PrimaryButton onClick={handleOpen}>{t('budget.openBudget', 'Open budget')}</PrimaryButton>

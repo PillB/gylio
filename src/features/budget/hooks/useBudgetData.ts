@@ -3,6 +3,7 @@ import useDB, { type Budget, type Debt, type Transaction } from '../../../core/h
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import { getDefaultBudgetMonth } from '../../../core/utils/date';
 import { withCheckup } from '../utils/budgetTotals';
+import { combineBudgets } from '../utils/combineBudgets';
 
 type IncomeEntry = Budget['income'][number];
 type CategoryEntry = Budget['categories'][number];
@@ -157,6 +158,20 @@ export const useBudgetData = () => {
       categories: budget.categories.length ? budget.categories : source.categories.map((entry) => ({ ...entry })),
     }));
 
+  /** Makes one budget of the two or more that exist for the month on screen (combineBudgets.ts). */
+  const combineMonth = () => {
+    if (!activeBudget) return Promise.resolve(false);
+    const others = budgets.filter((budget) => budget.month === activeBudget.month && budget.id !== activeBudget.id);
+    return patchBudget('combine budgets', () => combineBudgets(activeBudget, others), activeBudget).then(async (saved) => {
+      // The extra ones go only after every line is safely in the one that stays.
+      if (!saved) return false;
+      for (const other of others) {
+        if (await db.deleteBudget(other.id)) setBudgets(withoutId(other.id));
+      }
+      return true;
+    });
+  };
+
   const addCategory = (entry: CategoryEntry) =>
     patchBudget('add category', (budget) => ({ categories: [...budget.categories, entry] }));
 
@@ -278,6 +293,7 @@ export const useBudgetData = () => {
     restoreIncome: (budgetId: number, index: number, entry: IncomeEntry) => restoreLine('income', budgetId, index, entry),
     addCategory,
     copyMonth,
+    combineMonth,
     addCategories,
     removeCategory,
     restoreCategory: (budgetId: number, index: number, entry: CategoryEntry) => restoreLine('categories', budgetId, index, entry),

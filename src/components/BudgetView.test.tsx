@@ -168,6 +168,16 @@ describe('BudgetView', () => {
     expect(screen.getByRole('button', { name: 'budget.copyFrom {"month":"2026-09"}' })).toBeTruthy();
   });
 
+  it('shows one button for a month two devices both started, and combines the two when asked', async () => {
+    db.budgets = [seedBudget(), { id: 2, month: '2026-09', income: [{ source: 'Side work', amount: 500 }], categories: [] }];
+    await renderLoaded();
+    expect(screen.getAllByRole('button', { name: '2026-09' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'budget.duplicate.combine' }));
+    await waitFor(() => expect(deleteBudget).toHaveBeenCalledWith(2));
+    expect(updateBudget.mock.calls[0]).toEqual([1, { income: [{ source: 'Salary', amount: 3000 }, { source: 'Side work', amount: 500 }], categories: seedBudget().categories }]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'budget.duplicate.combine' })).toBeNull());
+  });
+
   it('blocks invalid income and shows inline errors without saving', async () => {
     await renderLoaded();
     fireEvent.click(screen.getByText('budget.addIncome'));
