@@ -81,6 +81,7 @@
     "planLink": "Tu plan",
     "adminLink": "Consola de administración"
   },
+  "errorNoAccess": "Solo se pueden enviar reportes desde una cuenta con acceso, así que este no se envió. Tu texto sigue aquí. Puedes enviarlo por correo a support@gylio.app.",
   "errorRateLimited": "Enviaste varios reportes en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
   "errorTooShort": "Agrega un poco más: un resumen de al menos 3 caracteres y una descripción de al menos 10."
 }
