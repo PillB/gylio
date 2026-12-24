@@ -48,8 +48,10 @@ type Translate = ReturnType<typeof useTranslation>['t'];
 
 /** Upcoming and Backlog hold back what was finished on earlier days until it is asked for. */
 const splitFinished = <T extends Parameters<typeof finishedEarlier>[0]>(tasks: T[], view: ViewFilter, todayKey: string, showAll: boolean) => {
-  const finished = view === 'backlog' || view === 'upcoming' ? tasks.filter((task) => finishedEarlier(task, todayKey)) : [];
-  return { filteredTasks: showAll ? tasks : tasks.filter((task) => !finished.includes(task)), finishedCount: finished.length };
+  if (view !== 'backlog' && view !== 'upcoming') return { filteredTasks: tasks, finishedCount: 0 };
+  // One pass each: a year of finished tasks made "is it in the finished list" cost millions of comparisons a draw.
+  const rest = tasks.filter((task) => !finishedEarlier(task, todayKey));
+  return { filteredTasks: showAll ? tasks : rest, finishedCount: tasks.length - rest.length };
 };
 
 const FinishedToggle: React.FC<{ count: number; shown: boolean; onToggle: () => void }> = ({ count, shown, onToggle }) => {
