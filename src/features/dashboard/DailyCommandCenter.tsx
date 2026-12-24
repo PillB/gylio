@@ -129,7 +129,7 @@ interface TaskRowProps {
 }
 
 const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isDone = !isIncomplete(task);
 
   const priorityColors: Record<string, string> = {
@@ -201,7 +201,7 @@ const TaskRow: React.FC<TaskRowProps> = ({ task, onComplete, theme }) => {
             fontFamily: theme.typography?.body?.family,
           }}
         >
-          {parseScheduled((task.dueDate ?? task.plannedDate) as string).toLocaleDateString(undefined, {
+          {parseScheduled((task.dueDate ?? task.plannedDate) as string).toLocaleDateString(i18n.language, {
             month: 'short',
             day: 'numeric',
           })}
@@ -356,12 +356,12 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
   const dateLabel = useMemo(
     () =>
-      new Date(`${todayKey}T00:00`).toLocaleDateString(undefined, {
+      new Date(`${todayKey}T00:00`).toLocaleDateString(i18n.language, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
       }),
-    [todayKey],
+    [todayKey, i18n.language],
   );
 
   const eventTimeLabel = useMemo(() => {

@@ -84,6 +84,7 @@ vi.mock('react-i18next', () => ({
       options && typeof options === 'object' && Object.keys(options).length
         ? `${key} ${JSON.stringify(options)}`
         : key,
+    i18n: { language: 'en' },
   }),
 }));
 

@@ -181,7 +181,7 @@ export default function RecurringReliabilityPanel({
   onRepair,
   onManualCheck,
 }: PanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
 
   const anyFailures = rows.some((r) => r.meta.failureCount > 0);
@@ -197,7 +197,7 @@ export default function RecurringReliabilityPanel({
   }, [onRepair]);
 
   const formattedCheckTime = lastGlobalCheckAt
-    ? new Date(lastGlobalCheckAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? new Date(lastGlobalCheckAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
     : null;
 
   // ── Empty state ──────────────────────────────────────────────────────────
