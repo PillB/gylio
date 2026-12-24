@@ -16,7 +16,7 @@ type Props = {
   onRemove: (index: number) => void;
 };
 
-const RemainingPanel: React.FC<{ remaining: number }> = ({ remaining }) => {
+const RemainingPanel: React.FC<{ remaining: number; hasIncome: boolean }> = ({ remaining, hasIncome }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   return (
@@ -32,7 +32,12 @@ const RemainingPanel: React.FC<{ remaining: number }> = ({ remaining }) => {
         {t('budget.remainingLabel', 'Remaining')}
         <BudgetTooltip about={t('budget.remainingLabel', 'Remaining')} content={t('budget.remainingExplain', 'The gap between what you earn and what you\'ve allocated. Your goal: reach zero before the month ends — not by spending more, but by planning more.')} />
       </div>
-      <div style={{ color: remaining === 0 ? theme.colors.primary : theme.colors.warningStrong }}>{remaining.toFixed(2)}</div>
+      {/* With no income yet, a negative balance only says the plan exists; show what is planned instead of an alarm. */}
+      {!hasIncome && remaining < 0 ? (
+        <div>{t('budget.remainingNoIncome', { planned: (-remaining).toFixed(2), defaultValue: 'Add income to see what is left. Planned so far: {{planned}}.' })}</div>
+      ) : (
+        <div style={{ color: remaining === 0 ? theme.colors.primary : theme.colors.warningStrong }}>{remaining.toFixed(2)}</div>
+      )}
       <small>{t('budget.remainingHint', 'Remaining should reach 0 for a zero-based budget.')}</small>
     </div>
   );
@@ -56,7 +61,7 @@ const IncomeSection: React.FC<Props> = ({ income, remaining, onAdd, onRemove }) 
       <SectionHeading tooltip={t('budget.zeroBasedExplain', 'Zero-based budgeting: give every dollar of income a category. When Remaining is zero, all of your income has a plan.')}>
         {t('budget.incomeHeading', 'Income')}
       </SectionHeading>
-      <RemainingPanel remaining={remaining} />
+      <RemainingPanel remaining={remaining} hasIncome={income.length > 0} />
       <div style={stackStyle(theme)}>
         <BudgetInput
           label={t('budget.incomeSourceLabel', 'Income source')}

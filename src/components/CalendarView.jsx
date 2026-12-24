@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../core/context/ThemeContext';
+import { useToast } from '../core/context/ToastContext';
 import SectionCard from './SectionCard.jsx';
 import { WeeklyGrid } from '../features/calendar/components/WeeklyGrid';
 import CalendarToolbar from '../features/calendar/components/CalendarToolbar';
@@ -35,6 +36,13 @@ const CalendarView = () => {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const data = useCalendarData();
+  const { success: showSuccess } = useToast();
+  // The new event lands below the form, out of sight on a phone: say it was saved.
+  const createEventWithNotice = async (payload) => {
+    const saved = await data.createEvent(payload);
+    if (saved) showSuccess(t('calendarEventSaved', 'Event saved.'));
+    return saved;
+  };
   const phoneDefault = useLayoutVariant('calendar_default_phone', {
     shown: typeof window !== 'undefined' && window.innerWidth < WEEK_VIEW_MIN_WIDTH,
   });
@@ -114,7 +122,7 @@ const CalendarView = () => {
         )}
       </div>
       <div style={{ display: 'grid', gap: `${theme.spacing.md}px`, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        <AddEventPanel tasks={data.tasks} onCreate={data.createEvent} />
+        <AddEventPanel tasks={data.tasks} onCreate={createEventWithNotice} />
         <SuggestionList suggestions={suggestions} format={format} onSchedule={scheduleSuggestion} />
         <ConvertTaskList
           tasks={availableTasks}
