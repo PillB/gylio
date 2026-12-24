@@ -4,6 +4,7 @@
  * column lists in appData.ts, never from stored text, and every value travels as a parameter.
  */
 import type { Database } from '../db';
+import { discardUnsaved, flushUnsaved } from '../device/localDatabase';
 import { isSyncedTable, type Row } from './appData';
 import type { EntityName } from './types';
 
@@ -16,6 +17,10 @@ export interface LocalStore {
   list(table: EntityName): Promise<Row[]>;
   /** Applies the changes together. Resolves with the new row number of each insert, in the order given. */
   apply(ops: Op[]): Promise<number[]>;
+  /** False while the device cannot store what it was given (storage full). Absent: it always can. */
+  saved?(): boolean;
+  /** Drops what could not be stored. */
+  discardUnsaved?(): void;
 }
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -44,6 +49,8 @@ export const statementFor = (op: Op): { sql: string; args: unknown[] } => {
 
 /** The app database through the same transaction API the rest of the app uses (SQLite on a phone, the shim on the web). */
 export const createSqlStore = (db: Pick<Database, 'transaction'>): LocalStore => ({
+  saved: flushUnsaved,
+  discardUnsaved,
   list: (table) =>
     new Promise<Row[]>((resolve, reject) => {
       const rows: Row[] = [];

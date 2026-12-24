@@ -1259,6 +1259,10 @@
       "no": "No"
     }
   },
+  "storageFull": {
+    "message": "Este dispositivo no tiene espacio, así que tus últimos cambios no quedaron guardados en él. Libera espacio y vuelve a intentarlo antes de cerrar Gylio.",
+    "retry": "Intentar guardar de nuevo"
+  },
   "sync": {
     "earlier": {
       "show": "Ver versiones anteriores",

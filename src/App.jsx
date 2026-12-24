@@ -45,6 +45,7 @@ import { usePageTitle } from './core/hooks/usePageTitle';
 import DailyCommandCenter from './features/dashboard/DailyCommandCenter';
 import { EntitlementProvider } from './features/billing/EntitlementContext';
 import TrialBanner from './features/billing/TrialBanner';
+import StorageFullNotice from './components/StorageFullNotice';
 import FeedbackButton from './features/feedback/FeedbackButton';
 import { reportsEnabled, serverFeaturesEnabled } from './core/utils/serverFeatures';
 import { installErrorCapture } from './features/feedback/diagnostics';
@@ -472,6 +473,7 @@ function TabsLayout() {
       <ReminderWatcher />
       <TimerAnnouncer />
       <main>
+        <StorageFullNotice />
         <WelcomeBackBanner />
         <TrialBanner />
         <Outlet />

@@ -1259,6 +1259,10 @@
       "no": "No"
     }
   },
+  "storageFull": {
+    "message": "This device is out of storage, so your latest changes are not saved on it. Free up some space, then try again before closing Gylio.",
+    "retry": "Try saving again"
+  },
   "sync": {
     "earlier": {
       "show": "Show earlier versions",
