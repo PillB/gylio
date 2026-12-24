@@ -121,6 +121,7 @@
 | A setting or promise is saved and shown, but nothing acts on it (calendar reminders were never shown; skip-token text described a choice that did not exist) | RT-2026-12-24 | first round | For each saved setting, test the effect, not the save: a test that advances the clock or runs the consumer and sees the outcome. |
 
 ---
+
 ## A/B Experiments Register
 
 | Expt ID | Hypothesis | Primary metric | Control | Treatment | Result | Round | Status |
