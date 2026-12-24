@@ -153,7 +153,8 @@ describe('usage meter and degraded mode', () => {
     expect(health.status).toBe(503);
     expect(await health.json()).toMatchObject({ usageOk: false, database: true });
     await reset();
-    expect((await SELF.fetch('https://api.test/api/sync/pull?since=0', { headers: auth })).status).toBe(200);
+    const another = { Authorization: `Bearer ${await token('shed_user_1_next')}` }; // the erased sign-in is shut out for a while
+    expect((await SELF.fetch('https://api.test/api/sync/pull?since=0', { headers: another })).status).toBe(200);
   });
 
   it('sheds on the write allowance and the request allowance too, not only reads', async () => {

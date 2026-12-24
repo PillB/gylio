@@ -29,7 +29,7 @@ const FOCUS_GAP_MS: Record<Source, number> = { server: 0, worker: 10 * 60_000 };
 // The Worker's sign-in gate answers these when it has ended or never granted this person's access. They are
 // the Worker's final word, not an outage: drop any Pro saved on this device, or a revoked endless grant would
 // keep Pro unlocked here for good.
-const DENIED = new Set(['ACCESS_ENDED', 'SIGNUP_CLOSED']);
+const DENIED = new Set(['ACCESS_ENDED', 'ACCOUNT_DELETED', 'SIGNUP_CLOSED']);
 const isDenied = (err: unknown) => typeof err === 'object' && err !== null && DENIED.has(String((err as { code?: unknown }).code));
 const FREE: Entitlement = { plan: 'free', source: null, expiresAt: null, renews: false, isAdmin: false, trial: { eligible: false, endsAt: null }, subscription: null };
 

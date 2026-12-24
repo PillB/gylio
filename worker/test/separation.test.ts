@@ -63,6 +63,8 @@ describe('two accounts never see or change each other', () => {
   });
 
   it('never accepts an owner from the request: a userId in the body or query is ignored', async () => {
+    // B erased the account in the first test, which shuts that sign-in out for a few minutes; use a third person.
+    const B = 'sep_person_c';
     await call(A, '/api/tasks/own-1', { method: 'PUT', body: { title: 'A only' } });
     const hijack = await call(B, '/api/tasks/own-2?userId=sep_person_a', { method: 'PUT', body: { title: 'B text', userId: 'sep_person_a' } });
     expect(hijack.status).toBe(201);

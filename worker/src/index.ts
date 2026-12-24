@@ -16,6 +16,7 @@ import { analyticsAllowed, noteDailyLimitRefusal, recordUsage, retryAfterSeconds
 import { d1Refusal, OVERLOADED_RETRY_SECONDS } from './d1Errors';
 import { ANALYTICS_COLUMNS, toSummaryEvent, type AnalyticsRow } from './analyticsQuery';
 import { exportBody } from './exportStream';
+import { markDeleted, sweepDeleted } from './deleted';
 import { pruneAnalytics, type RetentionEnv } from './retention';
 import { errorLogLine } from './errorLog';
 
@@ -467,6 +468,7 @@ app.delete('/api/me', async (c) => {
     c.get('db').prepare('DELETE FROM user_seq WHERE userId = ?', userId),
     c.get('db').prepare('DELETE FROM identities WHERE userId = ?', userId),
     c.get('db').prepare('DELETE FROM feedback_reports WHERE userId = ?', userId),
+    await markDeleted(c.get('db'), { provider: 'clerk', subject: c.get('subject') }, userId),
   ]);
   forgetIdentities(userId);
   return c.body(null, 204);
@@ -649,6 +651,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const db = new MeteredDb(env.DB);
     try {
+      await sweepDeleted(db);
       await pruneAnalytics(env, db);
     } finally {
       recordUsage(env, (p) => ctx.waitUntil(p), { reads: db.reads, writes: db.writes }, false);

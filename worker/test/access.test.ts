@@ -131,6 +131,30 @@ describe('getting in while sign-up is closed', () => {
     expect((await pull('user_revoked', { open: true })).status).toBe(200);
   });
 
+  it('does not bring an erased account back with a token that is still valid', async () => {
+    expect((await pull('user_twice', { open: true })).status).toBe(200);
+    const erased = await accountOf('user_twice');
+    expect((await call('/api/me', 'user_twice', { method: 'DELETE', open: true })).status).toBe(204);
+
+    // Another device still holds a session token: no new account, and nothing is stored.
+    const write = await call('/api/tasks/late', 'user_twice', { method: 'PUT', body: JSON.stringify({ title: 'Late' }), open: true });
+    expect(write.status).toBe(403);
+    expect(await code(write)).toBe('ACCOUNT_DELETED');
+    expect(await accountOf('user_twice')).toBeNull();
+
+    // An isolate that still remembered the account could have written under the old id: the daily cron removes it.
+    await e.DB.prepare("INSERT INTO records (userId, entity, id, data, seq, version, updatedAt, deleted) VALUES (?, 'tasks', 'orphan', '{}', 1, 1, 0, 0)").bind(erased!.userId).run();
+    await e.DB.prepare('UPDATE deleted_accounts SET deletedAt = deletedAt - 3600000').run();
+    const ctx = createExecutionContext();
+    await worker.scheduled!({} as ScheduledController, env as never, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(await e.DB.prepare('SELECT COUNT(*) AS n FROM records WHERE userId = ?').bind(erased!.userId).first('n')).toBe(0);
+    expect(await e.DB.prepare('SELECT COUNT(*) AS n FROM deleted_accounts').first('n')).toBe(0);
+
+    // Later the same sign-in may start again, from empty.
+    expect((await pull('user_twice', { open: true })).status).toBe(200);
+  });
+
   it('lets someone whose access ended erase their data, and stores nothing for a stranger who asks', async () => {
     const { id } = (await (await grant({ subject: 'user_erase', role: 'tester', days: 30 })).json()) as { id: string };
     expect((await call('/api/tasks/mine', 'user_erase', { method: 'PUT', body: JSON.stringify({ title: 'Mine' }) })).status).toBeLessThan(300);
