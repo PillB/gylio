@@ -7,6 +7,7 @@ import { track, Events } from '../../core/analytics';
 import useTasks from '../tasks/hooks/useTasks';
 import DayPlanCard from '../planning/DayPlanCard';
 import { inCents } from '../budget/utils/budgetTotals';
+import { nextEventToday } from './nextEvent';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -217,7 +218,7 @@ interface DailyCommandCenterProps {
 }
 
 const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplified }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
 
   const now = new Date();
@@ -251,21 +252,8 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
       setTasks(sorted.slice(0, 3));
       setPlanTasks(sorted);
 
-      // ── Next calendar event today (after now)
-      const allEvents = await getEvents();
-      const nowMs = Date.now();
-      const todayEvents = allEvents.filter((ev) => {
-        try {
-          const evDate = new Date(ev.startDate);
-          return getLocalDateKey(evDate) === todayKey && evDate.getTime() >= nowMs;
-        } catch {
-          return false;
-        }
-      });
-      todayEvents.sort(
-        (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-      );
-      setNextEvent(todayEvents[0] ?? null);
+      // ── Next calendar event today, or the one going on
+      setNextEvent(nextEventToday(await getEvents(), new Date()));
 
       // ── Budget nudge: this month's category with highest (plannedAmount - spent)
       const budgets = await getBudgets();
@@ -359,14 +347,14 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
   const eventTimeLabel = useMemo(() => {
     if (!nextEvent) return '';
     try {
-      return new Date(nextEvent.startDate).toLocaleTimeString(undefined, {
+      return new Date(nextEvent.startDate).toLocaleTimeString(i18n.language, {
         hour: '2-digit',
         minute: '2-digit',
       });
     } catch {
       return '';
     }
-  }, [nextEvent]);
+  }, [nextEvent, i18n.language]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -523,11 +511,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
                 fontSize: '1.15rem',
               }}
             >
-              {new Intl.NumberFormat(undefined, {
-                style: 'currency',
-                currency: 'USD',
-                maximumFractionDigits: 0,
-              }).format(budgetNudge.remaining)}
+              {budgetNudge.remaining.toFixed(2)}
             </strong>{' '}
             {t('dailyMode.budgetNudgeText', 'remaining in')}{' '}
             <strong>{budgetNudge.category}</strong>

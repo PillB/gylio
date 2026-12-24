@@ -55,6 +55,7 @@ vi.mock('../../core/analytics', () => ({
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
+    i18n: { language: 'en' },
     t: (key: string, fallback?: unknown, vars?: Record<string, string>) =>
       typeof fallback === 'string' ? fallback.replace(/{{(\w+)}}/g, (_, k: string) => vars?.[k] ?? '') : key,
   }),
