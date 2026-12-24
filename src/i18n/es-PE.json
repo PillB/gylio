@@ -328,6 +328,7 @@
     "sourceRequired": "La fuente de ingreso es obligatoria.",
     "durationPositive": "La duración debe ser mayor que cero.",
     "categoryRequired": "La categoría es obligatoria.",
+    "categoryExists": "Ya tienes una categoría con este nombre.",
     "amountPositive": "Ingresa un monto positivo.",
     "invalidNumber": "Ingresa un número válido.",
     "invalidDateTime": "Ingresa una fecha y hora válidas.",

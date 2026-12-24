@@ -328,6 +328,7 @@
     "sourceRequired": "Income source is required.",
     "durationPositive": "Duration must be greater than zero.",
     "categoryRequired": "Category is required.",
+    "categoryExists": "You already have a category with this name.",
     "amountPositive": "Enter a positive amount.",
     "invalidNumber": "Enter a valid number.",
     "invalidDateTime": "Enter a valid date and time.",

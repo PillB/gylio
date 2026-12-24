@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useDB, { type Budget, type Debt, type Transaction } from '../../../core/hooks/useDB';
 import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import { getDefaultBudgetMonth } from '../../../core/utils/date';
+import { withCheckup } from '../utils/budgetTotals';
 
 type IncomeEntry = Budget['income'][number];
 type CategoryEntry = Budget['categories'][number];
@@ -167,12 +168,9 @@ export const useBudgetData = () => {
         )
       : Promise.resolve(false);
 
-  /** Adds diagnostic results as take-home income plus one category per suggested line. */
+  /** Puts the check-up's take-home income and suggested categories into the budget, replacing its earlier answer. */
   const applyDiagnostic = (income: IncomeEntry, categories: CategoryEntry[]) =>
-    patchBudget('apply diagnostic', (budget) => ({
-      income: [...budget.income, income],
-      categories: [...budget.categories, ...categories],
-    }));
+    patchBudget('apply diagnostic', (budget) => withCheckup(budget, income, categories));
 
   const addTransaction = (budget: Budget, entry: NewTransaction, isNeed: boolean) =>
     db

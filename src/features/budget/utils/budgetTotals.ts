@@ -16,6 +16,30 @@ export const sumIncome = (income: BudgetIncome[]): number =>
 export const sumPlanned = (categories: BudgetCategory[]): number =>
   categories.reduce((sum, entry) => sum + entry.plannedAmount, 0);
 
+/** Two category or income names that a person would read as the same one. */
+export const sameName = (a: string, b: string): boolean => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/**
+ * A budget after the check-up: its take-home line and its suggested categories replace the ones with the same name
+ * and are added otherwise. Appending them again doubled the income and every category each time it was run.
+ * A category the person already has keeps its type.
+ */
+export const withCheckup = (
+  budget: { income: BudgetIncome[]; categories: BudgetCategory[] },
+  income: BudgetIncome,
+  suggested: BudgetCategory[],
+): { income: BudgetIncome[]; categories: BudgetCategory[] } => {
+  const kept = budget.categories.map((category) => {
+    const match = suggested.find((entry) => sameName(entry.name, category.name));
+    return match ? { ...category, plannedAmount: match.plannedAmount } : category;
+  });
+  const added = suggested.filter((entry) => !budget.categories.some((category) => sameName(category.name, entry.name)));
+  return {
+    income: [...budget.income.filter((entry) => !sameName(entry.source, income.source)), income],
+    categories: [...kept, ...added],
+  };
+};
+
 export const transactionsForMonth = <T extends BudgetTransaction>(transactions: T[], month: string): T[] =>
   transactions.filter((transaction) => transaction.budgetMonth === month);
 
