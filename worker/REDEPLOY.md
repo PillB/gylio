@@ -25,9 +25,11 @@ a monitor that fails while gylio.app is down must not block the deploy that fixe
 **B4. The Clerk key is on file.** `~/.config/gylio/clerk_publishable_key` holds the `pk_live_` key, or you export
 `VITE_CLERK_PUBLISHABLE_KEY` in the window. It is public; the secret key (`sk_live_`) is never needed.
 
-**B5. Make the deploy token now.** Cloudflare dashboard (account `gylio`), My Profile, API Tokens, Create Token. It
-needs the same rights as for the first deploy: Workers and D1 edit rights on the `gylio` account, limited to that
-account, with an expiry of tomorrow. Copy it; you paste it at a hidden prompt in D1 and delete it in D3. Have the
+**B5. Make the deploy token now.** It must be an **Account API token** (Cloudflare dashboard, account `gylio`, Manage
+Account, Account API Tokens, Create Token), not a user token from My Profile: the script checks it at Cloudflare's
+account endpoint, which refuses user tokens even when they are valid. Use the Edit Cloudflare Workers template and add
+Account, D1, Edit. The site is a custom domain, so if the deploy cannot attach `gylio.app` add Zone, DNS, Edit and Zone,
+Zone, Read for that domain. Limit it to the `gylio` account, with an expiry of tomorrow. Copy it; you paste it at a hidden prompt in D1 and delete it in D3. Have the
 account id ready too (Workers & Pages, right-hand column).
 
 ## D1. Run it
@@ -71,7 +73,7 @@ want="$(git rev-parse --short HEAD)"; got="$(curl -fsS https://gylio.app/deploym
 ## D3. Delete the token
 
 The run ends with `Last step: roll (regenerate) the deploy token in the Cloudflare dashboard and close this window.`
-Delete the token you made in B5 (My Profile, API Tokens, the three dots, Delete), then close the Terminal window so
+Delete the token you made in B5 (Manage Account, Account API Tokens, the three dots, Delete), then close the Terminal window so
 nothing keeps it in memory.
 
 ## Going back (R1 to R3)
