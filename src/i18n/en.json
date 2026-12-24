@@ -344,7 +344,6 @@
     "reminderTooFar": "Choose a reminder up to 4 weeks (40,320 minutes) before."
   },
   "calendar": "Calendar",
-  "calendarEventSaved": "Event saved.",
   "theme": {
     "light": "Light",
     "dark": "Dark",
@@ -368,7 +367,6 @@
     "incomeHeading": "Income",
     "debtsOptional": "Debt payoff (optional)",
     "remainingLabel": "Remaining",
-    "remainingNoIncome": "Add income to see what is left. Planned so far: {{planned}}.",
     "remainingHint": "Zero-based budgeting: before the month starts, give every dollar of income a category, until Remaining is 0.",
     "incomeSourceLabel": "Income source",
     "incomeAmountLabel": "Amount",
@@ -1258,7 +1256,7 @@
     },
     "detail": {
       "title": "Sync",
-      "upToDate": "Your tasks, calendar and budget are saved to your account. Points and streaks stay on this device.",
+      "upToDate": "Everything is saved to your account.",
       "soon": "Saving your latest changes.",
       "syncing": "Syncing.",
       "signedOut": "Sign in to keep your data in sync across devices. Until then, everything stays on this device.",

@@ -344,7 +344,6 @@
     "reminderTooFar": "Elige un recordatorio de hasta 4 semanas (40 320 minutos) antes."
   },
   "calendar": "Calendario",
-  "calendarEventSaved": "Evento guardado.",
   "theme": {
     "light": "Claro",
     "dark": "Oscuro",
@@ -368,7 +367,6 @@
     "incomeHeading": "Ingresos",
     "debtsOptional": "Plan de pago de deudas (opcional)",
     "remainingLabel": "Restante",
-    "remainingNoIncome": "Agrega ingresos para ver cuánto te queda. Planificado hasta ahora: {{planned}}.",
     "remainingHint": "Presupuesto base cero: antes de que empiece el mes, asigna cada sol de tus ingresos a una categoría, hasta que el Restante llegue a 0.",
     "incomeSourceLabel": "Fuente de ingreso",
     "incomeAmountLabel": "Monto",
@@ -1258,7 +1256,7 @@
     },
     "detail": {
       "title": "Sincronización",
-      "upToDate": "Tus tareas, calendario y presupuesto están guardados en tu cuenta. Los puntos y las rachas se quedan en este dispositivo.",
+      "upToDate": "Todo está guardado en tu cuenta.",
       "soon": "Guardando tus últimos cambios.",
       "syncing": "Sincronizando.",
       "signedOut": "Inicia sesión para mantener tus datos al día en todos tus dispositivos. Mientras tanto, todo se queda en este dispositivo.",
