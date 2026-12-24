@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TaskList from './TaskList';
+import { UNDO_WINDOW_MS } from '../hooks/useDeferredDelete';
 import { getLocalDateKey } from '../../../core/hooks/useClock';
 import { addDaysToKey } from '../utils/taskViews';
 
@@ -346,7 +347,7 @@ describe('TaskList', () => {
     const undo = showSuccess.mock.calls[0][1] as { onClick: () => void };
     act(() => undo.onClick());
     expect(screen.getByText('Water plants')).toBeTruthy();
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
     expect(removeTask).not.toHaveBeenCalled();
   });
 
@@ -356,7 +357,7 @@ describe('TaskList', () => {
     render(<TaskList />);
     fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed / }));
     await act(async () => {
-      vi.advanceTimersByTime(4500);
+      vi.advanceTimersByTime(UNDO_WINDOW_MS);
     });
     expect(removeTask).toHaveBeenCalledWith(1);
   });
@@ -369,10 +370,10 @@ describe('TaskList', () => {
       state.tasks = [makeTask(1, 'Water plants'), makeTask(2, 'Call mum')];
       render(<TaskList />);
       fireEvent.click(screen.getAllByRole('button', { name: /^tasks\.deleteNamed / })[1]);
-      await act(async () => { vi.advanceTimersByTime(4500); });
+      await act(async () => { vi.advanceTimersByTime(UNDO_WINDOW_MS); });
       expect(timer.stopTimer).not.toHaveBeenCalled(); // another task's delete leaves the timer alone
       fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed .*Water plants/ }));
-      await act(async () => { vi.advanceTimersByTime(4500); });
+      await act(async () => { vi.advanceTimersByTime(UNDO_WINDOW_MS); });
       expect(timer.stopTimer).toHaveBeenCalledTimes(1);
     } finally {
       timer.taskId = null;
