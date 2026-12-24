@@ -1,3 +1,4 @@
+import { localDateKey } from '../../../core/utils/dateKey';
 import { parsePlannedDate } from './taskForm';
 import type { EnergyLevel } from './energyTone';
 import { secondsToMinutes } from '../../timetracking/trackedTime';
@@ -55,6 +56,18 @@ export const filterTasksByView = <T extends SchedulableTask>(
   return tasks.filter(
     (task) => matchesView(task, view, todayKey, week) && (energy === 'all' || task.energyRequired === energy)
   );
+};
+
+type Finishable = SchedulableTask & { status: string; updatedAt?: string | null; createdAt?: string | null };
+
+/**
+ * A task ticked off before today, and not planned for later. The Upcoming and Backlog views leave these out until
+ * asked: they piled up for ever, and Upcoming listed finished work under "Overdue".
+ */
+export const finishedEarlier = (task: Finishable, todayKey: string): boolean => {
+  const stamp = task.updatedAt ?? task.createdAt;
+  if ((task.status !== 'completed' && task.status !== 'done') || !stamp) return false;
+  return localDateKey(new Date(stamp)) < todayKey && !(task.plannedDate && task.plannedDate >= todayKey);
 };
 
 export type UpcomingGroup = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later' | 'unscheduled';

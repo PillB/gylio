@@ -12,13 +12,14 @@ import { useClock, getLocalDateKey } from '../../../core/hooks/useClock';
 import { track, Events } from '../../../core/analytics';
 import { listState, useScreenState } from '../../../core/analytics/useScreenState';
 import useTasks from '../hooks/useTasks';
+import { controlStyle } from './taskStyles';
 import { useTaskDraft, type NewTaskInput } from '../hooks/useTaskDraft';
 import { useDeferredDelete, UNDO_WINDOW_MS } from '../hooks/useDeferredDelete';
 import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
 import { chunkTasks } from '../utils/taskForm';
 import {
   addDaysToKey,
-  filterTasksByView,
+  filterTasksByView, finishedEarlier,
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
@@ -44,6 +45,23 @@ const FOCUS_MODE_LIMIT = 3;
 const DEFAULT_TASK_MINUTES = 25;
 
 type Translate = ReturnType<typeof useTranslation>['t'];
+
+/** Upcoming and Backlog hold back what was finished on earlier days until it is asked for. */
+const splitFinished = <T extends Parameters<typeof finishedEarlier>[0]>(tasks: T[], view: ViewFilter, todayKey: string, showAll: boolean) => {
+  const finished = view === 'backlog' || view === 'upcoming' ? tasks.filter((task) => finishedEarlier(task, todayKey)) : [];
+  return { filteredTasks: showAll ? tasks : tasks.filter((task) => !finished.includes(task)), finishedCount: finished.length };
+};
+
+const FinishedToggle: React.FC<{ count: number; shown: boolean; onToggle: () => void }> = ({ count, shown, onToggle }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  if (!count) return null;
+  return (
+    <button type="button" aria-expanded={shown} onClick={onToggle} style={{ ...controlStyle(theme), minHeight: 44, justifySelf: 'start' }}>
+      {shown ? t('tasks.hideFinished') : t('tasks.showFinished', { count })}
+    </button>
+  );
+};
 
 const addedMessage = (t: Translate, plannedDate: string | null, todayKey: string) => {
   if (plannedDate === todayKey) return t('tasks.taskAddedToday', 'Added to Today.');
@@ -204,10 +222,12 @@ const TaskList: React.FC = () => {
   const estimateSamples = useMemo(() => calibrationSamples(tasks), [tasks]);
 
   const formatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }), [i18n.language]);
-  const filteredTasks = useMemo(
+  const [showFinished, setShowFinished] = useState(false);
+  const inView = useMemo(
     () => filterTasksByView(tasks.filter((task) => !hiddenIds.has(task.id)), viewFilter, energyFilter, todayKey),
     [tasks, hiddenIds, viewFilter, energyFilter, todayKey]
   );
+  const { filteredTasks, finishedCount } = useMemo(() => splitFinished(inView, viewFilter, todayKey, showFinished), [inView, viewFilter, todayKey, showFinished]);
   const upcomingGroups = useMemo(
     () => (viewFilter === 'upcoming' ? groupUpcomingTasks(filteredTasks, todayKey) : null),
     [filteredTasks, todayKey, viewFilter]
@@ -323,6 +343,7 @@ const TaskList: React.FC = () => {
             onAdd={focusTitle}
           />
         </div>
+        <FinishedToggle count={finishedCount} shown={showFinished} onToggle={() => setShowFinished((open) => !open)} />
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>
       {win && (
