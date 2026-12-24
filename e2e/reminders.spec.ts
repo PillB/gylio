@@ -36,8 +36,8 @@ test('an event with a reminder that is due is announced once, also after a reloa
   await page.goto('./calendar');
   await page.getByRole('button', { name: 'Add event', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill('Dentist');
-  await page.getByLabel('Start', { exact: true }).fill(await inMinutes(page, 10));
-  await page.getByLabel('Reminder minutes before').fill('15');
+  await page.getByLabel('Start time', { exact: true }).fill(await inMinutes(page, 10));
+  await page.getByLabel('Reminder minutes before', { exact: true }).fill('15');
   await expect(page.getByText('The reminder shows while Gylio is open.')).toBeVisible();
   await page.getByRole('button', { name: 'Save event' }).click();
 
