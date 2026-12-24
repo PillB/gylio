@@ -131,6 +131,22 @@ describe('getting in while sign-up is closed', () => {
     expect((await pull('user_revoked', { open: true })).status).toBe(200);
   });
 
+  it('lets someone whose access ended erase their data, and stores nothing for a stranger who asks', async () => {
+    const { id } = (await (await grant({ subject: 'user_erase', role: 'tester', days: 30 })).json()) as { id: string };
+    expect((await call('/api/tasks/mine', 'user_erase', { method: 'PUT', body: JSON.stringify({ title: 'Mine' }) })).status).toBeLessThan(300);
+    const account = await accountOf('user_erase');
+    await revoke(id);
+    expect(await code(await pull('user_erase'))).toBe('ACCESS_ENDED');
+
+    expect((await call('/api/me', 'user_erase', { method: 'DELETE' })).status).toBe(204);
+    expect(await accountOf('user_erase')).toBeNull();
+    const left = await e.DB.prepare('SELECT COUNT(*) AS n FROM records WHERE userId = ?').bind(account!.userId).first<{ n: number }>();
+    expect(left?.n).toBe(0);
+
+    expect((await call('/api/me', 'user_stranger', { method: 'DELETE' })).status).toBe(204);
+    expect(await accountOf('user_stranger')).toBeNull();
+  });
+
   it('ends access when the grant expires, and an expired grant lets no one new in', async () => {
     await e.DB.prepare(
       "INSERT INTO access_grants (id, target, emailHint, role, note, createdAt, createdBy, expiresAt) VALUES ('g_old', 'subject:user_expired', NULL, 'tester', NULL, 1, 'admin_one', 2)",

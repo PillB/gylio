@@ -31,6 +31,24 @@
     "keepDevice": "Keep this device's data",
     "undoHint": "Using your account's data keeps this device's data as a backup you can restore from Settings."
   },
+  "delete": {
+    "heading": "Delete account",
+    "intro": "Erases your account and what is saved in it. This cannot be undone.",
+    "open": "Delete my account",
+    "confirmTitle": "Delete your account for good?",
+    "server": "Deleted from our servers: your synced tasks, calendar, budgets, transactions, debts and the reports you sent.",
+    "signIn": "Your sign-in is removed, so you are signed out everywhere.",
+    "device": "Your data on this device is removed too. Other devices keep their own copy until you remove it there.",
+    "stays": "Not deleted: anonymous usage counts, which are not linked to you, emails you sent us, and the record of any invitation an administrator made for you. Write to {{email}} about the emails or the invitation.",
+    "understand": "I understand this cannot be undone.",
+    "confirm": "Delete my account permanently",
+    "busy": "Deleting your account…",
+    "failed": "Nothing was deleted. Check your connection and try again.",
+    "signInLeft": "Your saved data was deleted from our servers, but your sign-in is still there. Press Finish deleting, or email {{email}}.",
+    "unfinished": "Deleting your account was not finished. Syncing is paused on this device.",
+    "finish": "Finish deleting",
+    "byEmail": "To delete your account, email {{email}} from the address you signed in with."
+  },
   "signOut": {
     "heading": "Sign out",
     "intro": "Signing out keeps your data on this device, so it's here when you sign in again, even offline. On a shared or borrowed device, remove it instead.",
