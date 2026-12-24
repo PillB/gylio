@@ -9,8 +9,8 @@ import { canNotify, showSystemNotification } from './notify';
 import { rememberShown, shownKeys } from './shownReminders';
 
 export const CHECK_EVERY_MS = 20_000;
-/** The reminder stays on screen long enough to be seen by someone who looked away. */
-const TOAST_MS = 5 * 60_000;
+/** A reminder stays until it is closed: someone who looked away must still find it. */
+const UNTIL_CLOSED = Number.POSITIVE_INFINITY;
 
 const whenText = (startsAt: number, now: number, language: string): string => {
   const start = new Date(startsAt);
@@ -51,7 +51,7 @@ const ReminderWatcher = (): null => {
       rememberShown(reminder.key, reminder.startsAt, now);
       const heading = translate(reminder.kind === 'social' ? 'social.reminderTitle' : 'reminders.eventTitle');
       const body = translate('reminders.body', { title: reminder.title, time: whenText(reminder.startsAt, now, language) });
-      toast(`${heading}: ${body}`, TOAST_MS);
+      toast(`${heading}: ${body}`, UNTIL_CLOSED);
       const system = await showSystemNotification(heading, { body, tag: reminder.key, silent: reminder.kind === 'social' && !sound });
       track(Events.REMINDER_SHOWN, { kind: reminder.kind, system });
     };

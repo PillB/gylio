@@ -119,8 +119,8 @@ const ToastEntry: React.FC<{ toast: ToastItem; onDismiss: (id: string) => void }
         onClick={dismiss}
         aria-label={t('shell.dismissNotification')}
         style={{
-          width: 20,
-          height: 20,
+          width: 24,
+          height: 24,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

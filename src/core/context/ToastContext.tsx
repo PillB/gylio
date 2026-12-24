@@ -26,7 +26,7 @@ export interface ToastItem {
   id: string;
   message: string;
   type: ToastType;
-  duration: number; // ms
+  duration: number; // ms; Infinity keeps it until the person closes it
   action?: ToastAction;
 }
 
@@ -70,10 +70,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearTimeout(timers.current[t.id]);
         delete timers.current[t.id];
       });
-      const next = [...toastsRef.current.filter((t) => !repeats(t)).slice(-4), item]; // max 5 toasts at once
+      // Max 5 at once: the oldest passing message makes room first, so it never pushes out one that waits to be closed.
+      const next = [...toastsRef.current.filter((t) => !repeats(t)), item];
+      while (next.length > 5) {
+        const passing = next.findIndex((t) => Number.isFinite(t.duration));
+        next.splice(Math.max(passing, 0), 1);
+      }
       toastsRef.current = next;
       setToasts(next);
 
+      // setTimeout treats Infinity as zero, so a toast that stays gets no timer at all.
+      if (!Number.isFinite(opts.duration)) return id;
       timers.current[id] = setTimeout(() => {
         toastsRef.current = toastsRef.current.filter((t) => t.id !== id);
         setToasts(toastsRef.current);
