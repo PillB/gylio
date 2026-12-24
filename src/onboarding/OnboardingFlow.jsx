@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { useTranslation } from 'react-i18next';
 import useOnboardingFlow, { stepOrder } from '../hooks/useOnboardingFlow.jsx';
@@ -32,12 +32,27 @@ function OnboardingFlow({ onComplete }) {
   const CurrentStepComponent = useMemo(() => stepComponents[stepKey], [stepKey]);
   const stepPredictableNote = t(`onboarding.predictableSteps.${stepKey}`);
 
+  // A new step starts at its top, with its title focused and announced. It used to open wherever the last step's
+  // button had been, part-way down, with the title out of sight.
+  const titleRef = useRef(null);
+  // At once, also where motion is allowed and the page scrolls smoothly (jsdom has no scrollTo).
+  const toTop = () => document.documentElement.scrollTo?.({ top: 0, behavior: 'instant' });
+  const shownStep = useRef(stepKey);
+  useEffect(() => {
+    if (shownStep.current === stepKey) return;
+    shownStep.current = stepKey;
+    toTop();
+    titleRef.current?.focus({ preventScroll: true });
+  }, [stepKey]);
+
   const handleNext = () => {
     if (!validators[stepKey](selections[stepKey])) return;
 
     const isFinalStep = currentStep >= stepOrder.length - 1;
     completeStep();
-    if (isFinalStep) onComplete(selections);
+    if (!isFinalStep) return;
+    toTop();
+    onComplete(selections);
   };
 
   const progressLabel = t('onboarding.progress', {
@@ -70,7 +85,7 @@ function OnboardingFlow({ onComplete }) {
 
       <header>
         <p style={{ margin: 0, color: theme.colors.primary, fontWeight: 600 }}>{progressLabel}</p>
-        <h2 style={{ margin: '0.25rem 0', lineHeight: 1.25 }}>{t(`onboarding.${stepKey}.title`)}</h2>
+        <h2 ref={titleRef} tabIndex={-1} style={{ margin: '0.25rem 0', lineHeight: 1.25 }}>{t(`onboarding.${stepKey}.title`)}</h2>
         <p style={{ margin: 0, color: theme.colors.muted }}>{t(`onboarding.${stepKey}.subtitle`)}</p>
       </header>
 
