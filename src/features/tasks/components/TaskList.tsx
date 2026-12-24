@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import SectionCard from '../../../components/SectionCard.jsx';
-import WinCard from '../../../components/WinCard';
+import Celebration from '../../../components/Celebration';
 import EmptyStateAction from '../../../components/EmptyStateAction';
 import { useTheme } from '../../../core/context/ThemeContext';
 import { useTaskTimer } from '../../../core/context/TaskTimerContext';
@@ -90,6 +90,9 @@ const firstDoneMessage = (t: Translate) =>
 
 /** The win card's second line: its usual sentence, or the first-finished one. Kept out of TaskList for its complexity. */
 const winSublabel = (t: Translate, first: boolean) => (first ? firstDoneMessage(t) : undefined);
+
+/** Said instead of the card when Gamification is off. */
+const quietWin = (t: Translate, first: boolean) => (first ? firstDoneMessage(t) : t('win.allTasksDone.sub'));
 
 /** The very first task gets one more, unannounced sentence after the usual confirmation. */
 const firstAddedMessage = (t: Translate, added: string) =>
@@ -364,7 +367,8 @@ const TaskList: React.FC = () => {
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>
       {win && (
-        <WinCard
+        <Celebration
+          quiet={quietWin(t, win.first)}
           type="all_tasks_done"
           label={t('tasks.allTodayDone', 'All {{count}} tasks done today', { count: filteredTasks.length })}
           sublabel={winSublabel(t, win.first)}
