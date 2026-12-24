@@ -6,6 +6,7 @@ import { useOnDataChanged } from '../../core/hooks/useOnDataChanged';
 import { track, Events } from '../../core/analytics';
 import useTasks from '../tasks/hooks/useTasks';
 import DayPlanCard from '../planning/DayPlanCard';
+import { inCents } from '../budget/utils/budgetTotals';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -278,7 +279,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
       const monthSpent: Record<string, number> = {};
       for (const tx of transactions) {
         if (tx.budgetMonth !== monthKey) continue;
-        monthSpent[tx.categoryName] = (monthSpent[tx.categoryName] ?? 0) + tx.amount;
+        monthSpent[tx.categoryName] = inCents((monthSpent[tx.categoryName] ?? 0) + tx.amount);
       }
 
       let bestCategory: string | null = null;
@@ -286,7 +287,7 @@ const DailyCommandCenter: React.FC<DailyCommandCenterProps> = ({ onExitSimplifie
 
       for (const cat of currentBudget?.categories ?? []) {
         const spent = monthSpent[cat.name] ?? 0;
-        const remaining = (cat.plannedAmount ?? 0) - spent;
+        const remaining = inCents((cat.plannedAmount ?? 0) - spent);
         if (remaining > bestRemaining) {
           bestRemaining = remaining;
           bestCategory = cat.name;

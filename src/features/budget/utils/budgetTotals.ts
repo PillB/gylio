@@ -10,11 +10,21 @@ export type TypeTotals = Record<CategoryType, number>;
 
 const emptyTotals = (): TypeTotals => ({ NEED: 0, WANT: 0, GOAL: 0, DEBT: 0 });
 
+/**
+ * Money is added as floating point and rounded back to cents. Without this, 33.40 + 33.30 + 33.30 fell a hair short
+ * of 100 (a plan that balances showed as not balanced), and 0.10 + 0.20 read as over a 0.30 plan.
+ */
+export const inCents = (amount: number): number => Math.round(amount * 100) / 100;
+
 export const sumIncome = (income: BudgetIncome[]): number =>
-  income.reduce((sum, entry) => sum + entry.amount, 0);
+  inCents(income.reduce((sum, entry) => sum + entry.amount, 0));
 
 export const sumPlanned = (categories: BudgetCategory[]): number =>
-  categories.reduce((sum, entry) => sum + entry.plannedAmount, 0);
+  inCents(categories.reduce((sum, entry) => sum + entry.plannedAmount, 0));
+
+/** Income not yet given to a category. Zero when the plan balances. */
+export const remainingToPlan = (income: BudgetIncome[], categories: BudgetCategory[]): number =>
+  inCents(sumIncome(income) - sumPlanned(categories));
 
 /** Two category or income names that a person would read as the same one. */
 export const sameName = (a: string, b: string): boolean => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
@@ -45,13 +55,13 @@ export const transactionsForMonth = <T extends BudgetTransaction>(transactions: 
 
 export const plannedByType = (categories: BudgetCategory[]): TypeTotals =>
   categories.reduce((totals, category) => {
-    totals[category.type] += category.plannedAmount;
+    totals[category.type] = inCents(totals[category.type] + category.plannedAmount);
     return totals;
   }, emptyTotals());
 
 export const actualByCategory = (transactions: BudgetTransaction[]): Map<string, number> =>
   transactions.reduce(
-    (map, transaction) => map.set(transaction.categoryName, (map.get(transaction.categoryName) ?? 0) + transaction.amount),
+    (map, transaction) => map.set(transaction.categoryName, inCents((map.get(transaction.categoryName) ?? 0) + transaction.amount)),
     new Map<string, number>()
   );
 
@@ -60,7 +70,7 @@ export const actualByType = (categories: BudgetCategory[], transactions: BudgetT
   const typeByName = new Map(categories.map((category) => [category.name, category.type]));
   return transactions.reduce((totals, transaction) => {
     const type = typeByName.get(transaction.categoryName);
-    if (type) totals[type] += transaction.amount;
+    if (type) totals[type] = inCents(totals[type] + transaction.amount);
     return totals;
   }, emptyTotals());
 };

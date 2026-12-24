@@ -129,3 +129,16 @@ describe('withCheckup', () => {
     });
   });
 });
+
+describe('adding money', () => {
+  const planned = (amount: number) => ({ name: `c${amount}`, type: 'NEED' as const, plannedAmount: amount });
+
+  it('gives exactly the total of amounts that do not add exactly in floating point', () => {
+    expect(sumPlanned([planned(33.4), planned(33.3), planned(33.3)])).toBe(100);
+  });
+
+  it('does not call a category over its plan when it is exactly spent', () => {
+    const spent = actualByCategory([0.1, 0.2].map((amount) => ({ budgetMonth: '2026-10', categoryName: 'Bus', amount })));
+    expect(categoryProgress(0.3, spent.get('Bus') ?? 0).status).toBe('warning');
+  });
+});
