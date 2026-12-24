@@ -42,7 +42,7 @@ const fakeEngine = (initial: SyncSnapshot) => {
     discardKept: async (key: string) => {
       calls.discarded.push(key);
       kept = [];
-      listener?.({ ...initial, kept: 0 });
+      listener?.({ ...initial, kept: (initial.kept ?? 1) - 1 });
     },
   } as unknown as SyncEngine;
   return { engine, calls, push: (s: SyncSnapshot) => act(() => listener?.(s)) };
@@ -163,6 +163,16 @@ describe('SyncSettingsSection', () => {
     expect(rig.calls.discarded).toEqual(['tasks:a']);
     expect(screen.queryByText('My wording')).toBeNull();
     expect(screen.queryByRole('button', { name: 'sync.earlier.hide' })).toBeNull();
+  });
+
+  it('keeps keyboard focus in the card when a discarded version leaves the list', async () => {
+    const rig = fakeEngine({ ...base, kept: 2 });
+    render(<SyncProvider engine={rig.engine}><SyncSettingsSection /></SyncProvider>);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'sync.earlier.show' })));
+    const discard = screen.getByRole('button', { name: 'sync.earlier.discardNamed' });
+    discard.focus();
+    await act(async () => fireEvent.click(discard));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'sync.earlier.hide' }));
   });
 
   it('when this device holds another account\'s data, explains it and offers to add that data to this account', () => {

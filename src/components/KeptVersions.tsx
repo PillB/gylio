@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../core/context/ThemeContext';
 import { useSync } from '../core/sync/SyncContext';
@@ -59,6 +59,13 @@ export default function KeptVersions({ count }: { count: number }) {
   const { listKept, discardKept } = useSync();
   const [open, setOpen] = useState(false);
   const [versions, setVersions] = useState<KeptVersion[]>([]);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  // The row holding the pressed button goes away: keyboard focus returns to the list's own button, not the page.
+  const discard = (kept: KeptVersion) => {
+    toggle.current?.focus();
+    void discardKept(kept.key, kept.keptAt).catch(() => undefined);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -72,6 +79,7 @@ export default function KeptVersions({ count }: { count: number }) {
   return (
     <div style={{ display: 'grid', gap: theme.spacing.sm, fontSize: 14, color: theme.colors.text }}>
       <button
+        ref={toggle}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -84,7 +92,7 @@ export default function KeptVersions({ count }: { count: number }) {
           <p style={{ margin: 0 }}>{t('sync.earlier.intro')}</p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: theme.spacing.sm }}>
             {versions.map((kept) => (
-              <Version key={`${kept.key}:${kept.keptAt}`} kept={kept} onDiscard={() => void discardKept(kept.key, kept.keptAt).catch(() => undefined)} />
+              <Version key={`${kept.key}:${kept.keptAt}`} kept={kept} onDiscard={() => discard(kept)} />
             ))}
           </ul>
         </>

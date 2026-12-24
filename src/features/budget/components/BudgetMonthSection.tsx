@@ -59,12 +59,20 @@ const onePerMonth = (budgets: Budget[]): Budget[] => [...new Map(budgets.map((bu
 const DuplicateMonth: React.FC<{ count: number; month: string; onCombine: Props['onCombine'] }> = ({ count, month, onCombine }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const wrapper = useRef<HTMLDivElement>(null);
   if (count < 2) return null;
+  const combine = () => {
+    const section = wrapper.current?.closest('section');
+    // This notice goes away once combined; keyboard focus moves to the month instead of nowhere.
+    void onCombine().then((done) => {
+      if (done) window.setTimeout(() => section?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus());
+    });
+  };
   return (
-    <div role="status" style={{ display: 'grid', gap: theme.spacing.xs, padding: theme.spacing.sm, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}>
+    <div ref={wrapper} role="status" style={{ display: 'grid', gap: theme.spacing.xs, padding: theme.spacing.sm, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}>
       <span>{t('budget.duplicate.notice', { month, count })}</span>
       <div>
-        <SecondaryButton onClick={() => void onCombine()}>{t('budget.duplicate.combine')}</SecondaryButton>
+        <SecondaryButton onClick={combine}>{t('budget.duplicate.combine')}</SecondaryButton>
       </div>
     </div>
   );

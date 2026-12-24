@@ -176,6 +176,7 @@ describe('BudgetView', () => {
     await waitFor(() => expect(deleteBudget).toHaveBeenCalledWith(2));
     expect(updateBudget.mock.calls[0]).toEqual([1, { income: [{ source: 'Salary', amount: 3000 }, { source: 'Side work', amount: 500 }], categories: seedBudget().categories }]);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'budget.duplicate.combine' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '2026-09' })));
   });
 
   it('blocks invalid income and shows inline errors without saving', async () => {
