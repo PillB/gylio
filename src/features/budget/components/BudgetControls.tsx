@@ -56,13 +56,14 @@ type InputProps = TooltipProps & {
   onChange: (value: string) => void;
   error?: string;
   type?: 'text' | 'number' | 'date';
+  maxLength?: number;
 };
 
-export const BudgetInput: React.FC<InputProps> = ({ label, value, onChange, error, type = 'text', tooltip, tooltipPosition }) => {
+export const BudgetInput: React.FC<InputProps> = ({ label, value, onChange, error, type = 'text', maxLength, tooltip, tooltipPosition }) => {
   const { theme } = useTheme();
   return (
     <BudgetField label={label} error={error} tooltip={tooltip} tooltipPosition={tooltipPosition}>
-      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} style={fieldStyle(theme)} />
+      <input type={type} maxLength={maxLength} value={value} onChange={(event) => onChange(event.target.value)} style={fieldStyle(theme)} />
     </BudgetField>
   );
 };

@@ -7,6 +7,7 @@ import { useValidatedForm } from '../hooks/useValidatedForm';
 import type { NewTransaction } from '../hooks/useBudgetData';
 import { optionalText, parseMoney, validateTransaction, type TransactionFields } from '../utils/budgetValidation';
 import { BudgetField, BudgetInput, PrimaryButton, RemovableRowList, SectionHeading, fieldStyle, stackStyle } from './BudgetControls';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 const EMPTY_TRANSACTION: TransactionFields = { amount: '', categoryName: '', date: '', note: '' };
 
@@ -90,6 +91,7 @@ const TransactionSection: React.FC<Props> = ({ activeBudget, monthTransactions, 
           />
           <BudgetInput
             label={t('notesLabel', 'Notes')}
+            maxLength={FIELD_LIMITS.note}
             value={form.values.note}
             onChange={(value) => form.setField('note', value)}
           />

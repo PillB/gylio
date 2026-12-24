@@ -7,6 +7,7 @@ import { useValidatedForm } from '../hooks/useValidatedForm';
 import { CATEGORY_TYPES, categoryProgress, type SpendingStatus } from '../utils/budgetTotals';
 import { parseMoney, validateCategory, type CategoryFields } from '../utils/budgetValidation';
 import { BudgetField, BudgetInput, PrimaryButton, SectionHeading, fieldStyle, stackStyle } from './BudgetControls';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 const EMPTY_CATEGORY: CategoryFields = { name: '', type: 'NEED', plannedAmount: '' };
 
@@ -161,6 +162,7 @@ const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, 
             'tooltips.budget.categoryName',
             'Give this spending bucket a clear, memorable name. Be specific: "Groceries" is better than "Food", "Netflix + Spotify" is better than "Subscriptions". You will see this name on every transaction you log.'
           )}
+          maxLength={FIELD_LIMITS.name}
           value={form.values.name}
           onChange={(value) => form.setField('name', value)}
           error={form.errorFor('name')}

@@ -14,6 +14,7 @@ import { HelpLabel } from '../../../components/atoms/HelpField';
 import { controlStyle, primaryControlStyle, textInputStyle } from './taskStyles';
 import { scrollBehavior } from '../../../core/accessibility/motion';
 import { TASK_TITLE_MAX } from '../utils/titleLimits';
+import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
 type Props = {
   draft: TaskDraft;
@@ -81,6 +82,7 @@ const IntentionField: React.FC<{ draft: TaskDraft }> = ({ draft }) => {
       <textarea
         id="new-task-intention"
         rows={2}
+        maxLength={FIELD_LIMITS.intention}
         value={draft.intention}
         onChange={(event) => draft.setIntention(event.target.value)}
         placeholder={t('tasks.intentionPlaceholder', 'When I finish breakfast, I will...')}

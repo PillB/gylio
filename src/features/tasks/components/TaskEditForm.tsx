@@ -11,6 +11,7 @@ import TaskHelp from './TaskHelp';
 import { HelpLabel } from '../../../components/atoms/HelpField';
 import type { ChecklistTask, TaskActions } from './taskActions';
 import { controlStyle, primaryControlStyle, textInputStyle } from './taskStyles';
+import { TASK_TITLE_MAX } from '../utils/titleLimits';
 
 type Props = { task: ChecklistTask; actions: TaskActions };
 
@@ -57,6 +58,7 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
       <input
         id={`edit-title-${task.id}`}
         type="text"
+        maxLength={TASK_TITLE_MAX}
         value={title}
         onChange={(event) => {
           setTitle(event.target.value);
