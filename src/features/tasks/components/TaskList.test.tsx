@@ -404,7 +404,7 @@ describe('TaskList', () => {
   it('stops counting an earlier task the moment it is deleted', () => {
     state.tasks = [makeTask(1, 'Yesterday', { plannedDate: addDaysToKey(todayKey, -1) })];
     render(<TaskList />);
-    openTab('tasks.viewUpcoming');
+    openTab('tasks.viewBacklog');
     fireEvent.click(screen.getByRole('button', { name: /^tasks\.deleteNamed / }));
     openTab('tasks.viewToday');
     expect(screen.queryByRole('button', { name: /^tasks\.earlierOpen/ })).toBeNull();
