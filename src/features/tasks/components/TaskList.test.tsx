@@ -387,6 +387,19 @@ describe('TaskList', () => {
     expect(screen.getByText('Task 5')).toBeTruthy();
   });
 
+  it('says on Today that unfinished work from earlier days is still there', () => {
+    state.tasks = [
+      makeTask(1, 'Yesterday', { plannedDate: addDaysToKey(todayKey, -1) }),
+      makeTask(2, 'Done last week', { status: 'completed', plannedDate: addDaysToKey(todayKey, -7) }),
+      makeTask(3, 'Next week', { plannedDate: addDaysToKey(todayKey, 8) }),
+    ];
+    render(<TaskList />);
+    expect(screen.queryByText('Yesterday')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'tasks.earlierOpen {"count":1}' }));
+    expect(screen.getByText('Yesterday')).toBeTruthy();
+  });
+
   it('leaves work finished on earlier days out of Upcoming until it is asked for', () => {
     state.tasks = [
       makeTask(1, 'Old and done', { status: 'completed', plannedDate: addDaysToKey(todayKey, -9), updatedAt: new Date(Date.now() - 8 * 86_400_000).toISOString() }),

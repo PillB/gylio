@@ -19,7 +19,7 @@ import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
 import { chunkTasks } from '../utils/taskForm';
 import {
   addDaysToKey,
-  filterTasksByView, finishedEarlier,
+  filterTasksByView, finishedEarlier, openEarlier,
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
@@ -59,6 +59,22 @@ const FinishedToggle: React.FC<{ count: number; shown: boolean; onToggle: () => 
   return (
     <button type="button" aria-expanded={shown} onClick={onToggle} style={{ ...controlStyle(theme), minHeight: 44, justifySelf: 'start' }}>
       {shown ? t('tasks.hideFinished') : t('tasks.showFinished', { count })}
+    </button>
+  );
+};
+
+/**
+ * Today only lists what is planned for today, so yesterday's unfinished task dropped out of sight and Today could
+ * call that a clean slate. One plain line says it is there, without moving or marking anything.
+ */
+const EarlierOpenHint: React.FC<{ view: ViewFilter; tasks: Parameters<typeof openEarlier>[0]; todayKey: string; onShow: () => void }> = ({ view, tasks, todayKey, onShow }) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const count = view === 'today' ? openEarlier(tasks, todayKey) : 0;
+  if (!count) return null;
+  return (
+    <button type="button" onClick={onShow} style={{ ...controlStyle(theme), minHeight: 44, justifySelf: 'start', textAlign: 'start' }}>
+      {t('tasks.earlierOpen', { count })}
     </button>
   );
 };
@@ -343,6 +359,7 @@ const TaskList: React.FC = () => {
             onAdd={focusTitle}
           />
         </div>
+        <EarlierOpenHint view={viewFilter} tasks={tasks} todayKey={todayKey} onShow={() => setViewFilter('upcoming')} />
         <FinishedToggle count={finishedCount} shown={showFinished} onToggle={() => setShowFinished((open) => !open)} />
         <FocusArea timerRunning={Boolean(activeTimer)} focusMinutes={settings.focusMinutes} tasksListed={listed === 'has_items'} />
       </div>

@@ -23,6 +23,8 @@
     "viewUpcoming": "Próximas",
     "showFinished_one": "Ver {{count}} tarea terminada",
     "showFinished_other": "Ver {{count}} tareas terminadas",
+    "earlierOpen_one": "1 tarea de un día anterior sigue abierta. Verla",
+    "earlierOpen_other": "{{count}} tareas de días anteriores siguen abiertas. Verlas",
     "hideFinished": "Ocultar tareas terminadas",
     "viewBacklog": "Pendientes",
     "sectionOverdue": "Vencidas",

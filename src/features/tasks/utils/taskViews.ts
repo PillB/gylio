@@ -70,6 +70,11 @@ export const finishedEarlier = (task: Finishable, todayKey: string): boolean => 
   return localDateKey(new Date(stamp)) < todayKey && !(task.plannedDate && task.plannedDate >= todayKey);
 };
 
+/** How many unfinished tasks were planned for a day before today. */
+export const openEarlier = (tasks: (SchedulableTask & { status: string })[], todayKey: string): number =>
+  tasks.filter((task) => task.status !== 'completed' && task.status !== 'done' && parsePlannedDate(task.plannedDate) && task.plannedDate! < todayKey)
+    .length;
+
 export type UpcomingGroup = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later' | 'unscheduled';
 
 export const UPCOMING_GROUP_ORDER: UpcomingGroup[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'later', 'unscheduled'];
