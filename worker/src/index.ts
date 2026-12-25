@@ -390,12 +390,14 @@ app.patch('/api/admin/feedback/:id', async (c) => {
   return row ? c.json(toReport(row, { withOwner: true })) : c.json({ error: { code: 'NOT_FOUND', message: 'Report not found' } }, 404);
 });
 
-type Row = { id: string; entity: string; data: string; updatedAt: number; deleted: number; version: number; seq: number };
-const COLUMNS = 'entity, id, data, updatedAt, deleted, version, seq';
+type Row = { id: string; entity: string; data: string; updatedAt: number; editedAt: number | null; deleted: number; version: number; seq: number };
+const COLUMNS = 'entity, id, data, updatedAt, editedAt, deleted, version, seq';
 const toRecord = (row: Row) => ({
   entity: row.entity,
   id: row.id,
   updatedAt: row.updatedAt,
+  // When the person made the edit (old rows: when it arrived). Conflicts compare this, never the arrival time.
+  editedAt: row.editedAt ?? row.updatedAt,
   version: row.version,
   seq: row.seq,
   deleted: row.deleted === 1,
@@ -549,6 +551,8 @@ app.put('/api/:entity/:id', async (c) => {
   const userId = c.get('userId');
   const db = c.get('db');
   const now = Date.now();
+  const editedAt = editTime(body.editedAt, now);
+  const hasEditTime = readEditTime(body.editedAt) !== null;
   const json = JSON.stringify(data);
 
   // Read first: a retry, a no-op edit or a stale write is answered with no write at all. Writes are the
@@ -556,7 +560,12 @@ app.put('/api/:entity/:id', async (c) => {
   const current = await currentRow(db, userId, entity, id);
   if (current) {
     // An exact retry of a write that already landed (response lost, device retried) is a success, not a conflict.
-    if (current.deleted === 0 && current.data === json) return c.json(toRecord(current), 200);
+    // A retry carries the edit time the first attempt did, so it is not newer than what is stored. The same content
+    // edited again later is a real edit even though the data is equal: its time must be stored, or an older edit
+    // that arrives afterwards would win (A at 1, B at 2, A at 3, arriving 1, 3, 2). Apps that send no edit time are
+    // treated as before.
+    const newerEdit = hasEditTime && editedAt > (current.editedAt ?? current.updatedAt);
+    if (current.deleted === 0 && current.data === json && !newerEdit) return c.json(toRecord(current), 200);
     if (current.version !== baseVersion) return conflict(c, current);
   } else if (baseVersion !== 0) {
     return conflict(c, null);
@@ -568,17 +577,17 @@ app.put('/api/:entity/:id', async (c) => {
 
   const write = current
     ? db.prepare(
-        `UPDATE records SET data = ?, updatedAt = ?, deleted = 0, version = version + 1, seq = ${NEXT_SEQ}
+        `UPDATE records SET data = ?, updatedAt = ?, editedAt = ?, deleted = 0, version = version + 1, seq = ${NEXT_SEQ}
          WHERE userId = ? AND entity = ? AND id = ? AND version = ? RETURNING ${COLUMNS}`,
-        json, now, userId, userId, entity, id, baseVersion,
+        json, now, editedAt, userId, userId, entity, id, baseVersion,
       )
     : db.prepare(
         // The preflight count can be stale when two requests race. Enforce the cap inside the insert.
-        `INSERT INTO records (userId, entity, id, data, updatedAt, deleted, version, seq)
-         SELECT ?, ?, ?, ?, ?, 0, 1, ${NEXT_SEQ}
+        `INSERT INTO records (userId, entity, id, data, updatedAt, editedAt, deleted, version, seq)
+         SELECT ?, ?, ?, ?, ?, ?, 0, 1, ${NEXT_SEQ}
          WHERE (SELECT rows FROM user_seq WHERE userId = ?) < ?
          ON CONFLICT (userId, entity, id) DO NOTHING RETURNING ${COLUMNS}`,
-        userId, entity, id, json, now, userId, userId, cap,
+        userId, entity, id, json, now, editedAt, userId, userId, cap,
       );
   // One batch is one transaction: the sequence bump, the guarded write and the counter succeed or fail together.
   // The guard in the write itself still decides a true race between two devices.
@@ -594,6 +603,17 @@ app.put('/api/:entity/:id', async (c) => {
   }
   return c.json(toRecord(saved), current ? 200 : 201);
 });
+
+/**
+ * The device's own time for an edit, read from the request. It is the device's clock, so it is only trusted this far:
+ * never later than the moment the Worker received it (a fast clock cannot win every conflict from the future), and an
+ * unreadable or missing value means "just now", which is what older apps' edits are treated as.
+ */
+const readEditTime = (raw: unknown): number | null => {
+  const value = typeof raw === 'string' && /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+};
+export const editTime = (raw: unknown, now: number): number => Math.min(readEditTime(raw) ?? now, now);
 
 /** Old cached clients may omit a version; new clients always send one. */
 const parseDeleteVersion = (raw: string | undefined): number | undefined | null => {
@@ -612,6 +632,7 @@ app.delete('/api/:entity/:id', async (c) => {
   if (base === null) return c.json({ error: { code: 'VALIDATION_ERROR', message: 'baseVersion must be a whole number >= 0' } }, 400);
   const userId = c.get('userId');
   const db = c.get('db');
+  const now = Date.now();
   const current = await currentRow(db, userId, entity, id);
   // Repeated deletes of a tombstone or missing record do not consume a write.
   if (!current || current.deleted) return c.body(null, 204);
@@ -619,9 +640,9 @@ app.delete('/api/:entity/:id', async (c) => {
   const [, result] = await db.batch([
     db.prepare(BUMP_SEQ, userId),
     db.prepare(
-      `UPDATE records SET deleted = 1, data = '{}', updatedAt = ?, version = version + 1, seq = ${NEXT_SEQ}
+      `UPDATE records SET deleted = 1, data = '{}', updatedAt = ?, editedAt = ?, version = version + 1, seq = ${NEXT_SEQ}
        WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ? RETURNING ${COLUMNS}`,
-      Date.now(), userId, userId, entity, id, current.version,
+      now, editTime(c.req.query('editedAt'), now), userId, userId, entity, id, current.version,
     ),
   ]);
   if ((result.results as Row[]).length > 0) return c.body(null, 204);

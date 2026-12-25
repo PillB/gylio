@@ -116,15 +116,21 @@ export class FakeServer {
     const url = new URL(req.path, 'https://x.test');
     const [, , entity, id] = url.pathname.split('/');
     return req.method === 'DELETE'
-      ? this.remove(entity, id, headers, Number(url.searchParams.get('baseVersion') ?? 0))
+      ? this.remove(entity, id, headers, Number(url.searchParams.get('baseVersion') ?? 0), this.editTime(url.searchParams.get('editedAt')))
       : this.put(entity, id, req.body, headers);
   }
 
-  private remove(entity: string, id: string, headers: Record<string, string>, base: number): HttpResponse {
+  /** Same rule as the Worker: the device's time for the edit, never later than now; missing means now. */
+  private editTime(raw: unknown): number {
+    const n = typeof raw === 'string' ? Number(raw) : raw;
+    return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? Math.min(n, this.time.now()) : this.time.now();
+  }
+
+  private remove(entity: string, id: string, headers: Record<string, string>, base: number, editedAt: number): HttpResponse {
     const current = this.records.get(`${entity}:${id}`);
     if (current && !current.deleted) {
       if (current.version !== base) return response(409, { error: { code: 'CONFLICT', message: 'changed' }, current }, headers);
-      this.store(`${entity}:${id}`, entity, id, current.version + 1, true, undefined);
+      this.store(`${entity}:${id}`, entity, id, current.version + 1, true, undefined, editedAt);
     }
     return response(204, undefined, headers);
   }
@@ -132,17 +138,17 @@ export class FakeServer {
   private put(entity: string, id: string, body: unknown, headers: Record<string, string>): HttpResponse {
     const key = `${entity}:${id}`;
     const current = this.records.get(key);
-    const { baseVersion = 0, ...data } = (body ?? {}) as Record<string, unknown>;
+    const { baseVersion = 0, editedAt, ...data } = (body ?? {}) as Record<string, unknown>;
     // The same body again is a retry of a write that already landed: success, nothing written.
     if (isRetry(current, data)) return response(200, current, headers);
     if (versionOf(current) !== baseVersion) return response(409, { error: { code: 'CONFLICT', message: 'changed' }, current: current ?? null }, headers);
-    const saved = this.store(key, entity, id, versionOf(current) + 1, false, data);
+    const saved = this.store(key, entity, id, versionOf(current) + 1, false, data, this.editTime(editedAt));
     return response(current ? 200 : 201, saved, headers);
   }
 
-  private store(key: string, entity: string, id: string, version: number, deleted: boolean, data?: Record<string, unknown>) {
+  private store(key: string, entity: string, id: string, version: number, deleted: boolean, data?: Record<string, unknown>, editedAt?: number) {
     this.seq += 1;
-    const record: RemoteRecord = { entity, id, version, seq: this.seq, updatedAt: this.time.now(), deleted, ...(deleted ? {} : { data }) };
+    const record: RemoteRecord = { entity, id, version, seq: this.seq, updatedAt: this.time.now(), editedAt: editedAt ?? this.time.now(), deleted, ...(deleted ? {} : { data }) };
     this.records.set(key, record);
     return record;
   }
