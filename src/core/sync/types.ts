@@ -26,6 +26,8 @@ export type RemoteRecord = {
   entity: string;
   id: string;
   updatedAt: number;
+  /** When the person made this edit on their device (the Worker clamps it to the arrival time). Absent from older Workers. */
+  editedAt?: number;
   version: number;
   seq: number;
   deleted: boolean;

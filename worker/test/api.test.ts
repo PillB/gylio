@@ -413,3 +413,44 @@ describe('sync pull limit', () => {
     }
   });
 });
+
+describe('edit time (editedAt)', () => {
+  type Stored = { updatedAt: number; editedAt: number; version: number };
+  const edit = async (id: string, extra: Record<string, unknown>, baseVersion = 0) =>
+    (await (await put(`/api/debts/${id}`, { ...debt, balance: baseVersion + 1, baseVersion, ...extra }, `user_edit_${id}`)).json()) as Stored;
+
+  it('keeps the device time of an edit apart from when the Worker received it', async () => {
+    const hourAgo = Date.now() - 3_600_000;
+    const saved = await edit('t1', { editedAt: hourAgo });
+    expect(saved.editedAt).toBe(hourAgo);
+    expect(saved.updatedAt).toBeGreaterThan(hourAgo + 3_000_000);
+  });
+
+  it('never accepts an edit time later than the moment it arrived, so a fast clock cannot win from the future', async () => {
+    const before = Date.now();
+    const saved = await edit('t2', { editedAt: before + 365 * 86_400_000 });
+    expect(saved.editedAt).toBeLessThanOrEqual(saved.updatedAt);
+    expect(saved.editedAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it.each([['text', 'yesterday'], ['negative', -5], ['fraction', 1.5], ['absent', undefined], ['null', null]])('treats %s as "just now", the same as an older app', async (name, value) => {
+    const saved = await edit(`t3-${name}`, value === undefined ? {} : { editedAt: value });
+    expect(saved.editedAt).toBe(saved.updatedAt);
+  });
+
+  it('records the time of a delete from the query, clamped the same way', async () => {
+    await edit('t4', {});
+    const hourAgo = Date.now() - 3_600_000;
+    expect((await call(`/api/debts/t4?baseVersion=1&editedAt=${hourAgo}`, { method: 'DELETE', as: 'user_edit_t4' })).status).toBe(204);
+    const pull = (await (await call('/api/sync/pull?since=0&limit=200', { as: 'user_edit_t4' })).json()) as { records: { id: string; deleted: boolean; editedAt: number }[] };
+    expect(pull.records.find((r) => r.id === 't4')).toMatchObject({ deleted: true, editedAt: hourAgo });
+  });
+
+  it('rows from before the column existed read as edited when they arrived', async () => {
+    await edit('t5', {});
+    await e.DB.exec("UPDATE records SET editedAt = NULL WHERE id = 't5'");
+    const row = (await (await call('/api/debts/t5', { as: 'user_edit_t5' })).json()) as Stored;
+    expect(row.editedAt).toBe(row.updatedAt);
+  });
+});
+

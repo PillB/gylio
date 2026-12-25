@@ -553,7 +553,7 @@ describe('two devices changing the same record', () => {
     rig.server.otherDeviceSets('tasks', 'a', { title: 'newer edit' });
     await rig.engine.recordChange({ entity: 'tasks', id: 'a', op: 'delete', data: null, localUpdatedAt: early });
     await rig.time.advance(4 * SECOND);
-    expect(rig.server.requests((r) => r.method === 'DELETE').map(r => r.path)).toEqual(['/api/tasks/a?baseVersion=1']);
+    expect(rig.server.requests((r) => r.method === 'DELETE').map(r => r.path)).toEqual([`/api/tasks/a?baseVersion=1&editedAt=${early}`]);
     expect(rig.server.records.get('tasks:a')).toMatchObject({ deleted: false, version: 2, data: { title: 'newer edit' } });
     expect(rig.engine.snapshot()).toMatchObject({ pending: 0, refused: 0 });
   });

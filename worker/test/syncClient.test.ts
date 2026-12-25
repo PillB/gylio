@@ -16,6 +16,7 @@ import type { Transport } from '../../src/core/sync/types';
 const e = env as unknown as { TEST_PRIVATE_JWK: string; DB: D1Database };
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
 
 const signToken = async (sub: string, exp = '5m') =>
   new SignJWT({ azp: 'https://app.test' })
@@ -288,7 +289,7 @@ describe('refusals and conflicts from the real Worker', () => {
     await laptop.engine.recordChange({ entity: 'tasks', id: 'keep', op: 'delete', data: null, localUpdatedAt: early });
     await time.advance(5 * SECOND);
     expect(laptop.sent.filter(r => r.method === 'DELETE')).toEqual([
-      { method: 'DELETE', path: '/api/tasks/keep?baseVersion=1', status: 409 }
+      { method: 'DELETE', path: `/api/tasks/keep?baseVersion=1&editedAt=${early}`, status: 409 }
     ]);
     expect(last(laptop.applier.records).data).toMatchObject({ title: 'newer edit' });
     expect(laptop.engine.snapshot()).toMatchObject({ pending: 0, refused: 0 });
@@ -323,6 +324,36 @@ describe('refusals and conflicts from the real Worker', () => {
     await d.time.advance(10 * SECOND);
     expect(d.sent.filter((r) => r.method !== 'GET')).toEqual([]);
   });
+});
+
+describe('which edit wins does not depend on which device reaches the Worker first', () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    it(`two offline edits of one new record, devices sync ${order[0] === 0 ? 'earlier edit first' : 'later edit first'}: the later edit wins`, async () => {
+      const time = new FakeTime();
+      const sub = `edit_time_${order.join('')}`;
+      const devices = [device(sub, { time }), device(sub, { time })];
+      devices.forEach((d) => d.engine.setOnline(false));
+      const base = time.now();
+      await devices[0].engine.recordChange({ entity: 'tasks', id: 'a', op: 'put', data: { title: 'early' }, localUpdatedAt: base + 1000 });
+      await devices[1].engine.recordChange({ entity: 'tasks', id: 'a', op: 'put', data: { title: 'late' }, localUpdatedAt: base + 9000 });
+      await time.advance(HOUR); // both stayed offline for an hour, so arrival is long after both edits
+      for (const i of order) {
+        devices[i].engine.setOnline(true);
+        await time.advance(10 * SECOND);
+      }
+      for (let r = 0; r < 2; r += 1) {
+        devices.forEach((d) => d.engine.kick('manual'));
+        await time.advance(10 * SECOND);
+      }
+      const row = await e.DB.prepare('SELECT r.data, r.editedAt FROM records r JOIN identities i ON i.userId = r.userId WHERE i.subject = ?').bind(sub).first<{ data: string; editedAt: number }>();
+      expect(JSON.parse(row!.data)).toEqual({ title: 'late' });
+      expect(row!.editedAt).toBe(base + 9000);
+      const kept = (await Promise.all(devices.map((d) => d.storage.listKept()))).flat().map((k) => (k.data as { title: string }).title);
+      // Arriving second, the earlier edit is a conflict loser and is kept for the person. Arriving first, it was saved
+      // normally and then replaced by a later edit, as any edit is.
+      expect(kept).toEqual(order[0] === 1 ? ['early'] : []);
+    });
+  }
 });
 
 describe('separation from other people, seen from the client', () => {
