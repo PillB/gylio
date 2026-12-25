@@ -2205,6 +2205,7 @@
     "customPlaceholder": "Other: 45, 1h30",
     "hintHistory": "Your tasks usually take about {{ratio}}× your guess. Plan for {{suggested}}?",
     "hintDefault": "Guesses tend to run short for everyone, so a 25% buffer helps. Plan for {{suggested}}?",
+    "accuracy": "Your time suggestions: of your last {{total}} finished tasks, {{suggested}} finished within the suggested time and {{typed}} within the time you first typed. Kept on this device only.",
     "useSuggestion": "Use {{suggested}}"
   },
   "calendarDayEvents_one": "{{day}}, {{count}} event",

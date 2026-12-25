@@ -14,6 +14,7 @@ import { useTaskTimer } from '../core/context/TaskTimerContext';
 import { Link } from 'react-router-dom';
 import AdSlot from '../features/ads/AdSlot';
 import YourDataSection from '../features/account/YourDataSection';
+import EstimateAccuracyLine from '../features/planning/EstimateAccuracyLine';
 import SignOutCard from '../features/account/SignOutSection';
 import DeleteAccountCard from '../features/account/DeleteAccountSection';
 import { useAdminAccess } from '../features/admin/useAdminAccess';
@@ -405,6 +406,7 @@ const SettingsView = () => {
     {/* Saved to the account, download, restore */}
     <SectionCard ariaLabel={t('account.heading')} title={t('account.heading')}>
       <YourDataSection />
+      <EstimateAccuracyLine />
     </SectionCard>
 
     {/* Sign out, keeping or removing the data on this device */}
