@@ -612,7 +612,7 @@
     "dateTimeOptional": "Sin fecha u hora",
     "reminderLabel": "Minutos antes del recordatorio",
     "reminderHelperTtsOn": "Los recordatorios pueden incluir sonido mientras TTS esté activado.",
-    "reminderHelperTtsOff": "Los recordatorios serán silenciosos mientras TTS esté desactivado.",
+    "reminderHelperTtsOff": "Con TTS desactivado, el recordatorio igual aparece, sin sonido.",
     "reminderSummary": "Recordatorio {{minutes}} minutos antes.",
     "reminderNone": "Sin recordatorio.",
     "stepsLabel": "Pasos",

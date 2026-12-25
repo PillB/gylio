@@ -7,6 +7,7 @@ import type { CalendarFormat } from '../hooks/useCalendarFormat';
 import { useEventForm } from '../hooks/useEventForm';
 import { fieldsFromEvent, type EventPayload } from '../utils/eventFields';
 import EventFormFields from './EventFormFields';
+import ConfirmDelete from '../../../components/atoms/ConfirmDelete';
 import { eventSpan, startOfDay } from '../utils/eventSpan';
 import { calendarButtonStyle, panelStyle } from './calendarStyles';
 import { HelpHeading } from './CalendarHelp';
@@ -41,45 +42,6 @@ const EventEditor: React.FC<EditorProps> = ({ event, tasks, actions }) => {
         </button>
       </div>
     </li>
-  );
-};
-
-type DeleteProps = { event: Event; actions: EventListActions };
-
-/** Delete needs a second, explicit "Yes" so a stray tap never loses an event. */
-const DeleteControl: React.FC<DeleteProps> = ({ event, actions }) => {
-  const { t } = useTranslation();
-  const { theme } = useTheme();
-  const [confirming, setConfirming] = useState(false);
-  const tall = { minHeight: '44px' };
-  if (!confirming) {
-    return (
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        aria-label={t('deleteNamed', { name: event.title })}
-        style={calendarButtonStyle(theme, 'outlineAccent', tall)}
-      >
-        {t('deleteLabel')}
-      </button>
-    );
-  }
-  return (
-    <>
-      <span style={{ alignSelf: 'center', color: theme.colors.text, fontSize: '0.9rem' }}>
-        {t('calendarConfirmDelete', { title: event.title })}
-      </span>
-      <button
-        type="button"
-        onClick={() => actions.remove(event).finally(() => setConfirming(false))}
-        style={calendarButtonStyle(theme, 'danger', tall)}
-      >
-        {t('yesLabel')}
-      </button>
-      <button type="button" onClick={() => setConfirming(false)} style={calendarButtonStyle(theme, 'plain', tall)}>
-        {t('cancelLabel')}
-      </button>
-    </>
   );
 };
 
@@ -118,7 +80,16 @@ const EventCard: React.FC<CardProps> = ({ event, color, linkedTask, format, acti
         >
           {t('editLabel')}
         </button>
-        <DeleteControl event={event} actions={actions} />
+        <ConfirmDelete
+          label={t('deleteNamed', { name: event.title })}
+          question={t('calendarConfirmDelete', { title: event.title })}
+          onDelete={() => actions.remove(event)}
+          styles={{
+            delete: calendarButtonStyle(theme, 'outlineAccent', tall),
+            yes: calendarButtonStyle(theme, 'danger', tall),
+            cancel: calendarButtonStyle(theme, 'plain', tall),
+          }}
+        />
       </div>
     </li>
   );

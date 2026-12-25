@@ -612,7 +612,7 @@
     "dateTimeOptional": "No date/time set",
     "reminderLabel": "Reminder minutes before",
     "reminderHelperTtsOn": "Reminders can include sound while text-to-speech is on.",
-    "reminderHelperTtsOff": "Reminders stay silent while text-to-speech is off.",
+    "reminderHelperTtsOff": "With text-to-speech off, the reminder still appears, without sound.",
     "reminderSummary": "Reminder {{minutes}} minutes before.",
     "reminderNone": "No reminder set.",
     "stepsLabel": "Steps",

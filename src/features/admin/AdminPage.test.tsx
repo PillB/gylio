@@ -64,3 +64,11 @@ describe('the admin console', () => {
     expect(api.feedback).not.toHaveBeenCalled();
   });
 });
+
+describe('leaving the admin console', () => {
+  it.each(['admin', 'not_admin'] as const)('offers a way back to the app when access is %s', (state) => {
+    access.current = state;
+    render(<AdminPage />);
+    expect(screen.getByRole('link', { name: 'Back to the app' }).getAttribute('href')).toBe(import.meta.env.BASE_URL);
+  });
+});

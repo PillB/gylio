@@ -27,3 +27,12 @@ describe('staticLegalPage', () => {
     expect(html).toContain('href="/gylio/terms"');
   });
 });
+
+describe('staticLegalPage navigation', () => {
+  it('has a way back to the app and a jump to the English text', () => {
+    const html = staticLegalPage('terms', source('terms'), '/gylio/');
+    expect(html).toContain('<a href="/gylio/">Volver a Gylio / Back to Gylio</a>');
+    expect(html).toContain('href="#english"');
+    expect(html).toContain('<section lang="en" id="english">');
+  });
+});

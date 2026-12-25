@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import SectionCard from '../../../components/SectionCard.jsx';
 import BudgetTooltip from '../../../components/atoms/BudgetTooltip';
+import ConfirmDelete from '../../../components/atoms/ConfirmDelete';
 import HelpField from '../../../components/atoms/HelpField';
 import HelpHeading from '../../../components/atoms/HelpHeading';
 import { useAppAuth } from '../../../core/context/AuthContext';
@@ -41,6 +42,19 @@ export function AiOptIn({ checked, onChange }: { checked: boolean; onChange: (ne
     </>
   );
 }
+
+const planDeleteStyles = (theme: ReturnType<typeof useTheme>['theme']) => {
+  const quiet: React.CSSProperties = {
+    padding: `${theme.spacing.xs}px ${theme.spacing.md}px`,
+    minHeight: '44px',
+    borderRadius: theme.shape.radiusSm,
+    border: `1px solid ${theme.colors.border}`,
+    backgroundColor: theme.colors.surface,
+    color: theme.colors.text,
+  };
+  const marked = { ...quiet, border: `1px solid ${theme.colors.accent}` };
+  return { delete: marked, yes: marked, cancel: quiet };
+};
 
 const SocialPlansView: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -250,12 +264,6 @@ const SocialPlansView: React.FC = () => {
     if (updated) {
       setEditingId(null);
     }
-  };
-
-  const handleDelete = async (plan: SocialPlan) => {
-    const confirmed = window.confirm(t('social.confirmDelete', { title: plan.title }));
-    if (!confirmed) return;
-    await removePlan(plan.id);
   };
 
   const handleCancelEdit = () => {
@@ -801,21 +809,12 @@ const SocialPlansView: React.FC = () => {
                     >
                       {t('editLabel')}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(plan)}
-                      aria-label={t('deleteNamed', { name: plan.title })}
-                      style={{
-                        padding: `${theme.spacing.xs}px ${theme.spacing.md}px`,
-                        minHeight: '44px',
-                        borderRadius: theme.shape.radiusSm,
-                        border: `1px solid ${theme.colors.accent}`,
-                        backgroundColor: theme.colors.surface,
-                        color: theme.colors.text
-                      }}
-                    >
-                      {t('deleteLabel')}
-                    </button>
+                    <ConfirmDelete
+                      label={t('deleteNamed', { name: plan.title })}
+                      question={t('social.confirmDelete', { title: plan.title })}
+                      onDelete={() => removePlan(plan.id)}
+                      styles={planDeleteStyles(theme)}
+                    />
                   </div>
                 </li>
               );

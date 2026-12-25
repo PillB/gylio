@@ -22,9 +22,20 @@ export function staticLegalPage(doc: keyof typeof TITLES, source: StaticLegalSou
         <title>{TITLES[doc]}</title>
       </head>
       <body>
+        {/* The page is opened from sign-in and from the app's footer; installed, it has no address bar to leave by. */}
+        <nav aria-label="Gylio">
+          <p>
+            <a href={base}>Volver a Gylio / Back to Gylio</a>
+          </p>
+          <p>
+            <a href="#english" lang="en">
+              Read in English
+            </a>
+          </p>
+        </nav>
         <main>
           <section lang="es-PE">{renderMarkdown(source.es, base)}</section>
-          <section lang="en">{renderMarkdown(source.en, base)}</section>
+          <section lang="en" id="english">{renderMarkdown(source.en, base)}</section>
         </main>
       </body>
     </html>
