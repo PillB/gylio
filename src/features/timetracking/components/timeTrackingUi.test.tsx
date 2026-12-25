@@ -280,5 +280,26 @@ describe('EstimatePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: '1h' }));
     expect(seen[seen.length - 1]).toMatchObject({ typedMin: 60, accepted: false });
   });
+
+  it('remembers a taken suggestion when the details are closed and reopened (review finding)', () => {
+    const seen: Array<unknown> = [];
+    const Harness = () => {
+      const [value, setValue] = React.useState<number | null>(30);
+      const [open, setOpen] = React.useState(true);
+      const [last, setLast] = React.useState<import('../../planning/suggestionLog').SuggestionInfo | null>(null);
+      return (
+        <>
+          <button onClick={() => setOpen((o) => !o)}>toggle</button>
+          {open ? <EstimatePicker idPrefix="e" value={value} onChange={setValue} samples={[]} initialSuggestion={last} onSuggestion={(s) => { seen.push(s); setLast(s); }} /> : null}
+        </>
+      );
+    };
+    render(<Harness />);
+    fireEvent.click(screen.getByText(/estimate.useSuggestion/));
+    fireEvent.click(screen.getByText('toggle'));
+    fireEvent.click(screen.getByText('toggle'));
+    expect(screen.queryByText(/estimate.useSuggestion/)).toBeNull();
+    expect(seen[seen.length - 1]).toMatchObject({ typedMin: 30, suggestedMin: 40, accepted: true });
+  });
 });
 

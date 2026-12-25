@@ -49,9 +49,15 @@ export const recordSuggestion = (taskId: number, info: SuggestionInfo, now: Date
   }
 };
 
-/** The estimate the person typed, for tasks where they then took the suggestion. */
-export const typedEstimateById = (log: readonly SuggestionRecord[]): Map<number, number> =>
-  new Map(log.filter((r) => r.accepted).map((r) => [r.taskId, r.typedMin]));
+export type TakenSuggestion = { typedMin: number; suggestedMin: number };
+
+/**
+ * What the person typed, for tasks where they then took the suggestion. The suggested time is kept so a later edit of
+ * the task's estimate can be noticed: the typed time only stands in for the stored estimate while that estimate is still
+ * the suggestion.
+ */
+export const typedEstimateById = (log: readonly SuggestionRecord[]): Map<number, TakenSuggestion> =>
+  new Map(log.filter((r) => r.accepted).map((r) => [r.taskId, { typedMin: r.typedMin, suggestedMin: r.suggestedMin }]));
 
 export type SuggestionScore = {
   n: number;
