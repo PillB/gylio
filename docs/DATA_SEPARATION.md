@@ -23,14 +23,14 @@ The owner is set once, in the middleware at line 161 (`c.set('userId', userId)`,
 | `GET /api/admin/health` | 356 | admins only, gate at 226 | Web vitals and errors from the same owner-less events. Names no one. |
 | `GET /api/admin/feedback` | 362 | admins only, gate at 226 | Every report, on purpose: this is the QA inbox. |
 | `PATCH /api/admin/feedback/:id` | 381 | admins only, gate at 226 | Changes status, severity and the admin's note only. |
-| `GET /api/sync/pull` | 406 | 411 | `WHERE userId = ? AND seq > ?`, owner bound at 412. |
-| `GET /api/me/export` | 430 | 460 | Every page is `WHERE userId = ? AND deleted = 0` (`exportPage`, 461 and 460), owner bound at 431; the reports are `WHERE userId = ?` (434). |
-| `DELETE /api/me` | 464 | 467 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). Open to a signed-in person whose access has ended; with no account it answers 204 and creates none. The same sign-in gets no new account for 10 minutes (`deleted_accounts` keeps a SHA-256 of it until the daily cron), so another device with a still-valid token cannot bring it back. |
-| `GET /api/:entity/:id` | 479 | 483 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
-| `PUT /api/:entity/:id` | 535 | 499 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
-| | | 572 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
-| | | 577 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
-| `DELETE /api/:entity/:id` | 606 | 623 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
+| `GET /api/sync/pull` | 408 | 413 | `WHERE userId = ? AND seq > ?`, owner bound at 414. |
+| `GET /api/me/export` | 432 | 462 | Every page is `WHERE userId = ? AND deleted = 0` (`exportPage`, 463 and 462), owner bound at 433; the reports are `WHERE userId = ?` (436). |
+| `DELETE /api/me` | 466 | 469 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). Open to a signed-in person whose access has ended; with no account it answers 204 and creates none. The same sign-in gets no new account for 10 minutes (`deleted_accounts` keeps a SHA-256 of it until the daily cron), so another device with a still-valid token cannot bring it back. |
+| `GET /api/:entity/:id` | 481 | 485 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
+| `PUT /api/:entity/:id` | 537 | 501 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
+| | | 581 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
+| | | 586 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
+| `DELETE /api/:entity/:id` | 626 | 644 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
 
 Choices worth knowing about:
 - The same record id may exist under two people. Ids are chosen by the app, so they are only unique per person; a stranger cannot collide with or overwrite yours.
