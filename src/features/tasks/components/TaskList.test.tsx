@@ -558,4 +558,12 @@ describe('TaskList editing and filtering', () => {
     fireEvent.click(screen.getByRole('button', { name: 'tasks.showAllEnergy' }));
     expect(screen.getByText('Easy one')).toBeTruthy();
   });
+
+  it('does not offer to show all energy levels when only hidden finished tasks are left', () => {
+    state.tasks = [makeTask(1, 'Done last week', { status: 'completed', plannedDate: addDaysToKey(todayKey, -7), updatedAt: '2020-01-01T12:00:00.000Z' })];
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole('tab', { name: 'tasks.viewUpcoming' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'tasks.filterByEnergy' })).getByRole('button', { name: 'tasks.energyHigh' }));
+    expect(screen.queryByRole('button', { name: 'tasks.showAllEnergy' })).toBeNull();
+  });
 });

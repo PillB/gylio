@@ -563,4 +563,19 @@ describe('BudgetView month, amounts and dates', () => {
     expect(screen.getByText('budget.payoffInfeasible')).toBeTruthy();
     expect(screen.queryByText(/budget\.payoffCompare/)).toBeNull();
   });
+
+  it('moves the untouched expense date to the new day after midnight, but keeps one that was picked', async () => {
+    await renderLoaded();
+    const date = () => within(transactionSection()).getByLabelText('budget.transactionDateLabel') as HTMLInputElement;
+    const comeBackOn = (day: number) => {
+      vi.setSystemTime(new Date(2026, 8, day, 8, 0));
+      fireEvent(document, new Event('visibilitychange'));
+    };
+    comeBackOn(16);
+    await waitFor(() => expect(date().value).toBe('2026-09-16'));
+    fireEvent.change(date(), { target: { value: '2026-09-02' } });
+    comeBackOn(17);
+    expect(date().value).toBe('2026-09-02');
+  });
 });
+

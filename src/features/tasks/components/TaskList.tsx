@@ -20,7 +20,7 @@ import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
 import { chunkTasks } from '../utils/taskForm';
 import {
   addDaysToKey,
-  energyHidesAll, filterTasksByView, finishedEarlier, openEarlier,
+  filterTasksByView, finishedEarlier, openEarlier,
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
@@ -55,6 +55,10 @@ const splitFinished = <T extends Parameters<typeof finishedEarlier>[0]>(tasks: T
   const rest = tasks.filter((task) => !finishedEarlier(task, todayKey));
   return { filteredTasks: showAll ? tasks : rest, finishedCount: tasks.length - rest.length };
 };
+
+/** True when dropping the energy filter would actually show something: finished tasks kept out of sight do not count. */
+const energyHidesAll = (tasks: ChecklistTask[], view: ViewFilter, energy: EnergyFilter, todayKey: string, showFinished: boolean) =>
+  energy !== 'all' && splitFinished(filterTasksByView(tasks, view, 'all', todayKey), view, todayKey, showFinished).filteredTasks.length > 0;
 
 const FinishedToggle: React.FC<{ count: number; shown: boolean; onToggle: () => void }> = ({ count, shown, onToggle }) => {
   const { t } = useTranslation();
@@ -286,7 +290,7 @@ const TaskList: React.FC = () => {
   );
   // Only the Upcoming view lists rows directly; the other views nest their own lists inside labelled chunks.
   const isUpcomingList = !loading && upcomingGroups !== null && visibleTasks.length > 0;
-  const hiddenByEnergy = energyHidesAll(tasks.filter((task) => !hiddenIds.has(task.id)), viewFilter, energyFilter, todayKey);
+  const hiddenByEnergy = energyHidesAll(tasks.filter((task) => !hiddenIds.has(task.id)), viewFilter, energyFilter, todayKey, showFinished);
   // What the list shows now: nothing yet (still loading), no task, or at least one.
   const listed = listState(loading, visibleTasks.length);
   useScreenState('tasks', listed);

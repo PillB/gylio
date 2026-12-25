@@ -6,7 +6,8 @@ type Touched<T> = Partial<Record<keyof T, boolean>>;
 /**
  * Form values plus "touched" tracking: a field's error shows only after the
  * person edits it or tries to submit, so empty forms never open in red.
- * `initial` and `validate` must be stable (module constants / useCallback).
+ * `initial` and `validate` must be stable (module constants / useMemo / useCallback). When `initial` does change
+ * (today's date, after midnight), fields still at the old default move to the new one.
  */
 export const useValidatedForm = <T extends Record<string, string>>(
   initial: T,
@@ -14,6 +15,14 @@ export const useValidatedForm = <T extends Record<string, string>>(
 ) => {
   const [values, setValues] = useState<T>(initial);
   const [touched, setTouched] = useState<Touched<T>>({});
+  const [seen, setSeen] = useState<T>(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setValues((prev) => {
+      const moved = Object.keys(initial).filter((key) => prev[key] === seen[key]);
+      return { ...prev, ...Object.fromEntries(moved.map((key) => [key, initial[key]])) };
+    });
+  }
   const errors = useMemo(() => validate(values), [validate, values]);
 
   const setField = useCallback((name: keyof T, value: string) => {
