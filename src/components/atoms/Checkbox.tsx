@@ -182,7 +182,8 @@ const Checkbox: React.FC<CheckboxProps> = ({
 
       {checked ? <CheckedIndicator /> : <UncheckedIndicator />}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 auto' }}>
+      {/* The label is typed text (a task or step name): it may be one long word, such as a pasted link. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
         <span style={{ fontSize: '1rem', lineHeight: 1.3 }}>{resolvedLabel}</span>
         {resolvedHelperText && (
           <span style={{ fontSize: '0.9rem', color: theme.colors.muted, lineHeight: 1.3 }}>

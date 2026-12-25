@@ -46,6 +46,9 @@
         overflow-x: hidden;
       }
       button { font-family: inherit; cursor: pointer; }
+      /* The app's own words never split in two ("Descriptio|n"): the cards allow breaking anywhere for long
+         typed titles, and flex rows used that to squeeze labels. Elements holding typed text set it themselves. */
+      h1, h2, h3, h4, label, legend, summary, button { overflow-wrap: break-word; }
       button:focus-visible, a:focus-visible { outline: 2px solid #5B5CF6; outline-offset: 2px; }
       /* Minimum 16px on all inputs to prevent iOS Safari auto-zoom on focus.
          !important needed to override Clerk's component stylesheet. */
