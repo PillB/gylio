@@ -108,7 +108,7 @@ export const useBudgetData = () => {
       setBudgets((prev) => [created, ...prev]);
       return created;
     });
-  }, [activeBudget, monthInput, budgets, insertBudget]);
+  }, [activeBudget, monthInput, insertBudget]);
 
   const patchBudget = useCallback(
     (action: string, patch: (budget: Budget) => Partial<Omit<Budget, 'id'>>, budget?: Budget | null) =>

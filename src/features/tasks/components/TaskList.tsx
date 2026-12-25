@@ -136,6 +136,9 @@ const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, showLabel, editingTaskI
   );
 };
 
+/** The way out of an energy filter that hides everything; null when it is not doing that. */
+const showAllAction = (hidden: boolean, setEnergy: (energy: EnergyFilter) => void) => (hidden ? () => setEnergy('all') : null);
+
 type EmptyProps = { view: ViewFilter; hasEarlier: boolean; onShowAllEnergy: (() => void) | null; onAddForToday: () => void; onAdd: () => void };
 
 const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onShowAllEnergy, onAddForToday, onAdd }) => {
@@ -386,7 +389,7 @@ const TaskList: React.FC = () => {
             editingTaskId={editingTaskId}
             actions={actions}
             hasEarlier={openEarlier(tasks, todayKey) > 0}
-            onShowAllEnergy={hiddenByEnergy ? () => setEnergyFilter('all') : null}
+            onShowAllEnergy={showAllAction(hiddenByEnergy, setEnergyFilter)}
             onAddForToday={addForToday}
             onAdd={focusTitle}
           />
