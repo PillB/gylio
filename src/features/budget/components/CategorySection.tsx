@@ -98,25 +98,28 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove, onEdit }) => 
           <span style={{ fontSize: '0.8125rem', color: over ? theme.colors.errorStrong : theme.colors.muted, fontWeight: over ? 700 : 400, whiteSpace: 'nowrap' }}>
             {t('budget.spentOfPlanned', { spent: spent.toFixed(2), planned: entry.plannedAmount.toFixed(2) })}
           </span>
-          <EditableAmount name={entry.name} amount={entry.plannedAmount} section="category" onSave={onEdit} />
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={t('budget.deleteNamed', { name: entry.name })}
-            style={{
-              minHeight: 44,
-              padding: `2px ${theme.spacing.sm}px`,
-              borderRadius: theme.shape.radiusSm,
-              border: `1px solid ${theme.colors.border}`,
-              backgroundColor: 'transparent',
-              color: theme.colors.muted,
-              cursor: 'pointer',
-              fontFamily: theme.typography.body.family,
-              fontSize: '0.75rem',
-            }}
-          >
-            {t('deleteLabel', 'Delete')}
-          </button>
+          {/* Edit and Delete stay side by side when the row wraps. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}>
+            <EditableAmount name={entry.name} amount={entry.plannedAmount} section="category" onSave={onEdit} />
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={t('budget.deleteNamed', { name: entry.name })}
+              style={{
+                minHeight: 44,
+                padding: `2px ${theme.spacing.sm}px`,
+                borderRadius: theme.shape.radiusSm,
+                border: `1px solid ${theme.colors.border}`,
+                backgroundColor: 'transparent',
+                color: theme.colors.muted,
+                cursor: 'pointer',
+                fontFamily: theme.typography.body.family,
+                fontSize: '0.75rem',
+              }}
+            >
+              {t('deleteLabel', 'Delete')}
+            </button>
+          </div>
         </div>
       </div>
       <div style={{ height: 5, borderRadius: 3, backgroundColor: theme.colors.border, overflow: 'hidden' }}>

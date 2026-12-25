@@ -20,6 +20,7 @@ export function staticLegalPage(doc: keyof typeof TITLES, source: StaticLegalSou
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{TITLES[doc]}</title>
+        <link rel="icon" href={`${base}favicon.svg`} />
       </head>
       <body>
         {/* The page is opened from sign-in and from the app's footer; installed, it has no address bar to leave by. */}
