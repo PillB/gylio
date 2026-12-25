@@ -508,3 +508,54 @@ describe('TaskList', () => {
     }
   });
 });
+
+describe('TaskList editing and filtering', () => {
+  const openEdit = (title: string) => fireEvent.click(screen.getByRole('button', { name: `tasks.editNamed {"title":"${title}"}` }));
+
+  it('puts focus in the title when editing starts, and back on Edit when it closes', async () => {
+    state.tasks = [makeTask(1, 'Water plants')];
+    render(<TaskList />);
+    openEdit('Water plants');
+    const field = screen.getByDisplayValue('Water plants');
+    expect(document.activeElement).toBe(field);
+    fireEvent.click(screen.getByRole('button', { name: 'cancelLabel' }));
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('tasks.editNamed {"title":"Water plants"}'));
+  });
+
+  it('closes the editor with Escape without saving', () => {
+    state.tasks = [makeTask(1, 'Water plants')];
+    render(<TaskList />);
+    openEdit('Water plants');
+    fireEvent.keyDown(screen.getByDisplayValue('Water plants'), { key: 'Escape' });
+    expect(screen.queryByDisplayValue('Water plants')).toBeNull();
+    expect(updateTaskDetails).not.toHaveBeenCalled();
+  });
+
+  it('says an empty title is required once, not twice', () => {
+    state.tasks = [makeTask(1, 'Water plants')];
+    render(<TaskList />);
+    openEdit('Water plants');
+    fireEvent.change(screen.getByDisplayValue('Water plants'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'saveLabel' }));
+    expect(screen.getAllByText('validation.titleRequired')).toHaveLength(1);
+    expect(updateTaskDetails).not.toHaveBeenCalled();
+  });
+
+  it('can edit a task from the Upcoming view', () => {
+    state.tasks = [makeTask(1, 'Water plants')];
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole('tab', { name: 'tasks.viewUpcoming' }));
+    openEdit('Water plants');
+    expect(screen.getByDisplayValue('Water plants')).toBeTruthy();
+  });
+
+  it('does not call the day a clean slate when the energy filter hides its tasks', () => {
+    state.tasks = [makeTask(1, 'Easy one', { energyRequired: 'tiny' })];
+    render(<TaskList />);
+    const energyRow = screen.getByRole('group', { name: 'tasks.filterByEnergy' });
+    fireEvent.click(within(energyRow).getByRole('button', { name: 'tasks.energyHigh' }));
+    expect(screen.queryByText('tasks.emptyTodayHeadline')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'tasks.showAllEnergy' }));
+    expect(screen.getByText('Easy one')).toBeTruthy();
+  });
+});

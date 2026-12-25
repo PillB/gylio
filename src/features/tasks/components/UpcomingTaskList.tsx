@@ -6,6 +6,7 @@ import type { ThemeTokens } from '../../../core/themes';
 import { energyTone } from '../utils/energyTone';
 import { parsePlannedDate } from '../utils/taskForm';
 import { UPCOMING_GROUP_ORDER, type UpcomingGroup } from '../utils/taskViews';
+import TaskEditForm from './TaskEditForm';
 import TaskTimerInline from './TaskTimerInline';
 import type { ChecklistTask, TaskActions } from './taskActions';
 
@@ -110,7 +111,7 @@ const UpcomingRow: React.FC<RowProps> = ({ task, overdue, actions }) => {
             flexShrink: 0,
           }}
         />
-        <button type="button" onClick={() => actions.startEditing(task.id)} aria-label={t('tasks.editNamed', { title: task.title })} style={{
+        <button type="button" data-edit-task={task.id} onClick={() => actions.startEditing(task.id)} aria-label={t('tasks.editNamed', { title: task.title })} style={{
             ...smallButton(theme, '2px 8px', '0.75rem'),
             minHeight: 44,
             minWidth: 44,
@@ -137,9 +138,9 @@ const UpcomingRow: React.FC<RowProps> = ({ task, overdue, actions }) => {
   );
 };
 
-type SectionProps = { group: UpcomingGroup; tasks: ChecklistTask[]; actions: TaskActions };
+type SectionProps = { group: UpcomingGroup; tasks: ChecklistTask[]; editingTaskId: number | null; actions: TaskActions };
 
-const UpcomingSection: React.FC<SectionProps> = ({ group, tasks, actions }) => {
+const UpcomingSection: React.FC<SectionProps> = ({ group, tasks, editingTaskId, actions }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const accent = sectionAccent(theme, group);
@@ -161,18 +162,24 @@ const UpcomingSection: React.FC<SectionProps> = ({ group, tasks, actions }) => {
         <span style={{ fontSize: '0.75rem', color: theme.colors.muted, marginLeft: 'auto' }}>{tasks.length}</span>
       </div>
       <div style={{ display: 'grid', gap: '0.375rem' }}>
-        {tasks.map((task) => (
-          <UpcomingRow key={task.id} task={task} overdue={group === 'overdue'} actions={actions} />
-        ))}
+        {tasks.map((task) =>
+          task.id === editingTaskId ? (
+            <div key={task.id} role="listitem">
+              <TaskEditForm task={task} actions={actions} />
+            </div>
+          ) : (
+            <UpcomingRow key={task.id} task={task} overdue={group === 'overdue'} actions={actions} />
+          )
+        )}
       </div>
     </div>
   );
 };
 
-type Props = { groups: Groups; actions: TaskActions; onAddTask: () => void };
+type Props = { groups: Groups; editingTaskId: number | null; actions: TaskActions; onAddTask: () => void };
 
 /** The Upcoming view: tasks bucketed from overdue to unscheduled, empty buckets hidden. */
-const UpcomingTaskList: React.FC<Props> = ({ groups, actions, onAddTask }) => {
+const UpcomingTaskList: React.FC<Props> = ({ groups, editingTaskId, actions, onAddTask }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const filled = UPCOMING_GROUP_ORDER.filter((group) => groups[group].length > 0);
@@ -190,7 +197,7 @@ const UpcomingTaskList: React.FC<Props> = ({ groups, actions, onAddTask }) => {
   return (
     <div style={{ display: 'grid', gap: `${theme.spacing.md}px` }}>
       {filled.map((group) => (
-        <UpcomingSection key={group} group={group} tasks={groups[group]} actions={actions} />
+        <UpcomingSection key={group} group={group} tasks={groups[group]} editingTaskId={editingTaskId} actions={actions} />
       ))}
     </div>
   );

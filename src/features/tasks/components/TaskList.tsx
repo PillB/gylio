@@ -34,6 +34,7 @@ import FocusModeBanner from './FocusModeBanner';
 import FocusArea from './FocusArea';
 import TaskCard from './TaskCard';
 import TaskEditForm from './TaskEditForm';
+import { useReturnFocus } from '../../../core/hooks/useReturnFocus';
 import UpcomingTaskList from './UpcomingTaskList';
 import RecurringStatusToggle from './RecurringStatusToggle';
 import TaskHelp from './TaskHelp';
@@ -135,10 +136,22 @@ const TaskChunk: React.FC<ChunkProps> = ({ tasks, index, showLabel, editingTaskI
   );
 };
 
-type EmptyProps = { view: ViewFilter; hasEarlier: boolean; onAddForToday: () => void; onAdd: () => void };
+type EmptyProps = { view: ViewFilter; hasEarlier: boolean; onShowAllEnergy: (() => void) | null; onAddForToday: () => void; onAdd: () => void };
 
-const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onAddForToday, onAdd }) => {
+const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onShowAllEnergy, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
+  // The energy filter is hiding tasks that are there, so this is not an empty day.
+  if (onShowAllEnergy) {
+    return (
+      <EmptyStateAction
+        emoji="🔋"
+        headline={t('tasks.emptyEnergyHeadline')}
+        body={t('tasks.emptyEnergyBody')}
+        ctaLabel={t('tasks.showAllEnergy')}
+        onCta={onShowAllEnergy}
+      />
+    );
+  }
   if (view === 'today') {
     return (
       <EmptyStateAction
@@ -164,6 +177,7 @@ const EmptyTaskList: React.FC<EmptyProps> = ({ view, hasEarlier, onAddForToday, 
 type BodyProps = {
   loading: boolean;
   hasEarlier: boolean;
+  onShowAllEnergy: (() => void) | null;
   view: ViewFilter;
   visibleTasks: ChecklistTask[];
   upcomingGroups: Record<UpcomingGroup, ChecklistTask[]> | null;
@@ -173,12 +187,12 @@ type BodyProps = {
   onAdd: () => void;
 };
 
-const TaskListBody: React.FC<BodyProps> = ({ loading, hasEarlier, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
+const TaskListBody: React.FC<BodyProps> = ({ loading, hasEarlier, onShowAllEnergy, view, visibleTasks, upcomingGroups, editingTaskId, actions, onAddForToday, onAdd }) => {
   const { t } = useTranslation();
   const chunks = useMemo(() => chunkTasks(visibleTasks), [visibleTasks]);
   if (loading) return <p>{t('loading')}</p>;
-  if (!visibleTasks.length) return <EmptyTaskList view={view} hasEarlier={hasEarlier} onAddForToday={onAddForToday} onAdd={onAdd} />;
-  if (upcomingGroups) return <UpcomingTaskList groups={upcomingGroups} actions={actions} onAddTask={onAdd} />;
+  if (!visibleTasks.length) return <EmptyTaskList view={view} hasEarlier={hasEarlier} onShowAllEnergy={onShowAllEnergy} onAddForToday={onAddForToday} onAdd={onAdd} />;
+  if (upcomingGroups) return <UpcomingTaskList groups={upcomingGroups} editingTaskId={editingTaskId} actions={actions} onAddTask={onAdd} />;
   return (
     <>
       {chunks.map((group, index) => (
@@ -237,6 +251,7 @@ const TaskList: React.FC = () => {
   const [energyFilter, setEnergyFilter] = useState<EnergyFilter>('all');
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [focusModeExpanded, setFocusModeExpanded] = useState(false);
+  useReturnFocus(editingTaskId, 'data-edit-task');
   // The win card for finishing today; `first` when the task checked off is the first one finished in the list.
   // A first finished task that does not close out today gets its sentence as a toast instead.
   const [win, setWin] = useState<{ first: boolean } | null>(null);
@@ -268,6 +283,7 @@ const TaskList: React.FC = () => {
   );
   // Only the Upcoming view lists rows directly; the other views nest their own lists inside labelled chunks.
   const isUpcomingList = !loading && upcomingGroups !== null && visibleTasks.length > 0;
+  const hiddenByEnergy = energyFilter !== 'all' && filterTasksByView(tasks, viewFilter, 'all', todayKey).some((task) => !hiddenIds.has(task.id));
   // What the list shows now: nothing yet (still loading), no task, or at least one.
   const listed = listState(loading, visibleTasks.length);
   useScreenState('tasks', listed);
@@ -370,6 +386,7 @@ const TaskList: React.FC = () => {
             editingTaskId={editingTaskId}
             actions={actions}
             hasEarlier={openEarlier(tasks, todayKey) > 0}
+            onShowAllEnergy={hiddenByEnergy ? () => setEnergyFilter('all') : null}
             onAddForToday={addForToday}
             onAdd={focusTitle}
           />
