@@ -8,11 +8,12 @@ Each round is one pass of: **predict → baseline → break it → fix → score
 4. **Fix** each real finding with a test that fails first and passes after; `npm run lint` complexity ceiling holds. One PR per round on a `claude/` branch.
 5. **Score:** fill the Outcome column, then compute Brier score for the round and the running calibration (see PREDICTIONS.md). Stated probabilities that are too confident are the finding, not an embarrassment.
 6. **Retrospect:** one LEDGER entry: what was found, what the predictions got wrong, what to change in this protocol.
-7. **Re-test over time:** a fix from an earlier round is re-checked in the next round that falls at a different time of day (the 6-hour cadence gives four hours of day), since time, date and cache bugs only show then.
+7. **Estimator audit:** every round re-reads `ESTIMATORS.md`, runs its backtests, and adds any new estimator, score, suggestion or experiment to the table with its status. Tune a constant only when real logged data supports it; never tune against the simulator.
+8. **Re-test over time:** a fix from an earlier round is re-checked in the next round that falls at a different time of day (the 6-hour cadence gives four hours of day), since time, date and cache bugs only show then.
 
 ## Scope notes (read this)
-- Gylio has **no pose detection or trained model** (searched `src`, `worker`, `package.json`). Predictions here are about the app's own results (tests, fuzz, fixes). If an estimator or suggestion is added later (for example task-duration or budget suggestions), log its predicted vs actual values here the same way.
-- Seeds used: 1-4 (round 2026-12-25). Probes exit nonzero with expected/actual output on failure (`scripts/qa/lib.cjs`); each was checked with a deliberately wrong expectation.
+- Gylio has **no pose detection or trained model**, but it does estimate, score and suggest (see `ESTIMATORS.md`). Predictions here are about the app's own results; the estimators' predicted vs actual values are tracked per estimator in that file. The suggestion log is on the person's device only, so rounds see only their own test sessions, never real use; real accuracy is the one-line note in Settings.
+- Seeds used: 1-7 (rounds 2026-12-25 and 06:56 UTC). Probes exit nonzero with expected/actual output on failure (`scripts/qa/lib.cjs`); each was checked with a deliberately wrong expectation.
 - The fuzz catches crashes, console errors, failed requests, error text and sideways scroll. It does not judge usability; that needs a person or a report like `ux/ux-report-2026-12-20.md`.
 
 ## Six passes on the process (2026-12-25)
