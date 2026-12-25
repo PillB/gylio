@@ -10,13 +10,23 @@ const ruleLines = (path: string, headers: Record<string, string>): string[] => [
   ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`),
 ];
 
+/** The page's own CSP, read from index.html's meta tag, so the build has one source of truth (csp.config.js). */
+export const extractPageCsp = (html: string): string | null => {
+  const tag = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i.exec(html);
+  return tag ? tag[1] : null;
+};
+
 /**
- * `_headers` for the built site. The page CSP is not here: it stays in index.html's meta tag until a
- * browser run confirms a stricter policy does not break sign-in (see docs/CLOUDFLARE_SERVER_PLAN.md).
+ * A header cannot carry what a meta tag ignores: frame-ancestors. So the header is the meta policy, unchanged,
+ * plus frame-ancestors 'none' (the same intent as X-Frame-Options: DENY). Both are enforced and the browser takes
+ * the intersection, so this adds no source and cannot block anything the meta tag already allows.
  */
-export const buildHeadersFile = (): string => {
+export const headerCsp = (pageCsp: string): string => `${pageCsp}; frame-ancestors 'none'`;
+
+/** `_headers` for the built site. Pass the page CSP (from extractPageCsp) to send it as a header too. */
+export const buildHeadersFile = (pageCsp?: string | null): string => {
   const blocks = [
-    ruleLines('/*', SECURITY_HEADERS),
+    ruleLines('/*', pageCsp ? { ...SECURITY_HEADERS, 'Content-Security-Policy': headerCsp(pageCsp) } : SECURITY_HEADERS),
     ruleLines('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
     ruleLines('/service-worker.js', { 'Cache-Control': 'no-cache' }),
     // The service worker's file list changes with every build; a cached copy would name files that are gone.
