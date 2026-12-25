@@ -68,7 +68,7 @@ describe('inputs stop at the limit', () => {
   });
 
   it('budget category name', () => {
-    render(<CategorySection categories={[]} spentByCategory={new Map()} onAdd={vi.fn()} onAddMany={vi.fn()} onRemove={vi.fn()} />);
+    render(<CategorySection categories={[]} spentByCategory={new Map()} onAdd={vi.fn()} onAddMany={vi.fn()} onRemove={vi.fn()} onEdit={vi.fn()} />);
     expect(limitOf(/^categoryLabel/)).toBe(FIELD_LIMITS.name);
   });
 

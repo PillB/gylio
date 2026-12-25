@@ -4,6 +4,7 @@ import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import { getDefaultBudgetMonth } from '../../../core/utils/date';
 import { withCheckup } from '../utils/budgetTotals';
 import { combineBudgets } from '../utils/combineBudgets';
+import { isMonth } from '../utils/budgetValidation';
 
 type IncomeEntry = Budget['income'][number];
 type CategoryEntry = Budget['categories'][number];
@@ -98,13 +99,10 @@ export const useBudgetData = () => {
   const ensureActiveBudget = useCallback((): Promise<Budget> => {
     if (activeBudget) return Promise.resolve(activeBudget);
     const month = monthInput.trim();
-    if (!month) {
+    // A month already saved is opened as it is (above); a new one has to be a real month.
+    if (!isMonth(month)) {
       setMonthTouched(true);
-      return Promise.reject(new Error('Missing month'));
-    }
-    const existing = budgets.find((budget) => budget.month === month);
-    if (existing) {
-      return Promise.resolve(existing);
+      return Promise.reject(new Error('Not a month'));
     }
     return insertBudget(month, [], []).then((created) => {
       setBudgets((prev) => [created, ...prev]);
@@ -136,6 +134,18 @@ export const useBudgetData = () => {
       ? patchBudget(
           'remove income',
           (budget) => ({ income: budget.income.filter((_, entryIndex) => entryIndex !== index) }),
+          activeBudget
+        )
+      : Promise.resolve(false);
+
+  /** Changes one line of the open budget, leaving the others as they are. */
+  const editLine = <K extends 'income' | 'categories'>(key: K, index: number, change: Partial<Budget[K][number]>) =>
+    activeBudget
+      ? patchBudget(
+          `edit ${key}`,
+          (budget) => ({
+            [key]: (budget[key] as Budget[K][number][]).map((entry, i) => (i === index ? { ...entry, ...change } : entry)),
+          }) as Partial<Omit<Budget, 'id'>>,
           activeBudget
         )
       : Promise.resolve(false);
@@ -290,6 +300,8 @@ export const useBudgetData = () => {
     ensureActiveBudget,
     addIncome,
     removeIncome,
+    setIncomeAmount: (index: number, amount: number) => editLine('income', index, { amount }),
+    setPlannedAmount: (index: number, plannedAmount: number) => editLine('categories', index, { plannedAmount }),
     restoreIncome: (budgetId: number, index: number, entry: IncomeEntry) => restoreLine('income', budgetId, index, entry),
     addCategory,
     copyMonth,

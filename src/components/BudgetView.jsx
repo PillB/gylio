@@ -175,6 +175,8 @@ const BudgetView = () => {
             <IncomeSection
               income={activeBudget?.income ?? NO_ENTRIES}
               remaining={summary.remaining}
+              scope={activeBudget?.id}
+              onEdit={data.setIncomeAmount}
               onAdd={data.addIncome}
               onRemove={removals.removeIncome}
             />
@@ -185,6 +187,8 @@ const BudgetView = () => {
             <CategorySection
               categories={activeBudget?.categories ?? NO_ENTRIES}
               spentByCategory={summary.spentByCategory}
+              scope={activeBudget?.id}
+              onEdit={data.setPlannedAmount}
               onAdd={data.addCategory}
               onAddMany={data.addCategories}
               onRemove={removals.removeCategory}

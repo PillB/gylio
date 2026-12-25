@@ -6,6 +6,7 @@ import type { ThemeTokens } from '../../../core/themes';
 import { useValidatedForm } from '../hooks/useValidatedForm';
 import { CATEGORY_TYPES, categoryProgress, type SpendingStatus } from '../utils/budgetTotals';
 import { parseMoney, validateCategory, type CategoryFields } from '../utils/budgetValidation';
+import EditableAmount from './EditableAmount';
 import { BudgetField, BudgetInput, PrimaryButton, SectionHeading, fieldStyle, stackStyle } from './BudgetControls';
 import { FIELD_LIMITS } from '../../../core/utils/fieldLimits';
 
@@ -18,6 +19,9 @@ type Props = {
   /** Adds several categories at once (the quick-start set). */
   onAddMany: (entries: BudgetCategory[]) => Promise<boolean>;
   onRemove: (index: number) => void;
+  onEdit: (index: number, plannedAmount: number) => Promise<boolean>;
+  /** The open budget, so an editor left open does not follow to another month. */
+  scope?: number;
 };
 
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -63,10 +67,10 @@ const QuickStartButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
 const statusColor = (theme: ThemeTokens, status: SpendingStatus): string =>
   ({ over: theme.colors.error, warning: theme.colors.warning, ok: theme.colors.success })[status];
 
-type RowProps = { entry: BudgetCategory; spent: number; onRemove: () => void };
+type RowProps = { entry: BudgetCategory; spent: number; onRemove: () => void; onEdit: (amount: number) => Promise<boolean> };
 
 /** One category with what was spent of what was planned, and a progress bar: green below 80%, amber up to 100%, red over. */
-const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
+const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove, onEdit }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { ratio, status } = categoryProgress(entry.plannedAmount, spent);
@@ -82,23 +86,25 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
         backgroundColor: over ? `${theme.colors.error}08` : theme.colors.surface,
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: theme.spacing.sm }}>
-        <span style={{ fontWeight: 600, color: theme.colors.text, minWidth: 0, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+      {/* The amounts wrap below the name on a phone, rather than squeezing it into "Entertain|ment". */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: theme.spacing.sm }}>
+        <span style={{ fontWeight: 600, color: theme.colors.text, flex: '1 1 9rem', minWidth: 0, overflowWrap: 'anywhere' }}>
           {entry.name}
           <span style={{ fontWeight: 400, color: theme.colors.muted, fontSize: '0.78rem', marginLeft: 6, whiteSpace: 'nowrap' }}>
             {t(`budget.categoryType.${entry.type.toLowerCase()}`, entry.type)}
           </span>
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.sm, flexShrink: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm, marginLeft: 'auto' }}>
           <span style={{ fontSize: '0.8125rem', color: over ? theme.colors.errorStrong : theme.colors.muted, fontWeight: over ? 700 : 400, whiteSpace: 'nowrap' }}>
             {t('budget.spentOfPlanned', { spent: spent.toFixed(2), planned: entry.plannedAmount.toFixed(2) })}
           </span>
+          <EditableAmount name={entry.name} amount={entry.plannedAmount} section="category" onSave={onEdit} />
           <button
             type="button"
             onClick={onRemove}
             aria-label={t('budget.deleteNamed', { name: entry.name })}
             style={{
-              minHeight: 32,
+              minHeight: 44,
               padding: `2px ${theme.spacing.sm}px`,
               borderRadius: theme.shape.radiusSm,
               border: `1px solid ${theme.colors.border}`,
@@ -128,7 +134,7 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove }) => {
   );
 };
 
-const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, onAddMany, onRemove }) => {
+const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, onAddMany, onRemove, onEdit, scope }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const validate = useCallback(
@@ -206,10 +212,11 @@ const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, 
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, ...stackStyle(theme) }}>
           {categories.map((entry, index) => (
             <CategoryRow
-              key={`${entry.name}-${index}`}
+              key={`${scope}-${entry.name}-${index}`}
               entry={entry}
               spent={spentByCategory.get(entry.name) ?? 0}
               onRemove={() => onRemove(index)}
+              onEdit={(amount) => onEdit(index, amount)}
             />
           ))}
         </ul>

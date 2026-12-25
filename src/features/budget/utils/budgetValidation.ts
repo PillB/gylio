@@ -32,7 +32,7 @@ export const parseMoney = (value: string | number): number => Math.round(parseNu
 
 const requiredText = (value: string, message: string): string => (value.trim() ? '' : message);
 
-const positiveAmount = (value: string, t: Translate): string => {
+export const positiveAmount = (value: string, t: Translate): string => {
   const amount = parseNumber(value);
   if (Number.isNaN(amount)) return t('validation.invalidNumber');
   if (amount > MAX_AMOUNT) return t('validation.amountTooLarge');
@@ -54,8 +54,11 @@ export const validateDueDay = (value: string, t: Translate): string => {
   return Number.isInteger(day) && day >= 1 && day <= 31 ? '' : t('validation.dueDayRange');
 };
 
+/** A calendar month written YYYY-MM: "banana", "2027-13" and "2027-1" each became a budget of their own. */
+export const isMonth = (value: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());
+
 export const validateMonth = (value: string, t: Translate): string =>
-  requiredText(value, t('validation.periodRequired'));
+  requiredText(value, t('validation.periodRequired')) || (isMonth(value) ? '' : t('validation.periodFormat'));
 
 export const validateIncome = (fields: IncomeFields, t: Translate): FieldErrors<IncomeFields> => ({
   source: requiredText(fields.source, t('validation.sourceRequired')),

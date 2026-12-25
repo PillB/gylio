@@ -171,10 +171,12 @@ type RowListProps<T> = {
   /** Short name read out with each Delete button, so "Delete" is not repeated with no context. */
   getName: (item: T) => string;
   onRemove: (item: T, index: number) => void;
+  /** Controls shown before Delete. */
+  renderActions?: (item: T, index: number) => React.ReactNode;
 };
 
 /** Plain list of saved entries, each with a Delete button; shows a hint when empty. */
-export function RemovableRowList<T>({ items, emptyText, getKey, renderLabel, getName, onRemove }: RowListProps<T>) {
+export function RemovableRowList<T>({ items, emptyText, getKey, renderLabel, getName, onRemove, renderActions }: RowListProps<T>) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   if (!items.length) return <p>{emptyText}</p>;
@@ -187,11 +189,13 @@ export function RemovableRowList<T>({ items, emptyText, getKey, renderLabel, get
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: theme.spacing.sm,
             padding: `${theme.spacing.xs}px 0`,
           }}
         >
-          <div style={{ flex: 1, minWidth: 0 }}>{renderLabel(item)}</div>
+          <div style={{ flex: '1 1 9rem', minWidth: 0 }}>{renderLabel(item)}</div>
+          {renderActions?.(item, index)}
           <SecondaryButton
             compact
             ariaLabel={t('budget.deleteNamed', { name: getName(item) })}

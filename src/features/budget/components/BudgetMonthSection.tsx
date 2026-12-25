@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import type { Budget } from '../../../core/hooks/useDB';
-import { validateMonth } from '../utils/budgetValidation';
+import { isMonth, validateMonth } from '../utils/budgetValidation';
 import { copySource } from '../utils/copySource';
 import { BudgetInput, PrimaryButton, SecondaryButton, SectionHeading, ToggleButton, stackStyle } from './BudgetControls';
 
@@ -162,7 +162,7 @@ const BudgetMonthSection: React.FC<Props> = ({
       {activeBudget && (
         <DuplicateMonth count={budgets.filter((budget) => budget.month === activeBudget.month).length} month={activeBudget.month} onCombine={onCombine} />
       )}
-      <CopyPreviousMonth source={copySource(budgets, monthInput)} onCopy={onCopy} />
+      <CopyPreviousMonth source={isMonth(monthInput) ? copySource(budgets, monthInput) : null} onCopy={onCopy} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: `${theme.spacing.sm}px` }}>
         <PrimaryButton onClick={handleOpen}>{t('budget.openBudget', 'Open budget')}</PrimaryButton>
         {activeBudget && confirming ? (
