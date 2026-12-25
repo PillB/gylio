@@ -552,6 +552,7 @@ app.put('/api/:entity/:id', async (c) => {
   const db = c.get('db');
   const now = Date.now();
   const editedAt = editTime(body.editedAt, now);
+  const hasEditTime = readEditTime(body.editedAt) !== null;
   const json = JSON.stringify(data);
 
   // Read first: a retry, a no-op edit or a stale write is answered with no write at all. Writes are the
@@ -559,7 +560,12 @@ app.put('/api/:entity/:id', async (c) => {
   const current = await currentRow(db, userId, entity, id);
   if (current) {
     // An exact retry of a write that already landed (response lost, device retried) is a success, not a conflict.
-    if (current.deleted === 0 && current.data === json) return c.json(toRecord(current), 200);
+    // A retry carries the edit time the first attempt did, so it is not newer than what is stored. The same content
+    // edited again later is a real edit even though the data is equal: its time must be stored, or an older edit
+    // that arrives afterwards would win (A at 1, B at 2, A at 3, arriving 1, 3, 2). Apps that send no edit time are
+    // treated as before.
+    const newerEdit = hasEditTime && editedAt > (current.editedAt ?? current.updatedAt);
+    if (current.deleted === 0 && current.data === json && !newerEdit) return c.json(toRecord(current), 200);
     if (current.version !== baseVersion) return conflict(c, current);
   } else if (baseVersion !== 0) {
     return conflict(c, null);
@@ -603,10 +609,11 @@ app.put('/api/:entity/:id', async (c) => {
  * never later than the moment the Worker received it (a fast clock cannot win every conflict from the future), and an
  * unreadable or missing value means "just now", which is what older apps' edits are treated as.
  */
-export const editTime = (raw: unknown, now: number): number => {
+const readEditTime = (raw: unknown): number | null => {
   const value = typeof raw === 'string' && /^\d{1,15}$/.test(raw) ? Number(raw) : raw;
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? Math.min(value, now) : now;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 };
+export const editTime = (raw: unknown, now: number): number => Math.min(readEditTime(raw) ?? now, now);
 
 /** Old cached clients may omit a version; new clients always send one. */
 const parseDeleteVersion = (raw: string | undefined): number | undefined | null => {

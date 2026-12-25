@@ -356,6 +356,30 @@ describe('which edit wins does not depend on which device reaches the Worker fir
   }
 });
 
+describe('an equal-content edit made later still counts as the newest edit', () => {
+  it('A at 1, B at 2, A at 3 arriving as 1, 3, 2 ends as A (review finding)', async () => {
+    const time = new FakeTime();
+    const sub = 'equal_content_person';
+    const devices = [device(sub, { time }), device(sub, { time }), device(sub, { time })];
+    devices.forEach((d) => d.engine.setOnline(false));
+    const base = time.now();
+    const edits: Array<[number, string, number]> = [[0, 'A', 1000], [1, 'B', 2000], [2, 'A', 3000]];
+    for (const [i, title, at] of edits) await devices[i].engine.recordChange({ entity: 'tasks', id: 'x', op: 'put', data: { title }, localUpdatedAt: base + at });
+    await time.advance(HOUR);
+    for (const i of [0, 2, 1]) {
+      devices[i].engine.setOnline(true);
+      await time.advance(10 * SECOND);
+    }
+    for (let r = 0; r < 3; r += 1) {
+      devices.forEach((d) => d.engine.kick('manual'));
+      await time.advance(10 * SECOND);
+    }
+    const row = await e.DB.prepare('SELECT r.data, r.editedAt FROM records r JOIN identities i ON i.userId = r.userId WHERE i.subject = ?').bind(sub).first<{ data: string; editedAt: number }>();
+    expect(JSON.parse(row!.data)).toEqual({ title: 'A' });
+    expect(row!.editedAt).toBe(base + 3000);
+  });
+});
+
 describe('separation from other people, seen from the client', () => {
   it('another person on another device never receives this one’s data', async () => {
     const time = new FakeTime();
