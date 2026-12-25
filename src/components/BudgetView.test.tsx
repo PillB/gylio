@@ -502,6 +502,7 @@ describe('BudgetView month, amounts and dates', () => {
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
   it.each(['banana', '2026-13', '2026-1'])('does not start a budget for the month %s', async (month) => {
+    const consoleError = vi.spyOn(console, 'error');
     await renderLoaded();
     fireEvent.change(inputAfterLabel('periodLabel'), { target: { value: month } });
     press('budget.openBudget');
@@ -509,6 +510,9 @@ describe('BudgetView month, amounts and dates', () => {
     fireEvent.change(inputAfterLabel('budget.incomeAmountLabel'), { target: { value: '10' } });
     press('budget.addIncome');
     await waitFor(() => expect(screen.getByText('validation.periodFormat')).toBeTruthy());
+    // The refused save takes the person to the month field, and is not logged as a fault.
+    await waitFor(() => expect(document.activeElement).toBe(inputAfterLabel('periodLabel')));
+    expect(consoleError).not.toHaveBeenCalled();
     expect(insertBudget).not.toHaveBeenCalled();
     expect(updateBudget).not.toHaveBeenCalled();
   });

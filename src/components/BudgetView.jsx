@@ -166,6 +166,7 @@ const BudgetView = () => {
             activeBudget={activeBudget}
             monthInput={data.monthInput}
             monthTouched={data.monthTouched}
+            monthRefused={data.monthRefused}
             onMonthChange={data.changeMonth}
             onSelect={data.selectBudget}
             onOpen={() => data.ensureActiveBudget().catch(() => undefined)}

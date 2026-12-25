@@ -11,6 +11,8 @@ type Props = {
   activeBudget: Budget | null;
   monthInput: string;
   monthTouched: boolean;
+  /** Goes up each time something could not be saved because the month is not one. */
+  monthRefused?: number;
   onMonthChange: (value: string) => void;
   onSelect: (budget: Budget) => void;
   /** Called when the month is valid; opens or creates that month's budget. */
@@ -112,6 +114,7 @@ const BudgetMonthSection: React.FC<Props> = ({
   activeBudget,
   monthInput,
   monthTouched,
+  monthRefused = 0,
   onMonthChange,
   onSelect,
   onOpen,
@@ -129,13 +132,19 @@ const BudgetMonthSection: React.FC<Props> = ({
   // A pending delete confirmation never carries over to another month.
   useEffect(() => setConfirming(false), [activeId]);
 
+  // The message is up here, often off screen from the form that was refused: take the person to it.
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (monthRefused > 0) section.current?.querySelector('input')?.focus();
+  }, [monthRefused]);
+
   const handleOpen = () => {
     onRevealErrors();
     if (!validateMonth(monthInput, t)) onOpen();
   };
 
   return (
-    <section data-tour="budget-month" style={stackStyle(theme)}>
+    <section ref={section} data-tour="budget-month" style={stackStyle(theme)}>
       <SectionHeading
         tooltip={t(
           'tooltips.budget.month',

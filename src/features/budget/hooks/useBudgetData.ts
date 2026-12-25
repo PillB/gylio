@@ -25,6 +25,8 @@ export type NewDebt = {
   dueDay: number | null;
 };
 
+class NotAMonth extends Error {}
+
 const logFailure = (action: string) => (error: unknown) => {
   console.error(`Failed to ${action}`, error);
 };
@@ -51,6 +53,8 @@ export const useBudgetData = () => {
   const [loading, setLoading] = useState(true);
   const [monthInput, setMonthInput] = useState(getDefaultBudgetMonth());
   const [monthTouched, setMonthTouched] = useState(false);
+  // Counts the saves refused for want of a real month, so the screen can take the person to the field.
+  const [monthRefused, setMonthRefused] = useState(0);
   // Undo runs seconds after a delete; it must patch the budget as it is then, not as it was.
   const budgetsRef = useRef(budgets);
   budgetsRef.current = budgets;
@@ -102,7 +106,8 @@ export const useBudgetData = () => {
     // A month already saved is opened as it is (above); a new one has to be a real month.
     if (!isMonth(month)) {
       setMonthTouched(true);
-      return Promise.reject(new Error('Not a month'));
+      setMonthRefused((count) => count + 1);
+      return Promise.reject(new NotAMonth());
     }
     return insertBudget(month, [], []).then((created) => {
       setBudgets((prev) => [created, ...prev]);
@@ -120,7 +125,8 @@ export const useBudgetData = () => {
           return true;
         })
         .catch((error) => {
-          logFailure(action)(error);
+          // A mistyped month is the person's to fix, and the field says so; it is not a fault to log.
+          if (!(error instanceof NotAMonth)) logFailure(action)(error);
           return false;
         }),
     [ensureActiveBudget, updateBudget]
@@ -294,6 +300,7 @@ export const useBudgetData = () => {
     activeBudget,
     monthInput,
     monthTouched,
+    monthRefused,
     setMonthTouched,
     changeMonth,
     selectBudget,
