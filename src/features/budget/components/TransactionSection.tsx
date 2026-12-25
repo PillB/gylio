@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { getLocalDateKey } from '../../../core/hooks/useClock';
+import { useClock } from '../../../core/hooks/useClock';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import { useScreenState } from '../../../core/analytics/useScreenState';
@@ -26,10 +26,12 @@ const TransactionForm: React.FC<FormProps> = ({ activeBudget, onAdd }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const validate = useCallback((values: TransactionFields) => validateTransaction(values, t), [t]);
-  const initial = useMemo(() => {
-    const today = getLocalDateKey();
-    return { ...EMPTY_TRANSACTION, date: today.startsWith(activeBudget.month) ? today : '' };
-  }, [activeBudget.month]);
+  // Follows the clock, so a form left open past midnight starts its next expense on the new day.
+  const today = useClock().dateKey;
+  const initial = useMemo(
+    () => ({ ...EMPTY_TRANSACTION, date: today.startsWith(activeBudget.month) ? today : '' }),
+    [activeBudget.month, today]
+  );
   const form = useValidatedForm(initial, validate);
   const categories = activeBudget.categories;
   const outside = form.values.date !== '' && !form.values.date.startsWith(activeBudget.month);

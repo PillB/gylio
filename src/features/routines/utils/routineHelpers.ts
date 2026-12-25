@@ -65,7 +65,9 @@ export const isRoutineDueToday = (routine: {
 }): boolean => {
   if (!routine.lastCompletedAt) return true;
   const lifetime = routine.frequency === 'WEEKLY' ? 7 : 1;
-  return daysBetween(formatLocalDateKey(new Date(routine.lastCompletedAt)), formatLocalDateKey()) >= lifetime;
+  const days = daysBetween(formatLocalDateKey(new Date(routine.lastCompletedAt)), formatLocalDateKey());
+  // A day ahead is travel across time zones. Further ahead is a wrong clock, which must not silence a routine for good.
+  return days >= lifetime || days < -1;
 };
 
 export const formatTriggerTime = (triggerTime: string | null): string =>

@@ -202,7 +202,7 @@ const RewardsView = () => {
           }}
         >
           <div>
-            <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center', overflowWrap: 'break-word' }}>
+            <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center' }}>
               {t('rewards.gamificationLabel') || 'Gamification'}
               <BudgetTooltip about={t('rewards.gamificationLabel')} content={t('tooltips.rewards.gamification', "Turn XP points, level-ups and streaks on or off. Your points stay on this device and are not shared.")} />
             </p>

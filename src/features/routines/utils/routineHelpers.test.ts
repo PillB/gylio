@@ -135,3 +135,15 @@ describe('isRoutineDueToday by calendar day', () => {
     expect(isRoutineDueToday({ frequency: 'CUSTOM', lastCompletedAt: new Date(2026, 11, 24, 8, 0).toISOString() })).toBe(true);
   });
 });
+
+describe('isRoutineDueToday with a completion dated ahead', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('rests a routine done "tomorrow" (a traveller flying west), but not one stamped by a badly set clock', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 25, 12, 0));
+    const stamped = (day: number) => ({ frequency: 'DAILY' as const, lastCompletedAt: new Date(2026, 11, day, 9, 0).toISOString() });
+    expect(isRoutineDueToday(stamped(26))).toBe(false);
+    expect(isRoutineDueToday(stamped(31))).toBe(true);
+  });
+});
