@@ -63,7 +63,8 @@ for (const locale of ['en', 'es-PE'] as const) {
         await expect(quickStart(page)).toHaveCount(0);
       }
       await page.evaluate(() => document.fonts.ready);
-      expect(await splitWords(page), route).toEqual([]);
+      // Soft, so one run names every screen with a split word instead of stopping at the first.
+      expect.soft(await splitWords(page), route).toEqual([]);
     }
   });
 }

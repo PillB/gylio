@@ -13,7 +13,7 @@ const { fail, finish } = require('./lib.cjs');
   const junk=['','   ','<img src=x onerror=alert(1)>','a'.repeat(5000),'🙂'.repeat(50),'-1','1e999','\u202Eevil','"\'`;DROP'];
   let clicks=0;
   for(let i=0;i<150;i++){
-    const els = await p.$$('button:visible, [role=tab]:visible, a:visible, input:visible, textarea:visible, select:visible');
+    let els; try { els = await p.$$('button:visible, [role=tab]:visible, a:visible, input:visible, textarea:visible, select:visible'); } catch (e) { await p.waitForTimeout(300); continue; }
     if(!els.length) break; const el=els[Math.floor(rnd()*els.length)];
     try{
       const tag=await el.evaluate(e=>e.tagName+':'+(e.getAttribute('type')||'')+':'+(e.textContent||'').slice(0,20));
