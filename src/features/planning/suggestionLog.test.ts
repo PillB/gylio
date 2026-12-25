@@ -81,3 +81,15 @@ describe('the log belongs to the person, not the device', () => {
     expect(isPersonalKey(SUGGESTION_LOG_KEY)).toBe(true);
   });
 });
+
+import { collectSnapshot, isDeviceOnly } from '../account/accountSync';
+describe('the log never leaves the device', () => {
+  it('is left out of the account snapshot that syncs to the server and of the data download', () => {
+    expect(isDeviceOnly(SUGGESTION_LOG_KEY)).toBe(true);
+    recordSuggestion(1, info());
+    localStorage.setItem('some-other-key', 'x');
+    const snapshot = collectSnapshot(localStorage);
+    expect(Object.keys(snapshot)).not.toContain(SUGGESTION_LOG_KEY);
+    expect(Object.keys(snapshot)).toContain('some-other-key');
+  });
+});
