@@ -52,7 +52,10 @@ describe('the sample-ratio check has the false-alarm rate it claims', () => {
       for (let i = 0; i < 2000; i += 1) a += rnd() < 0.5 ? 1 : 0;
       if (sampleRatioMismatch([a, 2000 - a]).mismatch) flagged += 1;
     }
-    expect(flagged / trials).toBeLessThan(0.006);
+    // Expected 6 flags in 6,000 tests (Poisson, mean 6): at most 36 (0.6%) and at least 2 (P(X <= 1) is about 1.7%),
+    // so a check made far too conservative (p < 0.000001) fails the lower bound. The seed is fixed, so the run is repeatable.
+    expect(flagged).toBeLessThanOrEqual(36);
+    expect(flagged).toBeGreaterThanOrEqual(2);
   });
 
   it('chi-square tail matches published table values', () => {
