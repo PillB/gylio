@@ -1,5 +1,6 @@
 // Seeded random-click fuzz of the built app (npm run build; npx vite preview --port 4173). Usage: node scripts/qa/fuzz.cjs <seed>. Skips sign-out/delete/external links.
 const { chromium } = require('playwright');
+const { fail, finish } = require('./lib.cjs');
 (async () => {
   const b = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']}); 
   const seed = Number(process.argv[2]||1); let s=seed; const rnd=()=> (s=(s*1664525+1013904223)%4294967296)/4294967296;
@@ -25,5 +26,8 @@ const { chromium } = require('playwright');
   }
   const ov = await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
   console.log(JSON.stringify({seed,clicks,errs:[...new Set(errs)].slice(0,8),bad:[...new Set(bad)].slice(0,8),hscroll:ov}));
-  await b.close();
-})();
+  if(errs.length) fail('console errors/warnings', [], [...new Set(errs)].slice(0,8));
+  if(bad.length) fail('failed requests / error text', [], [...new Set(bad)].slice(0,8));
+  if(ov) fail('horizontal scroll', false, ov);
+  await b.close(); finish();
+})().catch(e=>{console.error('FAIL (script error)',e.message);process.exit(1)});

@@ -12,7 +12,7 @@ Each round is one pass of: **predict → baseline → break it → fix → score
 
 ## Scope notes (read this)
 - Gylio has **no pose detection or trained model** (searched `src`, `worker`, `package.json`). Predictions here are about the app's own results (tests, fuzz, fixes). If an estimator or suggestion is added later (for example task-duration or budget suggestions), log its predicted vs actual values here the same way.
-- Seeds used: 1, 2, 3 (round 2026-12-25).
+- Seeds used: 1-4 (round 2026-12-25). Probes exit nonzero with expected/actual output on failure (`scripts/qa/lib.cjs`); each was checked with a deliberately wrong expectation.
 - The fuzz catches crashes, console errors, failed requests, error text and sideways scroll. It does not judge usability; that needs a person or a report like `ux/ux-report-2026-12-20.md`.
 
 ## Six passes on the process (2026-12-25)
