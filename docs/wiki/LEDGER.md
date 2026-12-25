@@ -400,3 +400,12 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Trade-offs:** reminders show only while Gylio is open (web push needs a server sender and a subscription store, not built); a multi-day event is cut off after 62 days of blocks; the week grid starts earlier or ends later only when an event needs it.
 - **Retrospective:** the existing tests covered saving settings, not their effect, so reminders that never fired passed for months. Preemption note added to INDEX.
 - **Not covered:** recurring tasks have logic but no way to create one (left alone, needs a product decision). The signed-in production app and a second account were not exercised.
+
+### STEP-ROUND-2026-12-25 · First scheduled round (every 6 hours): baseline, fuzz, Spanish, time zones, budget arithmetic
+
+- **State:** main at `7754b2d`; lint, typecheck, 2,012 tests and build green.
+- **Probes (Chromium 390x844, fresh profile, `vite preview`):** seeded random clicking (seeds 1-3, ~200 clicks, junk text, 5,000-character strings, markup, emoji): no page error, no sideways scroll, no error text. Spanish (es-PE) in Lima and UTC+14: page language and title right, no English words left on any tab. Task add, calendar suggestions and budget screens render. Budget: 0.1 + 0.2 income shows 0.30; -50 and 1e21 are not added.
+- **The 404:** `/favicon.ico` requested by Chromium on a full navigation to `/gylio/privacy`; `index.html` declares `/favicon.svg`, which serves. Classified as a browser probe, not an app defect; not fixed. If it shows up in production logs, add a `favicon.ico`.
+- **Finding to check next round:** the "Added to Today" confirmation stays visible after switching tabs. Not verified whether this is a timer that had not yet expired in the script or a lasting notice.
+- **Not covered:** signed-in app, sync, desktop width, keyboard-only and screen reader, calendar event with end before start (the script did not reach the form), recurring tasks.
+- **Predictions:** see `PREDICTIONS.md` (the fuzz console-error prediction was wrong because of this favicon request).

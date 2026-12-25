@@ -98,6 +98,7 @@ describe('the log never leaves the device', () => {
     expect(Object.keys(snapshot)).toContain('some-other-key');
   });
 });
+<<<<<<< HEAD
 
 import { actualMinutesByTask } from './suggestionLog';
 describe('actualMinutesByTask', () => {
@@ -114,3 +115,5 @@ describe('actualMinutesByTask', () => {
     expect([...map.entries()]).toEqual([[1, 30]]);
   });
 });
+=======
+>>>>>>> origin/main
