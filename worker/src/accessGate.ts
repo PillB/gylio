@@ -12,6 +12,7 @@
  */
 import { AuthError } from './auth';
 import type { MeteredDb } from './db';
+import { justDeleted } from './deleted';
 import { createAccount, findAccount, rebindGrant, type Account } from './identity';
 import { LIVE, targetsOf } from './access';
 
@@ -55,7 +56,10 @@ const renew = async (db: MeteredDb, identity: GateIdentity, account: Account, no
 
 export const passGate = async (db: MeteredDb, identity: GateIdentity, policy: GatePolicy, now = Date.now()): Promise<Account> => {
   const account = await findAccount(db, identity);
-  if (!account) return admit(db, identity, policy, now);
+  if (!account) {
+    if (await justDeleted(db, identity, now)) throw new AuthError(403, 'ACCOUNT_DELETED', 'This account was deleted.');
+    return admit(db, identity, policy, now);
+  }
   if (policy.signupOpen || policy.isAdmin || !account.grantId || (await grantIsLive(db, account.grantId, now))) return account;
   return renew(db, identity, account, now);
 };

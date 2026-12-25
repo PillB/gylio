@@ -6,31 +6,31 @@ Every route below that can name an object (an id in the path) or return a list r
 
 ## Worker routes (`worker/src/index.ts`)
 
-The owner is set once, in the middleware at line 160 (`c.set('userId', userId)`, line 166), from the verified token. No route reads an owner from anywhere else.
+The owner is set once, in the middleware at line 161 (`c.set('userId', userId)`, line 174), from the verified token. No route reads an owner from anywhere else.
 
 | Method and path | Route at line | Ownership check at line | What the check is |
 |---|---|---|---|
-| `GET /api/v1/health` | 101 | none, on purpose | No person's data; booleans and the allowed origin only. |
-| `POST /api/analytics/events` | 134 | none, on purpose | No person's data: events carry no account id and are stored without one (`analytics_events` has no owner column). Open to visitors, from the app's own address only. |
-| `POST /api/feedback` | 176 | 183 | The report is stored under the owner (`VALUES (?, ?, ...`, owner bound at 192); the daily count is `WHERE userId = ?`. |
-| `GET /api/feedback/mine` | 199 | 201 | `WHERE userId = ?`. The admin's note is left out. |
-| `GET /api/me/admin` | 208 | the sign-in itself | Answers only whether the person signed in may open the admin console (their verified sign-in subject is in `ADMIN_SUBJECTS`). Names no one else and reads no data. |
-| `GET /api/me/entitlement` | 211 | the sign-in itself | Answers whether the person signed in has Pro and until when: an admin, or a live grant marked pro for their own sign-in subject or the email in their own session token (`entitlement.ts`). Reads only `access_grants` rows that name them, and names no one else. |
-| `GET /api/admin/access` | 232 | admins only, gate at 218 | Every access grant, on purpose: who may sign in while sign-up is closed. A grant shows a sign-in id or an address hint, never the address; the count of accounts it let in reads `identities` by `grantId`, never a person's data. |
-| `POST /api/admin/access` | 266 | admins only, gate at 218 | Creates a grant and its audit row in one batch. Stores no address, only its SHA-256 and a hint. A grant may also give Pro while it lasts; a repeated `requestId` from the same admin answers with the grant it made, so a double click makes one grant. |
-| `POST /api/admin/access/:id/revoke` | 295 | admins only, gate at 218 | Ends a grant and writes its audit row. Touches no person's data; while sign-up is closed, accounts made through the grant get 403 `ACCESS_ENDED` (`accessGate.ts`). |
-| `GET /api/admin/analytics` | 342 | admins only, gate at 218 | Analytics carry no owner. Only sign-in subjects in `ADMIN_SUBJECTS` (set at deploy) pass the gate. |
-| `GET /api/admin/health` | 348 | admins only, gate at 218 | Web vitals and errors from the same owner-less events. Names no one. |
-| `GET /api/admin/feedback` | 354 | admins only, gate at 218 | Every report, on purpose: this is the QA inbox. |
-| `PATCH /api/admin/feedback/:id` | 373 | admins only, gate at 218 | Changes status, severity and the admin's note only. |
-| `GET /api/sync/pull` | 398 | 403 | `WHERE userId = ? AND seq > ?`, owner bound at 404. |
-| `GET /api/me/export` | 422 | 452 | Every page is `WHERE userId = ? AND deleted = 0` (`exportPage`, 453 and 452), owner bound at 423; the reports are `WHERE userId = ?` (426). |
-| `DELETE /api/me` | 456 | 459 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). |
-| `GET /api/:entity/:id` | 470 | 474 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
-| `PUT /api/:entity/:id` | 526 | 490 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
-| | | 563 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
-| | | 568 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
-| `DELETE /api/:entity/:id` | 597 | 614 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
+| `GET /api/v1/health` | 102 | none, on purpose | No person's data; booleans and the allowed origin only. |
+| `POST /api/analytics/events` | 135 | none, on purpose | No person's data: events carry no account id and are stored without one (`analytics_events` has no owner column). Open to visitors, from the app's own address only. |
+| `POST /api/feedback` | 184 | 191 | The report is stored under the owner (`VALUES (?, ?, ...`, owner bound at 200); the daily count is `WHERE userId = ?`. |
+| `GET /api/feedback/mine` | 207 | 209 | `WHERE userId = ?`. The admin's note is left out. |
+| `GET /api/me/admin` | 216 | the sign-in itself | Answers only whether the person signed in may open the admin console (their verified sign-in subject is in `ADMIN_SUBJECTS`). Names no one else and reads no data. |
+| `GET /api/me/entitlement` | 219 | the sign-in itself | Answers whether the person signed in has Pro and until when: an admin, or a live grant marked pro for their own sign-in subject or the email in their own session token (`entitlement.ts`). Reads only `access_grants` rows that name them, and names no one else. |
+| `GET /api/admin/access` | 240 | admins only, gate at 226 | Every access grant, on purpose: who may sign in while sign-up is closed. A grant shows a sign-in id or an address hint, never the address; the count of accounts it let in reads `identities` by `grantId`, never a person's data. |
+| `POST /api/admin/access` | 274 | admins only, gate at 226 | Creates a grant and its audit row in one batch. Stores no address, only its SHA-256 and a hint. A grant may also give Pro while it lasts; a repeated `requestId` from the same admin answers with the grant it made, so a double click makes one grant. |
+| `POST /api/admin/access/:id/revoke` | 303 | admins only, gate at 226 | Ends a grant and writes its audit row. Touches no person's data; while sign-up is closed, accounts made through the grant get 403 `ACCESS_ENDED` (`accessGate.ts`). |
+| `GET /api/admin/analytics` | 350 | admins only, gate at 226 | Analytics carry no owner. Only sign-in subjects in `ADMIN_SUBJECTS` (set at deploy) pass the gate. |
+| `GET /api/admin/health` | 356 | admins only, gate at 226 | Web vitals and errors from the same owner-less events. Names no one. |
+| `GET /api/admin/feedback` | 362 | admins only, gate at 226 | Every report, on purpose: this is the QA inbox. |
+| `PATCH /api/admin/feedback/:id` | 381 | admins only, gate at 226 | Changes status, severity and the admin's note only. |
+| `GET /api/sync/pull` | 406 | 411 | `WHERE userId = ? AND seq > ?`, owner bound at 412. |
+| `GET /api/me/export` | 430 | 460 | Every page is `WHERE userId = ? AND deleted = 0` (`exportPage`, 461 and 460), owner bound at 431; the reports are `WHERE userId = ?` (434). |
+| `DELETE /api/me` | 464 | 467 | Four deletes, each `WHERE userId = ?` (records, counters, sign-in mapping, reports). Open to a signed-in person whose access has ended; with no account it answers 204 and creates none. The same sign-in gets no new account for 10 minutes (`deleted_accounts` keeps a SHA-256 of it until the daily cron), so another device with a still-valid token cannot bring it back. |
+| `GET /api/:entity/:id` | 479 | 483 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0`. Someone else's id answers 404, the same as an id that does not exist. |
+| `PUT /api/:entity/:id` | 535 | 499 | The read (`currentRow`) is `WHERE userId = ? AND entity = ? AND id = ?`. |
+| | | 572 | The update is `WHERE userId = ? AND entity = ? AND id = ? AND version = ?`. |
+| | | 577 | The insert is keyed `(userId, entity, id)`: the same id under another person is a different row. |
+| `DELETE /api/:entity/:id` | 606 | 623 | `WHERE userId = ? AND entity = ? AND id = ? AND deleted = 0 AND version = ?`. Deleting an id you do not own changes nothing and still answers 204. |
 
 Choices worth knowing about:
 - The same record id may exist under two people. Ids are chosen by the app, so they are only unique per person; a stranger cannot collide with or overwrite yours.

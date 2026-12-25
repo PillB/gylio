@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { startAppSync } from './appSync';
 import type { SyncEngine } from './engine';
 import { syncEnabled } from './flag';
+import { useHeldUser } from './hold';
 import { SyncProvider } from './SyncContext';
 
 const baseUrl = () => String(import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
@@ -17,7 +18,9 @@ export function SyncRoot({ children }: { children: ReactNode }) {
   // The latest sign-in, read by the engine whenever it needs a token, without restarting it.
   const session = useRef({ userId, getToken });
   session.current = { userId, getToken };
-  const on = syncEnabled() && isLoaded && Boolean(isSignedIn);
+  // Paused while this person's account is being deleted (hold.ts).
+  const heldUser = useHeldUser();
+  const on = syncEnabled() && isLoaded && Boolean(isSignedIn) && heldUser !== userId;
 
   useEffect(() => {
     if (!on) {

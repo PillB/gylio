@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { SyncRoot } from './SyncRoot';
 import { useSync } from './SyncContext';
+import { holdSync, releaseSync } from './hold';
 import type { SyncEngine } from './engine';
 
 const auth = { isLoaded: true, isSignedIn: true, userId: 'user_1' as string | null, getToken: vi.fn(async (_options?: { skipCache?: boolean }) => 'token-1' as string | null) };
@@ -62,6 +63,19 @@ describe('switching sync on for a signed-in person', () => {
     mount();
     await act(async () => undefined);
     expect(started).toHaveLength(0);
+  });
+
+  it('starts nothing for an account that is being deleted, and stops a running sync when deletion begins', async () => {
+    const { unmount } = mount();
+    await act(async () => undefined);
+    await act(async () => holdSync('user_1'));
+    expect(started[0].stop).toHaveBeenCalledTimes(1);
+    unmount();
+    mount();
+    await act(async () => undefined);
+    expect(started).toHaveLength(1);
+    await act(async () => releaseSync());
+    expect(started).toHaveLength(2);
   });
 
   it('starts once when signed in, shows the app the engine, and stops it when the app closes', async () => {

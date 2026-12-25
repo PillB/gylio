@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import AdSlot from '../features/ads/AdSlot';
 import YourDataSection from '../features/account/YourDataSection';
 import SignOutCard from '../features/account/SignOutSection';
+import DeleteAccountCard from '../features/account/DeleteAccountSection';
 import { useAdminAccess } from '../features/admin/useAdminAccess';
 import { reportsEnabled } from '../core/utils/serverFeatures';
 import SettingToggle from './settings/SettingToggle';
@@ -408,6 +409,8 @@ const SettingsView = () => {
 
     {/* Sign out, keeping or removing the data on this device */}
     <SignOutCard />
+
+    <DeleteAccountCard />
 
     {/* Help: the guide, where to report a problem, keyboard shortcuts */}
     <SectionCard ariaLabel={t('settingsHelpHeading')} title={t('settingsHelpHeading')} badge={<BudgetTooltip content={t('tooltips.settings.restartGuide', 'Replay the interactive walkthrough that introduced the app. Useful if you want to rediscover a feature or show someone else how it works.')} />}>

@@ -107,6 +107,8 @@ const RULES: Rule[] = [
   ({ input, code }) => (input.status === 503 && code === 'SIGNUP_CLOSED' ? { kind: 'closed' } : null),
   // Access an admin granted while sign-up is closed has ended: sync stops the same way, but the person is told so.
   ({ input, code }) => (input.status === 403 && code === 'ACCESS_ENDED' ? { kind: 'closed', ended: true } : null),
+  // Deleted on another device a moment ago: stop sending, so nothing is stored for it again.
+  ({ input, code }) => (input.status === 403 && code === 'ACCOUNT_DELETED' ? { kind: 'closed' } : null),
   ({ input, clock, code }) =>
     input.status === 503 && (code === 'SYNC_PAUSED' || input.usage === 'shed')
       ? explainedPause(input, clock, 'paused', SYNC_LIMITS.maxPauseMs)

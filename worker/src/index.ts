@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { authenticate, AuthError, type AuthEnv } from './auth';
 import { MeteredDb } from './db';
-import { forgetIdentities } from './identity';
+import { findAccount, forgetIdentities } from './identity';
 import { forgetGrant, passGate } from './accessGate';
 import { grantView, LIVE, sameRequest, STATES, validateGrant, validateRevoke, type GrantRow, type NewGrant } from './access';
 import { entitlementOf } from './entitlement';
@@ -16,6 +16,7 @@ import { analyticsAllowed, noteDailyLimitRefusal, recordUsage, retryAfterSeconds
 import { d1Refusal, OVERLOADED_RETRY_SECONDS } from './d1Errors';
 import { ANALYTICS_COLUMNS, toSummaryEvent, type AnalyticsRow } from './analyticsQuery';
 import { exportBody } from './exportStream';
+import { markDeleted, sweepDeleted } from './deleted';
 import { pruneAnalytics, type RetentionEnv } from './retention';
 import { errorLogLine } from './errorLog';
 
@@ -160,9 +161,16 @@ app.post('/api/analytics/events', async (c) => {
 app.use('/api/*', async (c, next) => {
   if (c.req.path === HEALTH_PATH) return next();
   const identity = await authenticate(c.env, c.req.header('Authorization'));
+  // Erasing your own data must not depend on being allowed to keep using the service: someone whose access ended,
+  // or who never had an account, can still ask, and asking creates nothing.
+  const erasingSelf = c.req.method === 'DELETE' && c.req.path === '/api/me';
   // Sign-up stays closed until the data holder is named in the deploy (and the privacy page names them).
   // People who already have an account keep working; admins and people an admin granted access get in (accessGate.ts).
-  const { userId } = await passGate(c.get('db'), identity, { signupOpen: signupOpen(c.env), isAdmin: isAdmin(c.env, identity.subject) });
+  const account = erasingSelf
+    ? await findAccount(c.get('db'), identity)
+    : await passGate(c.get('db'), identity, { signupOpen: signupOpen(c.env), isAdmin: isAdmin(c.env, identity.subject) });
+  if (!account) return c.body(null, 204);
+  const { userId } = account;
   c.set('userId', userId);
   c.set('subject', identity.subject);
   c.set('email', identity.email);
@@ -460,6 +468,7 @@ app.delete('/api/me', async (c) => {
     c.get('db').prepare('DELETE FROM user_seq WHERE userId = ?', userId),
     c.get('db').prepare('DELETE FROM identities WHERE userId = ?', userId),
     c.get('db').prepare('DELETE FROM feedback_reports WHERE userId = ?', userId),
+    await markDeleted(c.get('db'), { provider: 'clerk', subject: c.get('subject') }, userId),
   ]);
   forgetIdentities(userId);
   return c.body(null, 204);
@@ -642,6 +651,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const db = new MeteredDb(env.DB);
     try {
+      await sweepDeleted(db);
       await pruneAnalytics(env, db);
     } finally {
       recordUsage(env, (p) => ctx.waitUntil(p), { reads: db.reads, writes: db.writes }, false);

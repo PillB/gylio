@@ -253,7 +253,9 @@ describe('your data', () => {
     const exported = (await (await call('/api/me/export', { as: 'user_me' })).json()) as { records: { id: string }[] };
     expect(exported.records.map((r) => r.id).sort()).toEqual(['m1', 'm2']);
     expect((await call('/api/me', { method: 'DELETE', as: 'user_me' })).status).toBe(204);
-    expect(((await (await call('/api/me/export', { as: 'user_me' })).json()) as { records: unknown[] }).records).toEqual([]);
+    const left = await (env as unknown as { DB: D1Database }).DB.prepare("SELECT COUNT(*) AS n FROM records WHERE id IN ('m1', 'm2')").first('n');
+    expect(left).toBe(0);
+    expect((await call('/api/me/export', { as: 'user_me' })).status).toBe(403); // the sign-in is not given a new account at once
     expect((await call('/api/debts/m3', { as: 'user_other' })).status).toBe(200);
   });
 });

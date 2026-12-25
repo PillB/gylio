@@ -188,6 +188,8 @@ export const Events = {
 
   // Signing out: { step, removeData }, and a removal finished as the next page started
   SIGN_OUT:                        'sign_out',
+  // Deleting the account: { step: 'asked' | 'cancelled' | 'started' | 'failed' | 'sign_in_left' | 'deleted' }
+  ACCOUNT_DELETE:                  'account_delete',
   DEVICE_DATA_REMOVED:             'device_data_removed',
 
   // A link that matches no screen, a screen that failed, or one that needs the newer build: { kind }

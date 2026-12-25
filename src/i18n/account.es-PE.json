@@ -33,6 +33,25 @@
     "keepDevice": "Conservar los de este dispositivo",
     "undoHint": "Si usas los datos de tu cuenta, los de este dispositivo quedan como copia que puedes restaurar desde Ajustes."
   },
+  "delete": {
+    "heading": "Eliminar cuenta",
+    "intro": "Borra tu cuenta y lo que está guardado en ella. No se puede deshacer.",
+    "open": "Eliminar mi cuenta",
+    "confirmTitle": "¿Eliminar tu cuenta para siempre?",
+    "server": "Se borran de nuestros servidores: tus tareas, calendario, presupuestos, movimientos y deudas sincronizados, y los reportes que enviaste.",
+    "signIn": "Se elimina tu inicio de sesión, así que se cierra tu sesión en todas partes.",
+    "device": "Tus datos en este dispositivo también se eliminan. Otros dispositivos conservan su copia hasta que la borres allí.",
+    "stays": "No se borran: los conteos de uso anónimos, que no están vinculados a ti, ni los correos que nos enviaste, ni el registro de una invitación que un administrador haya creado para ti. Escribe a {{email}} sobre los correos o la invitación.",
+    "understand": "Entiendo que esto no se puede deshacer.",
+    "confirm": "Eliminar mi cuenta definitivamente",
+    "busy": "Eliminando tu cuenta…",
+    "failed": "No se pudo eliminar. Revisa tu conexión e inténtalo de nuevo.",
+    "signInLeft": "Tus datos guardados se borraron de nuestros servidores, pero tu inicio de sesión sigue ahí. Toca Terminar de eliminar o escribe a {{email}}.",
+    "stillUnfinished": "No se pudo completar. La eliminación de tu cuenta sigue pendiente, así que la sincronización sigue en pausa. Presiona Terminar de eliminar para intentarlo de nuevo, o escribe a {{email}}.",
+    "unfinished": "No terminaste de eliminar tu cuenta. La sincronización está en pausa en este dispositivo.",
+    "finish": "Terminar de eliminar",
+    "byEmail": "Para eliminar tu cuenta, escribe a {{email}} desde el correo con el que iniciaste sesión."
+  },
   "signOut": {
     "heading": "Cerrar sesión",
     "intro": "Al cerrar sesión, tus datos se quedan en este dispositivo, así los encuentras al volver a entrar, incluso sin conexión. En un dispositivo compartido o prestado, mejor bórralos.",
