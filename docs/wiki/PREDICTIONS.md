@@ -10,4 +10,4 @@ Probability is that the claim comes true. Outcome 1 = true, 0 = false. Brier = (
 | 2026-12-26 (next, due) | Seeds 4-6 find at least one new problem | 0.3 | | |
 
 Round 2026-12-25 mean Brier: 0.157 (3 claims; too few to say anything about calibration, keep appending).
-Open item: the 404 is probably an `/api` call against `vite preview` with no Worker; confirm by logging the URL (next round).
+Resolved: the 404 is Chromium's `/favicon.ico` request on a legal-page navigation (my guess of `/api` was wrong). The error-free-fuzz prediction was therefore wrong only because of a headless-browser artefact; the fuzz script should ignore `/favicon.ico`.

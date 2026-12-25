@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const seed = Number(process.argv[2]||1); let s=seed; const rnd=()=> (s=(s*1664525+1013904223)%4294967296)/4294967296;
   const ctx = await b.newContext({viewport:{width:390,height:844}});
   const p = await ctx.newPage(); const errs=[]; const bad=[];
-  p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.text().slice(0,160))});
+  p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/favicon/.test(m.location().url||''))errs.push(m.text().slice(0,160))});
   p.on('pageerror',e=>errs.push('PAGEERR '+e.message.slice(0,160)));
   p.on('requestfailed',r=>bad.push(r.url().slice(0,100)));
   await p.goto('http://localhost:4173/'); await p.waitForTimeout(1500);
