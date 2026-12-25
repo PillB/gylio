@@ -59,8 +59,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (typeof document !== 'undefined') {
       document.body.style.backgroundColor = theme.colors.background;
       document.body.style.color = theme.colors.text;
+      // index.html pins "light"; without this, checkboxes, pickers and any unstyled control stayed white on dark.
+      document.documentElement.style.colorScheme = theme.mode === 'light' ? 'light' : 'dark';
     }
-  }, [theme.colors.background, theme.colors.text]);
+  }, [theme.colors.background, theme.colors.text, theme.mode]);
 
   const handleSetTheme = (nextMode: ThemeMode) => {
     setMode(nextMode);

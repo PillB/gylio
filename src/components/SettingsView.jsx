@@ -90,6 +90,17 @@ function KeyboardShortcuts() {
  * users can revisit them at any time. Labels describe the interface effect,
  * rather than implying that a diagnosis determines a correct setting.
  */
+const quietButton = (theme) => ({
+  padding: '0.5rem 0.75rem',
+  minHeight: 44,
+  borderRadius: theme.shape.radiusSm,
+  border: `1px solid ${theme.colors.border}`,
+  backgroundColor: theme.colors.surface,
+  color: theme.colors.text,
+  cursor: 'pointer',
+  fontFamily: theme.typography.body.family,
+});
+
 const SettingsView = () => {
   const { t } = useTranslation();
   const { theme, mode, setTheme } = useTheme();
@@ -142,7 +153,7 @@ const SettingsView = () => {
           <button
             type="button"
             onClick={toggleTint}
-            style={{ padding: '0.5rem 0.75rem', minHeight: 44, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}
+            style={quietButton(theme)}
           >
             {isTinted ? t('disableTint') : t('enableTint')}
           </button>
@@ -153,7 +164,7 @@ const SettingsView = () => {
             type="button"
             onClick={announceSettings}
             disabled={isSpeaking}
-            style={{ padding: '0.5rem 0.75rem', minHeight: 44, borderRadius: theme.shape.radiusSm, border: `1px solid ${theme.colors.border}` }}
+            style={quietButton(theme)}
           >
             {isSpeaking ? t('speaking') : t('announceSettings')}
           </button>
