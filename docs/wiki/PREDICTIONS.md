@@ -18,4 +18,4 @@ Probability is that the claim comes true. Outcome 1 = true, 0 = false. Brier = (
 Round 2026-12-25 mean Brier: 0.157 (3 claims; too few to say anything about calibration, keep appending).
 Resolved: the 404 is Chromium's `/favicon.ico` request on a legal-page navigation (my guess of `/api` was wrong). The error-free-fuzz prediction was therefore wrong only because of a headless-browser artefact; the fuzz script should ignore `/favicon.ico`.
 
-Running mean Brier over 12 resolved claims: 0.095 (always guessing 0.5 would score 0.25). Still too few for a calibration curve; note the sync claim, where I was underconfident about a surprise that was really a design property.
+Running mean Brier over the 8 resolved rows above: 1.08 / 8 = 0.135 (always guessing 0.5 would score 0.25). Eight claims is too few for a calibration curve. The two estimator claims (backtest, A/A) were written down after the results were known, so they are not counted. Note the sync claim: a surprise that was really a design property, scored as a hit for the claim.
