@@ -116,7 +116,7 @@ const DraftDetails: React.FC<Omit<Props, 'titleRef' | 'onSubmit' | 'children'>> 
       <div data-tour="task-energy">
         <EnergyPicker value={draft.energy} onChange={draft.setEnergy} />
       </div>
-      <EstimatePicker idPrefix="new-task-estimate" value={draft.estimateMin} onChange={draft.setEstimateMin} samples={estimateSamples} />
+      <EstimatePicker idPrefix="new-task-estimate" value={draft.estimateMin} onChange={draft.setEstimateMin} samples={estimateSamples} onSuggestion={draft.setEstimateSuggestion} />
       {draft.title.trim() && !draft.plannedDate ? <IntentionField draft={draft} /> : null}
       <button type="button" data-tour="task-steps-btn" onClick={draft.toggleSubtaskEditor} style={controlStyle(theme)}>
         {t('breakIntoSteps')}

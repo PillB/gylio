@@ -7,6 +7,7 @@ Pablo Illescas (“Gylio”, “nosotros”) es el titular de los datos personal
 - **Cuenta:** el identificador y el correo electrónico que nos da tu proveedor de inicio de sesión cuando creas una cuenta.
 - **Tu contenido:** tareas, rutinas, presupuestos, eventos del calendario y todo lo que ingreses. Sin cuenta, se queda en tu dispositivo. Con cuenta, también se guarda en nuestros servidores para que tus dispositivos estén sincronizados.
 - **Eventos de uso:** registros breves de lo que se usó en la app (por ejemplo, “se completó una tarea”), con un código de sesión aleatorio y si habías iniciado sesión. No contienen nombre, correo, identificador de cuenta ni texto que hayas escrito.
+- **Control de estimaciones (se queda en tu dispositivo):** cuando agregas un tiempo estimado, Gylio guarda en este dispositivo, y no en nuestros servidores, el tiempo que escribiste, el que sugirió y si aceptaste la sugerencia, de tus últimas 300 tareas, para comparar sus sugerencias con lo que realmente tardaron. Se elimina cuando borras los datos de sitio de este navegador.
 - **Reportes y mensajes:** reportes de errores, ideas y correos que nos envías, con el navegador, el tamaño de pantalla, el idioma y los mensajes de error recientes que acompañan un reporte.
 - **Registros técnicos:** nuestro proveedor de alojamiento guarda por poco tiempo registros de solicitudes para operar y proteger el servicio.
 

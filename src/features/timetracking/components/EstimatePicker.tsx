@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import { calibrateEstimate, type EstimateSample } from '../../planning/calibrateEstimate';
+import type { SuggestionInfo } from '../../planning/suggestionLog';
 import { controlStyle, textInputStyle } from '../../tasks/components/taskStyles';
 import { ESTIMATE_PRESETS, formatMinutes, parseMinutes } from '../trackedTime';
 
@@ -11,34 +12,68 @@ type Props = {
   /** Finished tasks that had an estimate and timed work; drives the personal suggestion. */
   samples?: EstimateSample[];
   idPrefix: string;
+  /** Told what was suggested for the current estimate and whether it was taken; null when nothing is suggested. */
+  onSuggestion?: (info: SuggestionInfo | null) => void;
 };
 
 /** A suggestion, never an automatic change: only appears when the buffered time is longer than the guess. */
-const BufferHint: React.FC<{ value: number; samples: EstimateSample[]; onUse: (minutes: number) => void }> = ({ value, samples, onUse }) => {
+const BufferHint: React.FC<{ suggestedMin: number; basis: 'history' | 'default-buffer'; ratio: number; onUse: () => void }> = ({ suggestedMin, basis, ratio, onUse }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const result = calibrateEstimate(value, samples);
-  if (result.suggestedMin <= value) return null;
   const text =
-    result.basis === 'history'
-      ? t('estimate.hintHistory', { ratio: result.ratio.toFixed(1), suggested: formatMinutes(result.suggestedMin) })
-      : t('estimate.hintDefault', { suggested: formatMinutes(result.suggestedMin) });
+    basis === 'history'
+      ? t('estimate.hintHistory', { ratio: ratio.toFixed(1), suggested: formatMinutes(suggestedMin) })
+      : t('estimate.hintDefault', { suggested: formatMinutes(suggestedMin) });
   return (
     <div style={{ display: 'flex', gap: theme.spacing.xs, alignItems: 'center', flexWrap: 'wrap', color: theme.colors.muted, fontSize: '0.85rem' }}>
       <span>{text}</span>
-      <button type="button" style={controlStyle(theme)} onClick={() => onUse(result.suggestedMin)}>
-        {t('estimate.useSuggestion', { suggested: formatMinutes(result.suggestedMin) })}
+      <button type="button" style={controlStyle(theme)} onClick={onUse}>
+        {t('estimate.useSuggestion', { suggested: formatMinutes(suggestedMin) })}
       </button>
     </div>
   );
 };
 
+/**
+ * Works out the suggestion for the current estimate and reports it. While the estimate still equals a taken suggestion
+ * the hint stays hidden and the typed value is the basis: before this, taking it made the hint offer another 25% on top
+ * of the new number, and so on.
+ */
+const useEstimateSuggestion = (
+  value: number | null,
+  samples: EstimateSample[],
+  onChange: (minutes: number | null) => void,
+  onSuggestion?: (info: SuggestionInfo | null) => void,
+) => {
+  const [taken, setTaken] = useState<{ typedMin: number; suggestedMin: number } | null>(null);
+  const active = taken && value === taken.suggestedMin ? taken : null;
+  const basisMin = active ? active.typedMin : value;
+  const result = basisMin ? calibrateEstimate(basisMin, samples) : null;
+  const suggestion: SuggestionInfo | null =
+    result && basisMin && result.suggestedMin > basisMin
+      ? { typedMin: basisMin, suggestedMin: result.suggestedMin, ratio: result.ratio, basis: result.basis, accepted: Boolean(active) }
+      : null;
+  const reportKey = suggestion ? `${suggestion.typedMin}:${suggestion.suggestedMin}:${suggestion.accepted}` : '';
+  useEffect(() => {
+    onSuggestion?.(suggestion);
+    // reportKey captures every field of `suggestion`; the callback is a state setter and is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportKey]);
+  const take = () => {
+    if (!suggestion) return;
+    setTaken({ typedMin: suggestion.typedMin, suggestedMin: suggestion.suggestedMin });
+    onChange(suggestion.suggestedMin);
+  };
+  return { suggestion, active, take };
+};
+
 /** Optional "how long do you think this will take?" with one-tap chips and a free box for anything else. */
-const EstimatePicker: React.FC<Props> = ({ value, onChange, samples = [], idPrefix }) => {
+const EstimatePicker: React.FC<Props> = ({ value, onChange, samples = [], idPrefix, onSuggestion }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [custom, setCustom] = useState('');
   const customMinutes = parseMinutes(custom);
+  const { suggestion, active, take } = useEstimateSuggestion(value, samples, onChange, onSuggestion);
   const chip = (selected: boolean): React.CSSProperties =>
     controlStyle(theme, {
       borderRadius: theme.shape.radiusFull,
@@ -74,7 +109,7 @@ const EstimatePicker: React.FC<Props> = ({ value, onChange, samples = [], idPref
         />
       </div>
       <span style={{ color: theme.colors.muted, fontSize: '0.8rem' }}>{value ? t('estimate.chosen', { duration: formatMinutes(value) }) : t('estimate.optional')}</span>
-      {value ? <BufferHint value={value} samples={samples} onUse={onChange} /> : null}
+      {suggestion && !active ? <BufferHint suggestedMin={suggestion.suggestedMin} basis={suggestion.basis} ratio={suggestion.ratio} onUse={take} /> : null}
     </div>
   );
 };

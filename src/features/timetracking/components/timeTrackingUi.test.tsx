@@ -254,4 +254,31 @@ describe('EstimatePicker', () => {
     render(<EstimatePicker idPrefix="e" value={30} onChange={() => undefined} samples={samples} />);
     expect(screen.getByText(/estimate.hintHistory.*"ratio":"2.0".*1h/)).toBeTruthy();
   });
+
+  it('after the suggestion is taken, the hint goes away and does not offer another buffer on top', () => {
+    const seen: Array<unknown> = [];
+    const Harness = () => {
+      const [value, setValue] = React.useState<number | null>(30);
+      return <EstimatePicker idPrefix="e" value={value} onChange={setValue} samples={[]} onSuggestion={(s) => seen.push(s)} />;
+    };
+    render(<Harness />);
+    fireEvent.click(screen.getByText(/estimate.useSuggestion/));
+    expect(screen.queryByText(/estimate.useSuggestion/)).toBeNull();
+    expect(screen.queryByText(/estimate.hintDefault/)).toBeNull();
+    expect(seen[seen.length - 1]).toMatchObject({ typedMin: 30, suggestedMin: 40, accepted: true });
+  });
+
+  it('reports the shown-but-not-taken suggestion, and reports nothing once the person picks a different time', () => {
+    const seen: Array<unknown> = [];
+    const Harness = () => {
+      const [value, setValue] = React.useState<number | null>(30);
+      return <EstimatePicker idPrefix="e" value={value} onChange={setValue} samples={[]} onSuggestion={(s) => seen.push(s)} />;
+    };
+    render(<Harness />);
+    expect(seen[seen.length - 1]).toMatchObject({ typedMin: 30, suggestedMin: 40, accepted: false });
+    fireEvent.click(screen.getByText(/estimate.useSuggestion/));
+    fireEvent.click(screen.getByRole('button', { name: '1h' }));
+    expect(seen[seen.length - 1]).toMatchObject({ typedMin: 60, accepted: false });
+  });
 });
+

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { Subtask } from '../../../core/hooks/useDB';
+import type { SuggestionInfo } from '../../planning/suggestionLog';
 import type { TaskTemplate } from '../data/taskTemplateLibrary';
 import type { EnergyLevel } from '../utils/energyTone';
 import { createEmptySubtasks, getSubtaskError, normalizeSubtasks } from '../utils/taskForm';
@@ -14,6 +15,8 @@ export type NewTaskInput = {
   energyRequired: EnergyLevel;
   implementationIntention: string | null;
   estimateMin: number | null;
+  /** What the estimate box suggested and whether it was taken; only for the device-only suggestion log. */
+  estimateSuggestion?: SuggestionInfo | null;
 };
 
 type DraftOptions = {
@@ -42,6 +45,7 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
   const [energy, setEnergy] = useState<EnergyLevel>('medium');
   const [intention, setIntention] = useState('');
   const [estimateMin, setEstimateMin] = useState<number | null>(null);
+  const [estimateSuggestion, setEstimateSuggestion] = useState<SuggestionInfo | null>(null);
   const [titleTouched, setTitleTouched] = useState(false);
   const [subtasksTouched, setSubtasksTouched] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -92,6 +96,7 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
     setEnergy('medium');
     setIntention('');
     setEstimateMin(null);
+    setEstimateSuggestion(null);
   };
 
   /** Validates and returns the task to create, or null after showing the errors. */
@@ -114,6 +119,7 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
       energyRequired: energy,
       implementationIntention: intention.trim() || null,
       estimateMin,
+      estimateSuggestion: estimateMin ? estimateSuggestion : null,
     };
   };
 
@@ -139,6 +145,7 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
     setIntention,
     estimateMin,
     setEstimateMin,
+    setEstimateSuggestion,
     formError,
     applyTemplate,
     submit,
