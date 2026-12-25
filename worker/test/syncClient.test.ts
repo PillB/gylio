@@ -368,3 +368,62 @@ describe('separation from other people, seen from the client', () => {
     expect(b.applier.records).toEqual([]);
   });
 });
+
+// Loss check, end to end. The same edits arriving in a different order can leave a different winner on the Worker
+// (the server decides by arrival, see the ledger entry of 2026-12-25), so what is checked here is the weaker promise
+// that holds either way: the newest edit of every record is never silently lost. It is either what the Worker holds or it
+// is in some device's list of kept versions, where the person can restore it.
+describe('the newest edit is never silently lost, whatever the order of arrival', () => {
+  type Op = { device: number; id: string; at: number; title: string };
+
+  const script = (seed: number): Op[] => {
+    let s = seed >>> 0;
+    const next = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const ids = ['a', 'b', 'c', 'd'];
+    return Array.from({ length: 14 }, (_, i) => ({ device: Math.floor(next() * 3), id: ids[Math.floor(next() * ids.length)], at: i * 1000, title: `edit ${i}` }));
+  };
+
+  const run = async (sub: string, ops: Op[], online: 'all along' | 'in order' | 'reversed') => {
+    const time = new FakeTime();
+    const start = time.now();
+    const devices = [device(sub, { time }), device(sub, { time }), device(sub, { time })];
+    if (online !== 'all along') devices.forEach((d) => d.engine.setOnline(false));
+    for (const op of ops) {
+      await devices[op.device].engine.recordChange({ entity: 'tasks', id: op.id, op: 'put', data: { title: op.title }, localUpdatedAt: start + op.at });
+      if (online === 'all along') {
+        await time.advance(1000);
+        devices.forEach((x) => x.engine.kick('manual'));
+      }
+    }
+    if (online !== 'all along') {
+      for (const i of online === 'in order' ? [0, 1, 2] : [2, 1, 0]) {
+        devices[i].engine.setOnline(true);
+        await time.advance(10 * SECOND);
+      }
+    }
+    for (let round = 0; round < 3; round += 1) {
+      devices.forEach((x) => x.engine.kick('manual'));
+      await time.advance(10 * SECOND);
+    }
+    const rows = await e.DB.prepare('SELECT r.id, r.data FROM records r JOIN identities i ON i.userId = r.userId WHERE i.subject = ? AND r.deleted = 0').bind(sub).all<{ id: string; data: string }>();
+    const server = new Map(rows.results.map((r) => [r.id, (JSON.parse(r.data) as { title: string }).title]));
+    const kept = new Set<string>();
+    for (const d of devices) for (const k of await d.storage.listKept()) kept.add(`${k.id}:${(k.data as { title: string }).title}`);
+    return { server, kept, snapshots: devices.map((d) => d.engine.snapshot()) };
+  };
+
+  for (const seed of [1, 2, 3, 4, 5]) {
+    for (const online of ['all along', 'in order', 'reversed'] as const) {
+      it(`script ${seed}, devices online ${online}: nothing pending or refused, newest edit of each record held or kept`, async () => {
+        const ops = script(seed);
+        const r = await run(`loss_${seed}_${online.replace(/ /g, '_')}`, ops, online);
+        r.snapshots.forEach((s) => expect(s).toMatchObject({ pending: 0, refused: 0 }));
+        for (const id of new Set(ops.map((o) => o.id))) {
+          const newest = ops.filter((o) => o.id === id).sort((a, b) => b.at - a.at)[0];
+          const safe = r.server.get(id) === newest.title || r.kept.has(`${id}:${newest.title}`);
+          expect(safe, `record ${id}: newest edit "${newest.title}" is neither on the Worker ("${r.server.get(id)}") nor kept`).toBe(true);
+        }
+      });
+    }
+  }
+});
