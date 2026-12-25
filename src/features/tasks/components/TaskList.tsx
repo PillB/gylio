@@ -20,7 +20,7 @@ import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
 import { chunkTasks } from '../utils/taskForm';
 import {
   addDaysToKey,
-  filterTasksByView, finishedEarlier, openEarlier,
+  energyHidesAll, filterTasksByView, finishedEarlier, openEarlier,
   groupUpcomingTasks,
   isFirstCompletion,
   todayWinCount,
@@ -283,7 +283,7 @@ const TaskList: React.FC = () => {
   );
   // Only the Upcoming view lists rows directly; the other views nest their own lists inside labelled chunks.
   const isUpcomingList = !loading && upcomingGroups !== null && visibleTasks.length > 0;
-  const hiddenByEnergy = energyFilter !== 'all' && filterTasksByView(tasks, viewFilter, 'all', todayKey).some((task) => !hiddenIds.has(task.id));
+  const hiddenByEnergy = energyHidesAll(tasks.filter((task) => !hiddenIds.has(task.id)), viewFilter, energyFilter, todayKey);
   // What the list shows now: nothing yet (still loading), no task, or at least one.
   const listed = listState(loading, visibleTasks.length);
   useScreenState('tasks', listed);

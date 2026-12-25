@@ -146,3 +146,7 @@ export const isFirstCompletion = (tasks: CompletableTask[], taskId: number): boo
   // A finished target is itself a finished task, so "none done" also means the target is still open.
   return tasks.some((task) => task.id === taskId) && !tasks.some((task) => task.status === 'completed');
 };
+
+/** True when the energy filter is on and the view has tasks of some other energy level, so it is not really empty. */
+export const energyHidesAll = <T extends SchedulableTask>(tasks: T[], view: ViewFilter, energy: EnergyFilter, todayKey: string): boolean =>
+  energy !== 'all' && filterTasksByView(tasks, view, 'all', todayKey).length > 0;
