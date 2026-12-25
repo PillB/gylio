@@ -89,8 +89,9 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove, onEdit }) => 
       {/* The amounts wrap below the name on a phone, rather than squeezing it into "Entertain|ment". */}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: theme.spacing.sm }}>
         <span style={{ fontWeight: 600, color: theme.colors.text, flex: '1 1 9rem', minWidth: 0, overflowWrap: 'anywhere' }}>
-          {entry.name}
-          <span style={{ fontWeight: 400, color: theme.colors.muted, fontSize: '0.78rem', marginLeft: 6, whiteSpace: 'nowrap' }}>
+          {/* A real space: without one the name and its type are one long word, and Firefox split the name to fit it. */}
+          {entry.name}{' '}
+          <span style={{ fontWeight: 400, color: theme.colors.muted, fontSize: '0.78rem', marginLeft: 2, whiteSpace: 'nowrap' }}>
             {t(`budget.categoryType.${entry.type.toLowerCase()}`, entry.type)}
           </span>
         </span>
