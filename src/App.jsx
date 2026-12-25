@@ -10,6 +10,7 @@ import {
   useMatches,
   useNavigate
 } from 'react-router-dom';
+import { useFocusRescue } from './core/hooks/useFocusRescue';
 import { useTranslation } from 'react-i18next';
 import { useAuth, UserButton } from '@clerk/clerk-react';
 import NavBar from './components/NavBar.jsx';
@@ -309,6 +310,7 @@ function SubscriptionBadge() {
 
 function AppLayout({ clerkEnabled }) {
   const { theme } = useTheme();
+  const focusRoot = useFocusRescue();
 
   return (
     <div style={{
@@ -323,6 +325,7 @@ function AppLayout({ clerkEnabled }) {
     }}>
       <TintLayer />
       <div
+        ref={focusRoot}
         className="app-container"
         style={{
           position: 'relative',
