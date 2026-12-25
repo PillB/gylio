@@ -116,7 +116,10 @@ describe('currentSteps for ticks saved before days were recorded', () => {
 
 describe('isRoutineDueToday by calendar day', () => {
   afterEach(() => vi.useRealTimers());
-  const at = (now: Date) => vi.useFakeTimers({ toFake: ['Date'], now });
+  const at = (now: Date) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+  };
 
   it('a weekly routine done on a Friday evening is due again the next Friday morning', () => {
     const done = new Date(2026, 11, 18, 21, 0).toISOString();
