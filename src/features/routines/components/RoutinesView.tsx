@@ -332,7 +332,6 @@ const RoutinesView: React.FC = () => {
             >
               <option value="DAILY">{t('routines.frequencyDaily')}</option>
               <option value="WEEKLY">{t('routines.frequencyWeekly')}</option>
-              <option value="CUSTOM">{t('routines.frequencyCustom')}</option>
             </select>
           </div>
 
@@ -461,7 +460,8 @@ const RoutinesView: React.FC = () => {
                       >
                         <option value="DAILY">{t('routines.frequencyDaily')}</option>
                         <option value="WEEKLY">{t('routines.frequencyWeekly')}</option>
-                        <option value="CUSTOM">{t('routines.frequencyCustom')}</option>
+                        {/* No longer offered: it had no settings. Kept so a routine that has it does not silently change. */}
+                        {routine.frequency === 'CUSTOM' && <option value="CUSTOM">{t('routines.frequencyCustom')}</option>}
                       </select>
                     </label>
 

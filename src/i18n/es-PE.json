@@ -1334,7 +1334,7 @@
   "calendarScheduleSuggestionNamed": "Programar este bloque para {{title}}",
   "routines": {
     "title": "Rutinas",
-    "description": "Una rutina es una lista corta de pasos que repites ciertos días, como alistarte en la mañana o relajarte en la noche.",
+    "description": "Una rutina es una lista corta de pasos que repites cada día o cada semana, como alistarte en la mañana o relajarte en la noche.",
     "empty": "Aún no hay rutinas.",
     "emptyHint": "La primera que agregues aparece aquí.",
     "addHeading": "Nueva rutina",

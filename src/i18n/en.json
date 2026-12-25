@@ -1334,7 +1334,7 @@
   "calendarScheduleSuggestionNamed": "Schedule this window for {{title}}",
   "routines": {
     "title": "Routines",
-    "description": "A routine is a short list of steps you repeat on set days, like getting ready in the morning or winding down at night.",
+    "description": "A routine is a short list of steps you repeat every day or every week, like getting ready in the morning or winding down at night.",
     "empty": "No routines yet.",
     "emptyHint": "The first one you add shows up here.",
     "addHeading": "New routine",

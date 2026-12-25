@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createEmptyRoutineSteps,
   normalizeRoutineSteps,
@@ -111,5 +111,24 @@ describe('currentSteps for ticks saved before days were recorded', () => {
 
   it('keeps them when the routine was never completed', () => {
     expect(currentSteps({ frequency: 'DAILY', lastCompletedAt: null, steps }, now)[0].done).toBe(true);
+  });
+});
+
+describe('isRoutineDueToday by calendar day', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (now: Date) => vi.useFakeTimers({ toFake: ['Date'], now });
+
+  it('a weekly routine done on a Friday evening is due again the next Friday morning', () => {
+    const done = new Date(2026, 11, 18, 21, 0).toISOString();
+    at(new Date(2026, 11, 24, 23, 0));
+    expect(isRoutineDueToday({ frequency: 'WEEKLY', lastCompletedAt: done })).toBe(false);
+    at(new Date(2026, 11, 25, 7, 0));
+    expect(isRoutineDueToday({ frequency: 'WEEKLY', lastCompletedAt: done })).toBe(true);
+  });
+
+  it('a "custom" routine, which has no schedule of its own, rests for the day once done', () => {
+    at(new Date(2026, 11, 25, 9, 0));
+    expect(isRoutineDueToday({ frequency: 'CUSTOM', lastCompletedAt: new Date(2026, 11, 25, 8, 0).toISOString() })).toBe(false);
+    expect(isRoutineDueToday({ frequency: 'CUSTOM', lastCompletedAt: new Date(2026, 11, 24, 8, 0).toISOString() })).toBe(true);
   });
 });
