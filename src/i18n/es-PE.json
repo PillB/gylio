@@ -2205,6 +2205,7 @@
     "customPlaceholder": "Otro: 45, 1h30",
     "hintHistory": "Tus tareas suelen tardar unas {{ratio}}× lo que calculas. ¿Planificamos {{suggested}}?",
     "hintDefault": "A todos se nos queda corto el cálculo, así que un margen del 25% ayuda. ¿Planificamos {{suggested}}?",
+    "accuracy": "Tus sugerencias de tiempo: de tus últimas {{total}} tareas terminadas, {{suggested}} terminaron dentro del tiempo sugerido y {{typed}} dentro del tiempo que escribiste primero. Se guarda solo en este dispositivo.",
     "useSuggestion": "Usar {{suggested}}"
   },
   "calendarDayEvents_one": "{{day}}, {{count}} evento",

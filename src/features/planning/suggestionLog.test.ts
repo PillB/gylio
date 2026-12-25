@@ -98,3 +98,19 @@ describe('the log never leaves the device', () => {
     expect(Object.keys(snapshot)).toContain('some-other-key');
   });
 });
+
+import { actualMinutesByTask } from './suggestionLog';
+describe('actualMinutesByTask', () => {
+  it('counts only finished tasks with worked time', () => {
+    const minutesOf = (log: ReadonlyArray<{ actualSeconds: number }> | null | undefined) => Math.round((log ?? []).reduce((s, e) => s + e.actualSeconds, 0) / 60);
+    const map = actualMinutesByTask(
+      [
+        { id: 1, status: 'completed', timeLog: [{ type: 'focus', actualSeconds: 1800 }] },
+        { id: 2, status: 'pending', timeLog: [{ type: 'focus', actualSeconds: 1800 }] },
+        { id: 3, status: 'completed', timeLog: [] },
+      ],
+      minutesOf,
+    );
+    expect([...map.entries()]).toEqual([[1, 30]]);
+  });
+});

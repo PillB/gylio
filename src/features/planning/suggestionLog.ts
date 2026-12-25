@@ -87,3 +87,15 @@ export const scoreSuggestions = (log: readonly SuggestionRecord[], actualMinByTa
     maeTypedMin: sum((x) => Math.abs(x.actual - x.r.typedMin)) / n,
   };
 };
+
+/** Fewer finished tasks than this and a share such as "6 of 10" is mostly luck, so Settings shows nothing yet. */
+export const MIN_SCORED_TASKS = 10;
+
+type FinishedTask = { id: number; status: string; timeLog?: ReadonlyArray<{ type: string; actualSeconds: number }> | null };
+
+/** Actual minutes per finished task, in the same way the calibration counts them. */
+export const actualMinutesByTask = (
+  tasks: readonly FinishedTask[],
+  minutesOf: (timeLog: FinishedTask['timeLog']) => number,
+): Map<number, number> =>
+  new Map(tasks.flatMap((task) => (task.status === 'completed' && minutesOf(task.timeLog) > 0 ? [[task.id, minutesOf(task.timeLog)] as const] : [])));
