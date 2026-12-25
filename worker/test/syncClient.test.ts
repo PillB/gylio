@@ -370,9 +370,8 @@ describe('separation from other people, seen from the client', () => {
 });
 
 // Loss check, end to end. The same edits arriving in a different order can leave a different winner on the Worker
-// (the server decides by arrival, see the ledger entry of 2026-12-25), so what is checked here is the weaker promise
-// that holds either way: the newest edit of every record is never silently lost. It is either what the Worker holds or it
-// is in some device's list of kept versions, where the person can restore it.
+// (the Worker used to decide by arrival, see the ledger entry of 2026-12-25; it now compares edit times). Checked here:
+// the newest edit of every record is on the Worker and never lost, and nothing is left pending or refused.
 describe('the newest edit is never silently lost, whatever the order of arrival', () => {
   type Op = { device: number; id: string; at: number; title: string };
 
@@ -422,6 +421,7 @@ describe('the newest edit is never silently lost, whatever the order of arrival'
           const newest = ops.filter((o) => o.id === id).sort((a, b) => b.at - a.at)[0];
           const safe = r.server.get(id) === newest.title || r.kept.has(`${id}:${newest.title}`);
           expect(safe, `record ${id}: newest edit "${newest.title}" is neither on the Worker ("${r.server.get(id)}") nor kept`).toBe(true);
+          expect(r.server.get(id), `record ${id}: the newest edit should be the one on the Worker, whatever the order of arrival`).toBe(newest.title);
         }
       });
     }
