@@ -4,7 +4,7 @@ import type { Event } from '../../../core/hooks/useDB';
 import type { ThemeTokens } from '../../../core/themes';
 import { useMinuteClock } from '../hooks/useMinuteClock';
 import { daysCovered } from '../utils/eventSpan';
-import { initialGridScrollTop } from '../utils/gridScroll';
+import { initialGridScrollTop, initialGridScrollLeft } from '../utils/gridScroll';
 import { layoutWeek } from '../utils/weekLayout';
 
 type Props = {
@@ -124,6 +124,8 @@ export const WeeklyGrid: React.FC<Props> = ({
     // A container with no height yet (hidden or still laying out) has nothing to scroll.
     if (!el || el.clientHeight === 0) return;
     el.scrollTop = initialGridScrollTop(nowMinutes, el.clientHeight, totalHours * hourHeight);
+    const todayColumn = days.findIndex((day) => day.toDateString() === new Date().toDateString());
+    el.scrollLeft = initialGridScrollLeft(todayColumn, el.clientWidth, el.scrollWidth, TIME_COL_W);
     // Only on first paint: later zoom or navigation must not yank the scroll position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
