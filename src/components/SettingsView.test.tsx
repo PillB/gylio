@@ -7,7 +7,7 @@ import { version as packageVersion } from '../../package.json';
 import SettingsView from './SettingsView.jsx';
 
 const state = {
-  animationsEnabled: true,
+  motionChoice: 'system',
   ttsEnabled: false,
   gamificationEnabled: true,
   dailyMode: false,
@@ -15,7 +15,7 @@ const state = {
   reports: true,
   isTinted: false,
 };
-const setAnimationsEnabled = vi.fn();
+const setMotionChoice = vi.fn();
 const setTtsEnabled = vi.fn();
 const setGamificationEnabled = vi.fn();
 const setDailyMode = vi.fn();
@@ -32,10 +32,8 @@ vi.mock('../core/hooks/useAccessibility', () => ({
     isTinted: state.isTinted,
     speak,
     isSpeaking: false,
-    motionPreference: 'system',
-    setMotionPreference: vi.fn(),
-    animationsEnabled: state.animationsEnabled,
-    setAnimationsEnabled,
+    motionChoice: state.motionChoice,
+    setMotionChoice,
     textStylePreference: 'standard',
     setTextStylePreference: vi.fn(),
     ttsEnabled: state.ttsEnabled,
@@ -69,11 +67,12 @@ const sentAs = (name: string) =>
 
 const show = () => render(<MemoryRouter><SettingsView /></MemoryRouter>);
 const section = (name: string) => screen.getByRole('region', { name });
+const motionList = () => screen.getByRole('combobox', { name: 'settingsMotionLabel' }) as HTMLSelectElement;
 const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
 
 describe('SettingsView', () => {
   beforeEach(() => {
-    Object.assign(state, { animationsEnabled: true, ttsEnabled: false, gamificationEnabled: true, dailyMode: false, adminAccess: 'not_admin', reports: true, isTinted: false });
+    Object.assign(state, { motionChoice: 'system', ttsEnabled: false, gamificationEnabled: true, dailyMode: false, adminAccess: 'not_admin', reports: true, isTinted: false });
     vi.clearAllMocks();
     localStorage.removeItem('analytics:queue');
   });
@@ -94,12 +93,12 @@ describe('SettingsView', () => {
   it('counts each switch that is changed, by its name and new state, and nothing before one is', () => {
     show();
     expect(sentAs('setting_changed')).toEqual([]);
-    fireEvent.click(box('settingsAnimationLabel'));
+    fireEvent.change(motionList(), { target: { value: 'none' } });
     fireEvent.click(box('onboarding.accessibility.tts'));
     fireEvent.click(box('settingsGamificationLabel'));
     fireEvent.click(box('dailyViewHeading'));
     expect(sentAs('setting_changed')).toEqual([
-      { setting: 'animations', on: false },
+      { setting: 'motion', choice: 'none' },
       { setting: 'read_aloud', on: true },
       { setting: 'rewards', on: false },
       { setting: 'daily_view', on: true },
@@ -107,12 +106,10 @@ describe('SettingsView', () => {
   });
 
   it('names each on/off setting on its own checkbox and shows its saved state', () => {
-    state.animationsEnabled = false;
     state.ttsEnabled = true;
     state.dailyMode = true;
     state.gamificationEnabled = false;
     show();
-    expect(box('settingsAnimationLabel').checked).toBe(false);
     expect(box('onboarding.accessibility.tts').checked).toBe(true);
     expect(box('settingsGamificationLabel').checked).toBe(false);
     expect(box('dailyViewHeading').checked).toBe(true);
@@ -120,15 +117,23 @@ describe('SettingsView', () => {
 
   it('saves a switch to the setting it names', () => {
     show();
-    fireEvent.click(box('settingsAnimationLabel'));
-    expect(setAnimationsEnabled).toHaveBeenCalledWith(false);
     fireEvent.click(box('onboarding.accessibility.tts'));
     expect(setTtsEnabled).toHaveBeenCalledWith(true);
     fireEvent.click(box('settingsGamificationLabel'));
     expect(setGamificationEnabled).toHaveBeenCalledWith(false);
     fireEvent.click(box('dailyViewHeading'));
     expect(setDailyMode).toHaveBeenCalledWith(true);
-    [setAnimationsEnabled, setTtsEnabled, setGamificationEnabled, setDailyMode].forEach((save) => expect(save).toHaveBeenCalledTimes(1));
+    [setTtsEnabled, setGamificationEnabled, setDailyMode].forEach((save) => expect(save).toHaveBeenCalledTimes(1));
+  });
+
+  it('has one motion setting, a list from the device\'s own to none at all, and no separate animations switch', () => {
+    state.motionChoice = 'none';
+    show();
+    expect([...motionList().options].map((option) => option.value)).toEqual(['system', 'standard', 'reduced', 'none']);
+    expect(motionList().value).toBe('none');
+    expect(screen.queryByRole('checkbox', { name: /animation/i })).toBeNull();
+    fireEvent.change(motionList(), { target: { value: 'reduced' } });
+    expect(setMotionChoice).toHaveBeenCalledWith('reduced');
   });
 
   it('does not repeat a value under the control that already shows it', () => {

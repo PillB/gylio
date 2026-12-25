@@ -272,6 +272,16 @@ describe('CalendarView', () => {
     expect(insertEvent.mock.calls[0][5]).toBe(8);
   });
 
+  it('converts a task into the first free time instead of the current minute, and says when that is', async () => {
+    db.tasks = [{ id: 8, title: 'Call mom', calendarEventId: null, status: 'pending' }];
+    db.events = [makeEvent(1, 'Standup', '2026-03-09T08:30', { endDate: '2026-03-09T10:00' })];
+    await renderLoaded();
+    fireEvent.click(within(convertSection()).getByRole('button', { name: 'calendarConvertTaskNamed {"title":"Call mom"}' }));
+    await waitFor(() => expect(insertEvent).toHaveBeenCalledTimes(1));
+    expect(insertEvent.mock.calls[0].slice(2, 4)).toEqual(['2026-03-09T10:00', '2026-03-09T10:30']);
+    expect(await screen.findByText(/^calendarTaskConverted .*"title":"Call mom","when":"Mon, Mar 9 · 10:00.*10:30/)).toBeTruthy();
+  });
+
   it('reads an event aloud with its time and place', async () => {
     db.events = [makeEvent(1, 'Dentist', '2026-03-10T09:00', { location: 'Clinic' })];
     await renderLoaded();

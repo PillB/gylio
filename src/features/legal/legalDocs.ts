@@ -10,7 +10,7 @@ import type { LegalDocId } from './legalPath';
 export type { LegalDocId };
 
 /** Date of the current text; bump it with any change to the content files. */
-export const LEGAL_LAST_UPDATED = '2026-12-11';
+export const LEGAL_LAST_UPDATED = '2026-12-25';
 
 const DOCS: Record<LegalDocId, { en: string; es: string }> = {
   privacy: { en: privacyEn, es: privacyEs },

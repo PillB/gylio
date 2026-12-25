@@ -15,8 +15,7 @@ function AccessibilityPrefs({ data, onUpdate, t }) {
   const { theme, mode, setTheme } = useTheme();
   const {
     setTextStylePreference,
-    setMotionPreference,
-    setAnimationsEnabled,
+    setMotionChoice,
     setTtsEnabled
   } = useAccessibility();
 
@@ -58,14 +57,6 @@ function AccessibilityPrefs({ data, onUpdate, t }) {
         typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
       setTheme(prefersDark ? 'dark' : 'light');
     }
-  };
-
-  const selectMotion = (motion) => {
-    setMotionPreference(motion);
-    // "Follow my device" delegates the effective reduction to the operating
-    // system; the explicit animation switch therefore returns to enabled.
-    // Choosing reduced motion intentionally disables non-essential animation.
-    setAnimationsEnabled(motion !== 'reduced');
   };
 
   const choiceGroup = (label, options, selectedValue, onSelect) => (
@@ -126,7 +117,7 @@ function AccessibilityPrefs({ data, onUpdate, t }) {
           { value: 'standard', label: t('onboarding.accessibility.standardMotion') }
         ],
         data.motion,
-        selectMotion
+        setMotionChoice
       )}
 
       <label

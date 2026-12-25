@@ -442,3 +442,11 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Checked:** keyboard crawl of every tab (240 presses, 320px, es-PE, Pro screens opened by a temporary local build): no lost focus, error or sideways scroll; axe in three themes: clean.
 - **Left for the owner:** quick-start amounts ignore income; two motion controls; Convert books the current minute; the privacy policy does not mention the short-lived hash kept after account deletion.
 - **Not covered:** two-account tests on production, a real screen reader, account deletion on a throwaway account.
+
+### STEP-ROUND-2026-12-25-C · The four owner decisions left by the walk-through
+
+- **Quick-start amounts:** they follow the month's income in the same proportions as before and add up to it exactly, rounded to tens (whole units under 1,000, cents under 100), with the rounding remainder in Savings. With no income entered, the example amounts stay (1,850 in total). Rejected: rewriting the proportions to the 35% housing and 20% savings guides, because the request was to scale the amounts, and the proportions are a separate decision.
+- **Motion:** one list in Settings (same as my device, all, less, none) instead of a list and an "Allow animations" switch that could disagree. The two stored fields keep their shape, so synced devices on an older release read them as before. Someone who had animations off sees "No motion" and nothing starts moving. Choosing to reduce motion in onboarding now gives "Less motion", which keeps gentle fades; it used to switch every transition off.
+- **Convert to event:** books the first free time between 8:00 and 20:00, from the open day on and never in the past, and a message says when. It used the current minute, on top of whatever was there. The suggested focus windows use the same rule, because they offered 8:00 in the afternoon too. Rejected: opening the event form first, which adds a step to a one-tap action.
+- **Privacy page:** says that a hash of the sign-in identifier and the deleted account's internal number are kept for about a day. `legalDocs.test.ts` ties the sentence to the Worker's block time and daily cleanup.
+- **Guards:** `starterPlan.test.ts` (exact totals over twelve incomes), `convertSlot.test.ts` (busy, late, past and daylight-saving days), `useAccessibility.motion.test.tsx`, and the changed browser specs.

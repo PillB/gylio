@@ -43,6 +43,17 @@ describe('legal documents', () => {
     expect(textOf('privacy', 'es-PE')).toMatch(new RegExp(`\\*\\*Eventos de uso:\\*\\* ${days} días`));
   });
 
+  it('says how long the trace of a deleted account is kept, which the Worker holds for about a day', () => {
+    const worker = join(__dirname, '..', '..', '..', 'worker');
+    const block = /BLOCK_MS = (\d+) \* 60_000/.exec(readFileSync(join(worker, 'src', 'deleted.ts'), 'utf8'))?.[1];
+    const cron = /"crons": \["([^"]+)"\]/.exec(readFileSync(join(worker, 'wrangler.jsonc'), 'utf8'))?.[1];
+    // The daily cron forgets a deletion once BLOCK_MS has passed. A longer block or a rarer cron makes the page untrue.
+    expect(Number(block)).toBeLessThanOrEqual(60);
+    expect(cron, 'the cleanup no longer runs once a day').toMatch(/^\d+ \d+ \* \* \*$/);
+    expect(textOf('privacy', 'en')).toContain('For about a day after you delete it, we keep a hash');
+    expect(textOf('privacy', 'es-PE')).toContain('Durante alrededor de un día después de que la elimines, guardamos un hash');
+  });
+
   it('keeps the protections the owner asked for: no advice, warranty, liability cap, Peruvian law', () => {
     const en = textOf('terms', 'en');
     const es = textOf('terms', 'es-PE');

@@ -175,27 +175,27 @@ test.describe('a first week and a first month, one screen after another', () => 
     await income.getByLabel(/^amount/i).fill('3000');
     await income.getByRole('button', { name: /add income/i }).click();
     await page.getByRole('button', { name: /quick-start with 8/i }).click();
-    await expect(page.locator('main').getByText(/1,?150\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(income.getByText('0.00', { exact: true })).toBeVisible();
     await page.getByLabel(/^amount/i).nth(1).fill('85.50');
     await page.locator('select').filter({ hasText: 'Select category' }).selectOption({ label: 'Food & Groceries' });
     await page.getByLabel(/^date/i).first().fill('2026-11-02');
     await page.getByRole('button', { name: /add transaction/i }).click();
-    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+480\.00/).filter({ visible: true }).first()).toBeVisible();
     await everyScreenStillWorks(page, 'november budget');
 
     // Every screen has been visited; the figures are the same when the person comes back to the budget.
     await go(page, 'budget');
     await period.fill('2026-11');
-    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+480\.00/).filter({ visible: true }).first()).toBeVisible();
 
     // December: a new month is empty, and November is untouched after a reload and a day count of 30.
     await nextDay(page, '2026-12-01', 'budget');
     await period.fill('2026-12');
     await expect(page.getByText('Salary', { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByText(/85\.50\s+of\s+480\.00/).filter({ visible: true })).toHaveCount(0);
     await period.fill('2026-11');
     await expect(page.getByText('Salary', { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/85\.50\s+of\s+480\.00/).filter({ visible: true }).first()).toBeVisible();
     await everyScreenStillWorks(page, 'month rolled over');
     expect(problems).toEqual([]);
   });

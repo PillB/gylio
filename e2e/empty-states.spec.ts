@@ -115,14 +115,14 @@ test.describe('empty screens', () => {
     await expect.poll(() => sent(page, 'screen_state')).toEqual([{ screen: 'routines', state: 'empty' }]);
   });
 
-  test('Settings counts a switch that is changed', async ({ page }) => {
+  test('Settings counts a setting that is changed', async ({ page }) => {
     await page.goto('./settings');
-    const animations = page.getByRole('checkbox', { name: 'Allow animations', exact: true });
-    await expect(animations).toBeChecked();
+    const motion = page.getByRole('combobox', { name: 'Motion preference', exact: true });
+    await expect(motion).toHaveValue('reduced');
     expect(await sent(page, 'setting_changed')).toEqual([]);
-    await animations.uncheck();
+    await motion.selectOption({ label: 'No motion' });
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
-    await expect.poll(() => sent(page, 'setting_changed')).toEqual([{ setting: 'animations', on: false }]);
+    await expect.poll(() => sent(page, 'setting_changed')).toEqual([{ setting: 'motion', choice: 'none' }]);
   });
 
   test('Rewards introduces itself in the present tense', async ({ page }) => {

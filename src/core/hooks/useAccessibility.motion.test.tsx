@@ -28,10 +28,13 @@ vi.mock('../utils/deviceStorage', () => ({
 }));
 
 function Switch() {
-  const { setAnimationsEnabled, isTinted, toggleTint } = useAccessibility();
+  const { motionChoice, setMotionChoice, isTinted, toggleTint } = useAccessibility();
   return (
     <>
-      <button type="button" onClick={() => setAnimationsEnabled(false)}>Animations off</button>
+      <output>{motionChoice}</output>
+      {(['system', 'standard', 'reduced', 'none'] as const).map((choice) => (
+        <button key={choice} type="button" onClick={() => setMotionChoice(choice)}>{choice}</button>
+      ))}
       <button type="button" onClick={toggleTint}>{isTinted ? 'Tint is on' : 'Tint is off'}</button>
     </>
   );
@@ -99,15 +102,28 @@ describe('the motion setting on <html>', () => {
     expect(mode()).toBe('off');
   });
 
-  it('changes as soon as the switch is used, and saves the choice with the other settings', async () => {
+  it.each([
+    ['none', { motion: 'reduced', animations: false }, 'off'],
+    ['reduced', { motion: 'reduced', animations: true }, 'reduced'],
+    ['standard', { motion: 'standard', animations: true }, 'full'],
+    ['system', { motion: 'system', animations: true }, 'full'],
+  ] as const)('"%s" takes effect at once, from any earlier choice, and is saved in the fields older releases read', async (choice, saved, expected) => {
+    Object.assign(flow, choice === 'none' ? { motion: 'standard', animations: true } : { motion: 'standard', animations: false });
     const view = await renderProvider();
-    expect(mode()).toBe('full');
     await act(async () => {
-      screen.getByRole('button', { name: 'Animations off' }).click();
+      screen.getByRole('button', { name: choice }).click();
     });
     view.rerender(<Tree />);
     await settle();
-    expect(updateSelections).toHaveBeenCalledWith('accessibility', { animations: false });
+    expect(updateSelections).toHaveBeenCalledWith('accessibility', saved);
+    expect(mode()).toBe(expected);
+    expect(screen.getByRole('status').textContent).toBe(choice);
+  });
+
+  it('shows "none" to someone who had switched animations off, so nothing starts moving after the update', async () => {
+    Object.assign(flow, { motion: 'reduced', animations: false });
+    await renderProvider();
+    expect(screen.getByRole('status').textContent).toBe('none');
     expect(mode()).toBe('off');
   });
 

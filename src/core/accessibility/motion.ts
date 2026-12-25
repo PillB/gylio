@@ -6,7 +6,7 @@
  * - full: transitions and smooth scrolling as written.
  * - reduced: colour and opacity fades stay; nothing changes size or position gradually, and
  *   scrolling jumps. Chosen in Settings, or by the device when the app follows it.
- * - off: no transitions at all ("Animations" switched off in Settings).
+ * - off: no transitions at all ("No motion" in Settings).
  */
 export type MotionMode = 'full' | 'reduced' | 'off';
 

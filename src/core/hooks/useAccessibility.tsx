@@ -22,9 +22,9 @@ type AccessibilityContextValue = {
   reduceMotionEnabled: boolean;
   setReduceMotionEnabled: (enabled: boolean) => void;
   animationsEnabled: boolean;
-  setAnimationsEnabled: (enabled: boolean) => void;
-  motionPreference: MotionPreference;
-  setMotionPreference: (preference: MotionPreference) => void;
+  /** The one motion setting a person sees; stored as a preference plus the older animations switch. */
+  motionChoice: MotionChoice;
+  setMotionChoice: (choice: MotionChoice) => void;
   textStylePreference: TextStylePreference;
   setTextStylePreference: (preference: TextStylePreference) => void;
   ttsEnabled: boolean;
@@ -32,6 +32,7 @@ type AccessibilityContextValue = {
 };
 
 type MotionPreference = 'system' | 'reduced' | 'standard' | '';
+export type MotionChoice = 'system' | 'standard' | 'reduced' | 'none';
 type TextStylePreference = 'dyslexic' | 'standard' | 'large' | 'spaced' | '';
 
 const AccessibilityContext = createContext<AccessibilityContextValue | null>(null);
@@ -45,6 +46,12 @@ const resolveReducedMotion = (preference: MotionPreference) => {
   if (preference === 'reduced') return true;
   if (preference === 'standard') return false;
   return systemPrefersReducedMotion();
+};
+
+/** "No motion" is the animations switch turned off, whatever the preference beside it says: that is how it has always behaved. */
+const motionChoiceFor = (preference: MotionPreference, animationsEnabled: boolean): MotionChoice => {
+  if (!animationsEnabled) return 'none';
+  return preference || 'system';
 };
 
 function useAccessibilityInternal(): AccessibilityContextValue {
@@ -215,10 +222,12 @@ function useAccessibilityInternal(): AccessibilityContextValue {
     setIsTinted((prev) => !prev);
   }, []);
 
-  const setMotionPreference = useCallback(
-    (preference: MotionPreference) => {
+  // Both stored fields are written together, in the shape older releases and synced devices already read.
+  const setMotionChoice = useCallback(
+    (choice: MotionChoice) => {
+      const preference: MotionPreference = choice === 'none' ? 'reduced' : choice;
       setReduceMotionEnabled(resolveReducedMotion(preference));
-      updateSelections('accessibility', { motion: preference });
+      updateSelections('accessibility', { motion: preference, animations: choice !== 'none' });
     },
     [updateSelections]
   );
@@ -228,11 +237,6 @@ function useAccessibilityInternal(): AccessibilityContextValue {
       setReduceMotionEnabled(enabled);
       updateSelections('accessibility', { motion: enabled ? 'reduced' : 'standard' });
     },
-    [updateSelections]
-  );
-
-  const setAnimationPreference = useCallback(
-    (enabled: boolean) => updateSelections('accessibility', { animations: enabled }),
     [updateSelections]
   );
 
@@ -254,9 +258,8 @@ function useAccessibilityInternal(): AccessibilityContextValue {
     reduceMotionEnabled,
     setReduceMotionEnabled: setMotionReduction,
     animationsEnabled,
-    setAnimationsEnabled: setAnimationPreference,
-    motionPreference,
-    setMotionPreference,
+    motionChoice: motionChoiceFor(motionPreference, animationsEnabled),
+    setMotionChoice,
     textStylePreference,
     setTextStylePreference,
     ttsEnabled,

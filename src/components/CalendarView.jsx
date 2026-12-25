@@ -17,7 +17,8 @@ import { listState, useScreenState } from '../core/analytics/useScreenState';
 import { useLayoutVariant } from '../features/layoutVariants';
 import { useCalendarFormat } from '../features/calendar/hooks/useCalendarFormat';
 import { buildScheduleSuggestions } from '../features/calendar/utils/scheduleSuggestions';
-import { buildQuickTaskEventInput, buildSuggestedEventInput } from '../features/calendar/utils/eventConversions';
+import { buildSuggestedEventInput } from '../features/calendar/utils/eventConversions';
+import { PLANNING_HOURS, buildConvertedEventInput, offsetOn } from '../features/calendar/utils/convertSlot';
 import {
   WEEK_VIEW_MIN_WIDTH,
   defaultCalendarView,
@@ -30,7 +31,7 @@ import {
 } from '../features/calendar/utils/calendarDates';
 
 /** Focus windows offered inside 08:00–20:00, 25 minutes each, at most three. */
-const SUGGESTION_OPTIONS = { dayStartHour: 8, dayEndHour: 20, defaultDurationMinutes: 25, maxSuggestions: 3 };
+const SUGGESTION_OPTIONS = { ...PLANNING_HOURS, defaultDurationMinutes: 25, maxSuggestions: 3 };
 
 const CalendarView = () => {
   const { t, i18n } = useTranslation();
@@ -62,7 +63,8 @@ const CalendarView = () => {
         tasks: data.tasks,
         events: data.events,
         selectedDate,
-        timezoneOffsetMinutes: new Date().getTimezoneOffset(),
+        timezoneOffsetMinutes: offsetOn(selectedDate),
+        notBefore: new Date(),
         ...SUGGESTION_OPTIONS,
       }),
     [data.events, data.tasks, selectedDate]
@@ -77,6 +79,13 @@ const CalendarView = () => {
   const scheduleSuggestion = (suggestion) => {
     const input = buildSuggestedEventInput(suggestion);
     if (input.startDate && input.endDate) data.scheduleTask(input, 'schedule suggestion');
+  };
+
+  // The event can land on a later day than the one on screen, so say when it is.
+  const convertTask = async (task) => {
+    const input = buildConvertedEventInput({ task, events: data.events, selectedDate });
+    const saved = await data.scheduleTask(input, 'convert task');
+    if (saved) showSuccess(t('calendarTaskConverted', { title: task.title, when: format.timeRange(input.startDate, input.endDate, true) }));
   };
 
   const listActions = {
@@ -124,10 +133,7 @@ const CalendarView = () => {
       <div style={{ display: 'grid', gap: `${theme.spacing.md}px`, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <AddEventPanel tasks={data.tasks} onCreate={createEventWithNotice} />
         <SuggestionList suggestions={suggestions} format={format} onSchedule={scheduleSuggestion} />
-        <ConvertTaskList
-          tasks={availableTasks}
-          onConvert={(task) => data.scheduleTask(buildQuickTaskEventInput(task), 'convert task')}
-        />
+        <ConvertTaskList tasks={availableTasks} onConvert={convertTask} />
         <EventList
           events={sortedEvents}
           tasks={data.tasks}

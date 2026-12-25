@@ -214,7 +214,8 @@ export const Events = {
   FEEDBACK_SUBMITTED:              'feedback_submitted',
   FEEDBACK_FAILED:                 'feedback_failed',
 
-  // An on/off switch in Settings: { setting: 'animations' | 'read_aloud' | 'rewards' | 'daily_view', on }
+  // A setting changed in Settings: { setting: 'read_aloud' | 'rewards' | 'daily_view', on } for a switch,
+  // { setting: 'motion', choice: 'system' | 'standard' | 'reduced' | 'none' } for the motion list.
   SETTING_CHANGED:                 'setting_changed',
 
   // Daily command center

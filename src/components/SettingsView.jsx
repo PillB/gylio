@@ -110,10 +110,8 @@ const SettingsView = () => {
     isTinted,
     speak,
     isSpeaking,
-    motionPreference,
-    setMotionPreference,
-    animationsEnabled,
-    setAnimationsEnabled,
+    motionChoice,
+    setMotionChoice,
     textStylePreference,
     setTextStylePreference,
     ttsEnabled,
@@ -135,6 +133,11 @@ const SettingsView = () => {
   const switchTo = (setting, save) => (on) => {
     save(on);
     track(Events.SETTING_CHANGED, { setting, on });
+  };
+
+  const chooseMotion = (choice) => {
+    setMotionChoice(choice);
+    track(Events.SETTING_CHANGED, { setting: 'motion', choice });
   };
 
   const announceSettings = () => {
@@ -284,15 +287,15 @@ const SettingsView = () => {
             <div>
               <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center' }}>
                 {t('settingsMotionLabel')}
-                <BudgetTooltip about={t('settingsMotionLabel')} content={t('tooltips.settings.motion', 'Disabling animations removes all sliding, fading, and bouncing effects. Essential if motion causes distraction, dizziness, or sensory overload.')} />
+                <BudgetTooltip about={t('settingsMotionLabel')} content={t('tooltips.settings.motion', 'Less motion keeps gentle fades and stops things from sliding or growing. No motion turns the fades off too, so every change is instant.')} />
               </p>
               <small id="motion-helper" style={{ color: theme.colors.muted }}>
                 {t('onboarding.accessibility.motionHelper')}
               </small>
             </div>
             <select
-              value={motionPreference || 'system'}
-              onChange={(e) => setMotionPreference(e.target.value)}
+              value={motionChoice}
+              onChange={(e) => chooseMotion(e.target.value)}
               aria-label={t('settingsMotionLabel')}
               aria-describedby="motion-helper"
               style={{
@@ -307,16 +310,10 @@ const SettingsView = () => {
               }}
             >
               <option value="system">{t('settingsMotionChoice.system')}</option>
-              <option value="reduced">{t('settingsMotionChoice.reduced')}</option>
               <option value="standard">{t('settingsMotionChoice.standard')}</option>
+              <option value="reduced">{t('settingsMotionChoice.reduced')}</option>
+              <option value="none">{t('settingsMotionChoice.none')}</option>
             </select>
-            <SettingToggle
-              bare
-              label={t('settingsAnimationLabel')}
-              helper={t('settingsAnimationHelper')}
-              checked={animationsEnabled}
-              onChange={switchTo('animations', setAnimationsEnabled)}
-            />
           </div>
         </div>
 

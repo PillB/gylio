@@ -23,6 +23,7 @@ import {
   latestTransactionDate,
   plannedByType,
   remainingToPlan,
+  sumIncome,
   transactionsForMonth,
 } from '../features/budget/utils/budgetTotals';
 
@@ -191,6 +192,7 @@ const BudgetView = () => {
             </div>
             <CategorySection
               categories={summary.categories}
+              income={sumIncome(summary.income)}
               spentByCategory={summary.spentByCategory}
               scope={summary.scope}
               onEdit={data.setPlannedAmount}

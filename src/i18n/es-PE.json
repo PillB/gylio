@@ -356,6 +356,7 @@
   },
   "calendar": "Calendario",
   "calendarEventSaved": "Evento guardado.",
+  "calendarTaskConverted": "{{title}} está en tu calendario: {{when}}.",
   "theme": {
     "light": "Claro",
     "dark": "Oscuro",
@@ -367,8 +368,6 @@
   "disableTint": "Desactivar tinte de pantalla",
   "announceSettings": "Anunciar ajustes",
   "speaking": "Leyendo…",
-  "settingsAnimationLabel": "Permitir animaciones",
-  "settingsAnimationHelper": "Desactiva animaciones no esenciales para mantener la interfaz tranquila.",
   "budget": {
     "duplicate": {
       "notice": "{{month}} tiene {{count}} presupuestos, probablemente creados en dispositivos distintos. Solo se muestra uno.",
@@ -1134,7 +1133,8 @@
   "settingsMotionChoice": {
     "system": "Como mi dispositivo",
     "reduced": "Menos movimiento",
-    "standard": "Todo el movimiento"
+    "standard": "Todo el movimiento",
+    "none": "Sin movimiento"
   },
   "settingsMotionHelper": "Reduce el movimiento para bajar la carga sensorial; solo animamos lo esencial.",
   "settingsTtsHelper": "Mantén las señales audibles si prefieres que te lean los recordatorios.",
@@ -1790,7 +1790,7 @@
       "dailyView": "Muestra un Centro de Comando Diario simplificado en la pestaña de Tareas: solo tus 3 tareas principales, el próximo evento y un recordatorio de presupuesto. Ideal para días en que la vista completa se siente abrumadora.",
       "tint": "Aplica una capa de color cálido para reducir la luz azul y el contraste fuerte. Muchos usuarios neurodivergentes encuentran que esto reduce la fatiga visual y la sobrecarga sensorial en sesiones largas.",
       "font": "El texto más grande reduce la carga cognitiva al revisar listas largas. El tamaño predeterminado está diseñado para ser legible; auméntalo si te encuentras entrecerra los ojos o perdiendo el lugar.",
-      "motion": "Desactivar las animaciones elimina todos los efectos de deslizamiento, desvanecimiento y rebote. Esencial si el movimiento causa distracción, mareos o sobrecarga sensorial.",
+      "motion": "Con menos movimiento quedan los cambios suaves de color, y nada se desliza ni crece. Sin movimiento también quita esos cambios suaves: todo aparece al instante.",
       "gamification": "Activa o desactiva globalmente XP, niveles y rachas. Tus datos de progreso se conservan en cualquier caso — puedes volver a activarlo en cualquier momento.",
       "announceSettings": "Lee en voz alta tu configuración actual para que puedas confirmar que todo está configurado como esperas sin tener que leer la lista."
     }

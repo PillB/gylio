@@ -356,6 +356,7 @@
   },
   "calendar": "Calendar",
   "calendarEventSaved": "Event saved.",
+  "calendarTaskConverted": "{{title}} is on your calendar: {{when}}.",
   "theme": {
     "light": "Light",
     "dark": "Dark",
@@ -367,8 +368,6 @@
   "disableTint": "Disable screen tint",
   "announceSettings": "Announce settings",
   "speaking": "Speaking…",
-  "settingsAnimationLabel": "Allow animations",
-  "settingsAnimationHelper": "Disable non-essential animations to keep the interface calm.",
   "budget": {
     "duplicate": {
       "notice": "{{month}} has {{count}} budgets, probably started on different devices. Only one is shown.",
@@ -1134,7 +1133,8 @@
   "settingsMotionChoice": {
     "system": "Same as my device",
     "reduced": "Less motion",
-    "standard": "All motion"
+    "standard": "All motion",
+    "none": "No motion"
   },
   "settingsMotionHelper": "Reduce motion to lower sensory load; we only animate essentials.",
   "settingsTtsHelper": "Keep audible cues on if you prefer reminders read aloud.",
@@ -1790,7 +1790,7 @@
       "dailyView": "Shows a simplified Daily Command Centre on the Tasks tab: just your top 3 tasks, next event, and a budget nudge. Good for days when the full view feels overwhelming.",
       "tint": "Applies a warm color overlay to reduce blue light and harsh contrast. Many neurodivergent users find this reduces eye strain and sensory overwhelm during long sessions.",
       "font": "Larger text reduces cognitive load when scanning long lists. The default size is designed for readability; increase it if you find yourself squinting or losing your place.",
-      "motion": "Disabling animations removes all sliding, fading, and bouncing effects. Essential if motion causes distraction, dizziness, or sensory overload.",
+      "motion": "Less motion keeps gentle fades and stops things from sliding or growing. No motion turns the fades off too, so every change is instant.",
       "gamification": "Turns XP, levels, and streaks on or off globally. Your progress data is preserved either way — you can re-enable anytime.",
       "announceSettings": "Reads your current settings aloud so you can confirm everything is configured as expected without reading through the list."
     }
