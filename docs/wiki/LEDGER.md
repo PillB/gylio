@@ -409,3 +409,16 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Finding to check next round:** the "Added to Today" confirmation stays visible after switching tabs. Not verified whether this is a timer that had not yet expired in the script or a lasting notice.
 - **Not covered:** signed-in app, sync, desktop width, keyboard-only and screen reader, calendar event with end before start (the script did not reach the form), recurring tasks.
 - **Predictions:** see `PREDICTIONS.md` (the fuzz console-error prediction was wrong because of this favicon request).
+
+### STEP-ROUND-2026-12-25-B · Full user walk-through: every flow, keyboard, small screens (PR 200)
+
+- **Lenses:** where focus goes after each press; what each field accepts; every saved amount against whether it can be changed; 320px with large text; native controls in the dark theme.
+- **Root causes, each with a guard:**
+  - Inline views swap their own controls (edit, delete, convert, next) and nothing said where focus should go: found on five screens. Guard: `useFocusRescue` on the app shell (nearest surviving part of the page, never another button), editors use `useFocusOnMount` and return to their Edit button, `ConfirmDelete` starts on Cancel; `e2e/keyboard-and-reflow.spec.ts`.
+  - `index.html` pinned `color-scheme: light`, so every control without its own colours stayed white on dark. Guard: `ThemeContext.scheme.test.tsx`.
+  - `overflow-wrap: anywhere` on the card, meant for long typed titles, was inherited by labels and let flex rows squeeze them to a few letters. Guard: a base rule for the app's own words, and the e2e spec above (it caught one more in Spanish on its first run).
+  - Fields checked for "not empty" only (the budget month took "banana"). Guard: format check where the month is used to create a record, not only where it is typed.
+  - Characterization tests pinned what screens showed, not what could be done next (amounts could only be deleted).
+- **Checked:** keyboard crawl of every tab (240 presses, 320px, es-PE, Pro screens opened by a temporary local build): no lost focus, error or sideways scroll; axe in three themes: clean.
+- **Left for the owner:** quick-start amounts ignore income; two motion controls; Convert books the current minute; the privacy policy does not mention the short-lived hash kept after account deletion.
+- **Not covered:** two-account tests on production, a real screen reader, account deletion on a throwaway account.
