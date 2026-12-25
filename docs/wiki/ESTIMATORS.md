@@ -16,5 +16,5 @@ Gylio has no trained model and no pose detection. It has the rule-based and stat
 
 ## To make "predictions vs reality" real for the user-facing estimates
 1. Log (locally, never centrally without consent) each task's estimate, the suggestion shown, whether it was accepted, and the actual minutes. The data already exists for estimate and actual (`trackedTime`); the suggestion shown and the choice made are not stored.
-2. Each round, print coverage and mean absolute error from that log, per person, and compare with this backtest. That is the calibration table; without the log it cannot exist.
+2. The log is on the person's device only, so the recurring rounds see only their own test sessions, never real use. Real accuracy is shown to the person as one line in Settings (separate pull request); the round compares that line's method with this backtest. Without the log the calibration table cannot exist.
 3. Only then consider a higher quantile (for deadlines) or per-size ratios; tuning on simulated data would be fitting the simulator.
