@@ -9,8 +9,6 @@ interface Props {
   tooltip?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Without its own border, for a switch that sits inside another setting's card. */
-  bare?: boolean;
   dataTour?: string;
 }
 
@@ -18,20 +16,18 @@ interface Props {
  * One on/off setting. The label used to read "Enabled" or "Disabled" beside a box whose accessible
  * name was something else, with a "Current: Enabled" line repeating it a third time.
  */
-export default function SettingToggle({ label, helper, tooltip, checked, onChange, bare = false, dataTour }: Props) {
+export default function SettingToggle({ label, helper, tooltip, checked, onChange, dataTour }: Props) {
   const { theme } = useTheme();
   const helperId = useId();
-  const card: React.CSSProperties = bare
-    ? {}
-    : {
-        border: `1px solid ${theme.colors.border}`,
-        borderRadius: theme.shape.radiusMd,
-        padding: theme.spacing.md,
-        background: theme.colors.surface,
-        minWidth: 0,
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-      };
+  const card: React.CSSProperties = {
+    border: `1px solid ${theme.colors.border}`,
+    borderRadius: theme.shape.radiusMd,
+    padding: theme.spacing.md,
+    background: theme.colors.surface,
+    minWidth: 0,
+    maxWidth: '100%',
+    boxSizing: 'border-box',
+  };
   return (
     <div data-tour={dataTour} style={{ ...card, display: 'grid', gap: theme.spacing.xs }}>
       <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>

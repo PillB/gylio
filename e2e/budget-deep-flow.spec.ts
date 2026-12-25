@@ -58,8 +58,9 @@ test('budget: income → suggested categories → transaction updates actuals', 
   await expect(page.getByText('Food & Groceries').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Housing').filter({ visible: true }).first()).toBeVisible();
 
-  // Remaining starts at income minus the suggested planned totals (1150.00).
-  await expect(page.locator('main').getByText(/1,?150\.00/).filter({ visible: true }).first()).toBeVisible();
+  // The suggested amounts add up to the income just entered, so nothing is left to plan.
+  const leftToPlan = page.locator('[data-tour="budget-income"]').getByText('0.00', { exact: true });
+  await expect(leftToPlan).toBeVisible();
 
   // ── 3. Log a transaction against Food & Groceries ───────────────────────
   await page.getByLabel(/^amount/i).nth(1).fill('85.50');
@@ -72,11 +73,11 @@ test('budget: income → suggested categories → transaction updates actuals', 
   await page.getByRole('button', { name: /add transaction/i }).click();
 
   // ── 4. The actual spend must appear on the Food & Groceries row ─────────
-  await expect(page.getByText(/85\.50\s+of\s+300\.00/).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText(/85\.50\s+of\s+480\.00/).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 });
 
   // Remaining is a PLANNING number (income − planned): logging actual spend
-  // must NOT change it. It stays at 1150.00.
-  await expect(page.locator('main').getByText(/1,?150\.00/).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 });
+  // must NOT change it. It stays at 0.00.
+  await expect(leftToPlan).toBeVisible();
 });
 
 test('budget: debt simulator shows snowball vs avalanche payoff comparison', async ({ page }) => {

@@ -39,7 +39,7 @@ const CASES: { name: string; motion: Motion; animations: boolean; device: 'reduc
   { name: 'Settings reduces motion on a device that does not', motion: 'reduced', animations: true, device: 'no-preference', mode: 'reduced' },
   { name: 'the device reduces motion and the app follows it', motion: 'system', animations: true, device: 'reduce', mode: 'reduced' },
   { name: 'Settings allows motion on a device that reduces it', motion: 'standard', animations: true, device: 'reduce', mode: 'full' },
-  { name: 'animations are switched off', motion: 'standard', animations: false, device: 'no-preference', mode: 'off' },
+  { name: 'Settings says no motion', motion: 'standard', animations: false, device: 'no-preference', mode: 'off' },
 ];
 
 test.describe('motion setting', () => {
@@ -73,7 +73,7 @@ test.describe('motion setting', () => {
   }
 
   // Before: the switch was saved, then overwritten with the start-up default on the next load.
-  test('animations switched off in Settings are still off after a reload', async ({ page }) => {
+  test('"No motion" in Settings is still set after a reload', async ({ page }) => {
     await page.addInitScript(() => {
       if (localStorage.getItem('onboardingFlowState')) return; // keep what Settings saved across the reload
       localStorage.setItem('onboardingFlowState', JSON.stringify({
@@ -88,13 +88,13 @@ test.describe('motion setting', () => {
       }));
     });
     await page.goto('./settings');
-    const animations = page.getByRole('checkbox', { name: /animations/i });
-    await expect(animations).toBeChecked();
-    await animations.uncheck();
+    const motion = page.getByRole('combobox', { name: /motion preference/i });
+    await expect(motion).toHaveValue('system');
+    await motion.selectOption({ label: 'No motion' });
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
 
     await page.reload();
-    await expect(page.getByRole('checkbox', { name: /animations/i })).not.toBeChecked();
+    await expect(page.getByRole('combobox', { name: /motion preference/i })).toHaveValue('none');
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
   });
 

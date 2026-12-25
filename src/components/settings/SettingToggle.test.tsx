@@ -58,13 +58,10 @@ describe('SettingToggle', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('carries the tour target on its outer box, with a border unless it sits inside another card', () => {
-    const { container, rerender } = render(<SettingToggle label="Rewards" dataTour="settings-gamification" checked onChange={vi.fn()} />);
+  it('carries the tour target on its outer box, with a border', () => {
+    const { container } = render(<SettingToggle label="Rewards" dataTour="settings-gamification" checked onChange={vi.fn()} />);
     const box = container.querySelector('[data-tour="settings-gamification"]') as HTMLElement;
     expect(box.contains(screen.getByRole('checkbox'))).toBe(true);
     expect(box.style.border).not.toBe('');
-    rerender(<SettingToggle bare label="Rewards" checked onChange={vi.fn()} />);
-    expect((container.firstElementChild as HTMLElement).style.border).toBe('');
-    expect(container.querySelector('[data-tour]')).toBeNull();
   });
 });

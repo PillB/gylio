@@ -21,7 +21,7 @@ We share data only with providers that run the service for us, under their own s
 
 ## How long we keep it
 
-- **Account and content:** until you delete your account or ask us to delete it.
+- **Account and content:** until you delete your account or ask us to delete it. For about a day after you delete it, we keep a hash (a one-way code) of your sign-in identifier and the internal number of the deleted account, so that a device that is still signed in cannot bring the account back. Then we delete them automatically.
 - **Usage events:** 365 days, then they are deleted automatically.
 - **Reports:** until you delete your account.
 - **Emails:** as long as needed to handle your request and any legal claim.

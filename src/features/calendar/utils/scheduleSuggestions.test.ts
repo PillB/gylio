@@ -35,6 +35,15 @@ describe('buildScheduleSuggestions', () => {
     expect(suggestion.endDate).toBe('2026-03-28T09:00:00.000Z');
   });
 
+  it('offers nothing before the given moment, rounded up to five minutes, and nothing once the day is over', () => {
+    const offered = (notBefore: string) =>
+      buildScheduleSuggestions({ tasks: [makeTask()], events: [], selectedDate: '2026-03-28', notBefore: new Date(notBefore) }).map((entry) => entry.startDate);
+    expect(offered('2026-03-28T15:02:10.000Z')).toEqual(['2026-03-28T15:05:00.000Z']);
+    expect(offered('2026-03-28T05:00:00.000Z')).toEqual(['2026-03-28T08:00:00.000Z']);
+    expect(offered('2026-03-28T19:50:00.000Z')).toEqual([]);
+    expect(offered('2026-03-29T09:00:00.000Z')).toEqual([]);
+  });
+
   it('places unscheduled tasks into free windows in order', () => {
     const tasks = [
       makeTask({ id: 11, title: 'Inbox cleanup', focusPresetMinutes: 25 }),

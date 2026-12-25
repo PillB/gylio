@@ -5,6 +5,7 @@ import type { BudgetCategory } from '../../../core/hooks/useDB';
 import type { ThemeTokens } from '../../../core/themes';
 import { useValidatedForm } from '../hooks/useValidatedForm';
 import { CATEGORY_TYPES, categoryProgress, type SpendingStatus } from '../utils/budgetTotals';
+import { STARTER_ENTRIES, starterAmounts } from '../utils/starterPlan';
 import { parseMoney, validateCategory, type CategoryFields } from '../utils/budgetValidation';
 import EditableAmount from './EditableAmount';
 import { BudgetField, BudgetInput, PrimaryButton, SectionHeading, fieldStyle, stackStyle } from './BudgetControls';
@@ -20,23 +21,19 @@ type Props = {
   onAddMany: (entries: BudgetCategory[]) => Promise<boolean>;
   onRemove: (index: number) => void;
   onEdit: (index: number, plannedAmount: number) => Promise<boolean>;
+  /** The month's income; the quick-start amounts add up to it. */
+  income?: number;
   /** The open budget, so an editor left open does not follow to another month. */
   scope?: number;
 };
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 
-/** A realistic starting split people can edit, so an empty budget is never a blank page. */
-const starterCategories = (t: Translate): BudgetCategory[] => [
-  { name: t('budget.starter.housing', 'Housing'), type: 'NEED', plannedAmount: 800 },
-  { name: t('budget.starter.food', 'Food & Groceries'), type: 'NEED', plannedAmount: 300 },
-  { name: t('budget.starter.transport', 'Transport'), type: 'NEED', plannedAmount: 150 },
-  { name: t('budget.starter.health', 'Health'), type: 'NEED', plannedAmount: 100 },
-  { name: t('budget.starter.entertainment', 'Entertainment'), type: 'WANT', plannedAmount: 100 },
-  { name: t('budget.starter.dining', 'Dining Out'), type: 'WANT', plannedAmount: 100 },
-  { name: t('budget.starter.savings', 'Savings'), type: 'GOAL', plannedAmount: 200 },
-  { name: t('budget.starter.emergency', 'Emergency Fund'), type: 'GOAL', plannedAmount: 100 },
-];
+/** A starting split people can edit, scaled to the month's income, so an empty budget is never a blank page. */
+const starterCategories = (t: Translate, income: number): BudgetCategory[] => {
+  const amounts = starterAmounts(income);
+  return STARTER_ENTRIES.map(({ key, fallback, type }) => ({ name: t(`budget.starter.${key}`, fallback), type, plannedAmount: amounts[key] }));
+};
 
 const QuickStartButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
   const { t } = useTranslation();
@@ -137,7 +134,7 @@ const CategoryRow: React.FC<RowProps> = ({ entry, spent, onRemove, onEdit }) => 
   );
 };
 
-const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, onAddMany, onRemove, onEdit, scope }) => {
+const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, onAddMany, onRemove, onEdit, income = 0, scope }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const validate = useCallback(
@@ -166,7 +163,7 @@ const CategorySection: React.FC<Props> = ({ categories, spentByCategory, onAdd, 
       >
         {t('budget.categoryHeading', 'Categories')}
       </SectionHeading>
-      {!categories.length && <QuickStartButton onClick={() => onAddMany(starterCategories(t))} />}
+      {!categories.length && <QuickStartButton onClick={() => onAddMany(starterCategories(t, income))} />}
       <div style={stackStyle(theme)}>
         <BudgetInput
           label={t('categoryLabel', 'Category')}

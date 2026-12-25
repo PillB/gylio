@@ -206,7 +206,7 @@ test.describe('evidence-calibrated onboarding', () => {
     const motion = page.getByRole('combobox', { name: /motion preference/i });
     await expect(motion).toBeVisible();
     // Shorter wording than onboarding's buttons, which wrap: a closed list cuts long text off on a phone.
-    await expect(motion.locator('option')).toHaveText(['Same as my device', 'Less motion', 'All motion']);
+    await expect(motion.locator('option')).toHaveText(['Same as my device', 'All motion', 'Less motion', 'No motion']);
   });
 
   test('all onboarding screens fit narrow viewports and keep the preference screen compact', async ({ page }, testInfo) => {

@@ -28,6 +28,8 @@ type BuildScheduleSuggestionsInput = {
   events: CalendarEventLike[];
   selectedDate: string;
   timezoneOffsetMinutes?: number;
+  /** Nothing is offered before this moment, rounded up to the next five minutes. Left out, the whole day counts. */
+  notBefore?: Date;
   dayStartHour?: number;
   dayEndHour?: number;
   defaultDurationMinutes?: number;
@@ -40,6 +42,11 @@ type Interval = {
 };
 
 const MIN_DURATION = 5;
+
+const ROUND_UP_MS = 5 * 60_000;
+
+const nextFiveMinutes = (moment: Date | undefined): number =>
+  moment ? Math.ceil(moment.getTime() / ROUND_UP_MS) * ROUND_UP_MS : Number.NEGATIVE_INFINITY;
 
 const parseDateAtHour = (dateKey: string, hour: number, timezoneOffsetMinutes: number): number | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
@@ -119,12 +126,12 @@ export const buildScheduleSuggestions = (input: BuildScheduleSuggestionsInput): 
     ...DEFAULTS,
     ...input,
   };
-  const dayStartMs = parseDateAtHour(selectedDate, dayStartHour, timezoneOffsetMinutes);
+  const openingMs = parseDateAtHour(selectedDate, dayStartHour, timezoneOffsetMinutes);
   const dayEndMs = parseDateAtHour(selectedDate, dayEndHour, timezoneOffsetMinutes);
 
-  if (dayStartMs == null || dayEndMs == null || dayEndMs <= dayStartMs) {
-    return [];
-  }
+  if (openingMs == null || dayEndMs == null) return [];
+  const dayStartMs = Math.max(openingMs, nextFiveMinutes(input.notBefore));
+  if (dayEndMs <= dayStartMs) return [];
 
   const busyIntervals = events
     .map(toInterval)

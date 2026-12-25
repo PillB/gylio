@@ -293,6 +293,9 @@ describe('BudgetView', () => {
     await waitFor(() => expect(updateBudget).toHaveBeenCalledTimes(1));
     const [, patch] = updateBudget.mock.calls[0];
     expect(patch.categories?.map((entry) => entry.type)).toEqual(['NEED', 'NEED', 'NEED', 'NEED', 'WANT', 'WANT', 'GOAL', 'GOAL']);
+    // The month's income is 3000: the plan uses all of it, where the fixed amounts always came to 1850.
+    expect(patch.categories?.reduce((sum, entry) => sum + entry.plannedAmount, 0)).toBe(3000);
+    expect(patch.categories?.[0].plannedAmount).toBe(1290);
     await waitFor(() => expect(screen.queryByText(/budget\.quickStart\.btn/)).toBeNull());
   });
 

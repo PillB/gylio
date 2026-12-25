@@ -21,7 +21,7 @@ Compartimos datos solo con proveedores que operan el servicio para nosotros, baj
 
 ## Cuánto tiempo los guardamos
 
-- **Cuenta y contenido:** hasta que elimines tu cuenta o nos pidas eliminarla.
+- **Cuenta y contenido:** hasta que elimines tu cuenta o nos pidas eliminarla. Durante alrededor de un día después de que la elimines, guardamos un hash (un código que no se puede revertir) de tu identificador de inicio de sesión y el número interno de la cuenta eliminada, para que un dispositivo que siga con la sesión iniciada no pueda recuperar la cuenta. Luego los eliminamos automáticamente.
 - **Eventos de uso:** 365 días; luego se eliminan automáticamente.
 - **Reportes:** hasta que elimines tu cuenta.
 - **Correos:** el tiempo necesario para atender tu solicitud y cualquier reclamo legal.
