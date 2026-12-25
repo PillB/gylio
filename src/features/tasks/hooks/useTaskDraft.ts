@@ -145,6 +145,7 @@ export const useTaskDraft = ({ t, viewFilter, todayKey }: DraftOptions) => {
     setIntention,
     estimateMin,
     setEstimateMin,
+    estimateSuggestion,
     setEstimateSuggestion,
     formError,
     applyTemplate,

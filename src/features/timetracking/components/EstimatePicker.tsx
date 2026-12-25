@@ -14,6 +14,8 @@ type Props = {
   idPrefix: string;
   /** Told what was suggested for the current estimate and whether it was taken; null when nothing is suggested. */
   onSuggestion?: (info: SuggestionInfo | null) => void;
+  /** The draft's last report, so a picker that is closed and reopened (and so mounted afresh) remembers a taken suggestion. */
+  initialSuggestion?: SuggestionInfo | null;
 };
 
 /** A suggestion, never an automatic change: only appears when the buffered time is longer than the guess. */
@@ -44,8 +46,11 @@ const useEstimateSuggestion = (
   samples: EstimateSample[],
   onChange: (minutes: number | null) => void,
   onSuggestion?: (info: SuggestionInfo | null) => void,
+  initialSuggestion?: SuggestionInfo | null,
 ) => {
-  const [taken, setTaken] = useState<{ typedMin: number; suggestedMin: number } | null>(null);
+  const [taken, setTaken] = useState<{ typedMin: number; suggestedMin: number } | null>(() =>
+    initialSuggestion?.accepted ? { typedMin: initialSuggestion.typedMin, suggestedMin: initialSuggestion.suggestedMin } : null,
+  );
   const active = taken && value === taken.suggestedMin ? taken : null;
   const basisMin = active ? active.typedMin : value;
   const result = basisMin ? calibrateEstimate(basisMin, samples) : null;
@@ -68,12 +73,12 @@ const useEstimateSuggestion = (
 };
 
 /** Optional "how long do you think this will take?" with one-tap chips and a free box for anything else. */
-const EstimatePicker: React.FC<Props> = ({ value, onChange, samples = [], idPrefix, onSuggestion }) => {
+const EstimatePicker: React.FC<Props> = ({ value, onChange, samples = [], idPrefix, onSuggestion, initialSuggestion }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [custom, setCustom] = useState('');
   const customMinutes = parseMinutes(custom);
-  const { suggestion, active, take } = useEstimateSuggestion(value, samples, onChange, onSuggestion);
+  const { suggestion, active, take } = useEstimateSuggestion(value, samples, onChange, onSuggestion, initialSuggestion);
   const chip = (selected: boolean): React.CSSProperties =>
     controlStyle(theme, {
       borderRadius: theme.shape.radiusFull,

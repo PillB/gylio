@@ -73,6 +73,11 @@ describe('typed estimates feed the calibration, not the buffered number', () => 
   it('ignores records where the suggestion was shown but not taken', () => {
     expect(typedEstimateById([{ ...info({ accepted: false }), taskId: 1, at: 'x' }]).size).toBe(0);
   });
+  it('stops overriding once the person edits the estimate afterwards (review finding)', () => {
+    const typed = typedEstimateById([{ ...info(), taskId: 1, at: 'x' }]);
+    // took 40 (typed 30), later corrected the task to 90 and worked 60: that is 60 against their own 90, not against 30.
+    expect(calibrationSamples([done(1, 90)], typed)[0]).toEqual({ estimateMin: 90, actualMin: 60 });
+  });
 });
 
 import { isPersonalKey } from '../../core/account/deviceOwner';
