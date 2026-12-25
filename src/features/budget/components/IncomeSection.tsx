@@ -5,6 +5,7 @@ import type { BudgetIncome } from '../../../core/hooks/useDB';
 import BudgetTooltip from '../../../components/atoms/BudgetTooltip';
 import { useValidatedForm } from '../hooks/useValidatedForm';
 import { parseMoney, validateIncome, type IncomeFields } from '../utils/budgetValidation';
+import EditableAmount from './EditableAmount';
 import { BudgetInput, PrimaryButton, RemovableRowList, SectionHeading, stackStyle } from './BudgetControls';
 
 const EMPTY_INCOME: IncomeFields = { source: '', amount: '' };
@@ -14,6 +15,9 @@ type Props = {
   remaining: number;
   onAdd: (entry: BudgetIncome) => Promise<boolean>;
   onRemove: (index: number) => void;
+  onEdit: (index: number, amount: number) => Promise<boolean>;
+  /** The open budget, so an editor left open does not follow to another month. */
+  scope?: number;
 };
 
 const RemainingPanel: React.FC<{ remaining: number; hasIncome: boolean }> = ({ remaining, hasIncome }) => {
@@ -43,7 +47,7 @@ const RemainingPanel: React.FC<{ remaining: number; hasIncome: boolean }> = ({ r
   );
 };
 
-const IncomeSection: React.FC<Props> = ({ income, remaining, onAdd, onRemove }) => {
+const IncomeSection: React.FC<Props> = ({ income, remaining, onAdd, onRemove, onEdit, scope }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const validate = useCallback((values: IncomeFields) => validateIncome(values, t), [t]);
@@ -91,8 +95,11 @@ const IncomeSection: React.FC<Props> = ({ income, remaining, onAdd, onRemove }) 
       <RemovableRowList
         items={income}
         emptyText={t('budget.emptyIncome', 'No income added yet.')}
-        getKey={(entry, index) => `${entry.source}-${index}`}
+        getKey={(entry, index) => `${scope}-${entry.source}-${index}`}
         getName={(entry) => entry.source}
+        renderActions={(entry, index) => (
+          <EditableAmount name={entry.source} amount={entry.amount} section="income" onSave={(amount) => onEdit(index, amount)} />
+        )}
         renderLabel={(entry) => (
           <>
             <div style={{ fontSize: '0.875rem', wordBreak: 'break-word', overflowWrap: 'anywhere', color: theme.colors.text }}>

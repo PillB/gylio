@@ -39,7 +39,8 @@ const PayoffResult: React.FC<{ comparison: Comparison; strategy: PayoffStrategy;
         <div>{t('budget.payoffInfeasible', 'Current payments are too low to pay this debt down.')}</div>
       )}
       <small>{t('budget.payoffExtraHint', { extra })}</small>
-      {snowball && avalanche ? (
+      {/* A plan that never pays off stops after one month of simulation; its month count means nothing. */}
+      {snowball?.paidOff && avalanche?.paidOff ? (
         <small>
           {t('budget.payoffCompare', { snowballMonths: snowball.months, avalancheMonths: avalanche.months })}
         </small>

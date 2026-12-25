@@ -42,6 +42,18 @@ const EMPTY_FORM: FormState = {
   anchorHabit: '',
 };
 
+/** "Custom" is no longer offered (it had no settings); a routine that already has it keeps it rather than changing silently. */
+const FrequencyOptions: React.FC<{ current?: Routine['frequency'] }> = ({ current }) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <option value="DAILY">{t('routines.frequencyDaily')}</option>
+      <option value="WEEKLY">{t('routines.frequencyWeekly')}</option>
+      {current === 'CUSTOM' && <option value="CUSTOM">{t('routines.frequencyCustom')}</option>}
+    </>
+  );
+};
+
 const RoutinesView: React.FC = () => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -330,9 +342,7 @@ const RoutinesView: React.FC = () => {
               }
               style={{ ...inputStyle, display: 'block', marginTop: `${theme.spacing.xs}px` }}
             >
-              <option value="DAILY">{t('routines.frequencyDaily')}</option>
-              <option value="WEEKLY">{t('routines.frequencyWeekly')}</option>
-              <option value="CUSTOM">{t('routines.frequencyCustom')}</option>
+              <FrequencyOptions />
             </select>
           </div>
 
@@ -459,9 +469,7 @@ const RoutinesView: React.FC = () => {
                         }
                         style={{ ...inputStyle, display: 'block', marginTop: `${theme.spacing.xs}px` }}
                       >
-                        <option value="DAILY">{t('routines.frequencyDaily')}</option>
-                        <option value="WEEKLY">{t('routines.frequencyWeekly')}</option>
-                        <option value="CUSTOM">{t('routines.frequencyCustom')}</option>
+                        <FrequencyOptions current={routine.frequency} />
                       </select>
                     </label>
 

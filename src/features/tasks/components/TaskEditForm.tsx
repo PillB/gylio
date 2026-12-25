@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { escapeCancels, useFocusOnMount } from '../../../core/hooks/useReturnFocus';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../core/context/ThemeContext';
 import type { Subtask } from '../../../core/hooks/useDB';
@@ -25,21 +26,15 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
   const [energy, setEnergy] = useState<EnergyLevel>(task.energyRequired ?? 'medium');
   const [estimateMin, setEstimateMin] = useState<number | null>(task.estimateMin ?? null);
   const [touched, setTouched] = useState({ title: false, subtasks: false });
-  const [error, setError] = useState<string | null>(null);
+  const titleRef = useFocusOnMount<HTMLInputElement>();
 
   const save = async () => {
     const trimmedTitle = title.trim();
     const hasStepText = subtasks.some((subtask) => subtask.label.trim());
-    const errors = [
-      trimmedTitle ? null : t('validation.titleRequired'),
-      getSubtaskError(subtasks, touched.subtasks || hasStepText, t),
-    ].filter(Boolean);
     setTouched({ title: true, subtasks: true });
-    if (errors.length) {
-      setError(errors.join(' '));
-      return;
-    }
-    const saved = await actions.saveEdit(task.id, {
+    // Each field says what is wrong with it, under the field.
+    if (!trimmedTitle || getSubtaskError(subtasks, touched.subtasks || hasStepText, t)) return;
+    await actions.saveEdit(task.id, {
       title: trimmedTitle,
       plannedDate: plannedDate || null,
       subtasks: normalizeSubtasks(subtasks),
@@ -47,15 +42,15 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
       estimateMin,
       implementationIntention: task.implementationIntention?.trim() || null,
     });
-    if (saved) setError(null);
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.75rem' }}>
+    <div onKeyDown={escapeCancels(actions.cancelEdit)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.75rem' }}>
       <HelpLabel htmlFor={`edit-title-${task.id}`} help={<TaskHelp topic="title" />} style={{ fontWeight: 600 }}>
         {t('titleLabel')}
       </HelpLabel>
       <input
+        ref={titleRef}
         id={`edit-title-${task.id}`}
         type="text"
         maxLength={TASK_TITLE_MAX}
@@ -63,11 +58,10 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
         onChange={(event) => {
           setTitle(event.target.value);
           setTouched((prev) => ({ ...prev, title: true }));
-          setError(null);
         }}
         style={textInputStyle(theme)}
       />
-      {touched.title && !title.trim() ? <span style={{ color: theme.colors.primary }}>{t('validation.titleRequired')}</span> : null}
+      {touched.title && !title.trim() ? <span role="alert" style={{ color: theme.colors.errorStrong }}>{t('validation.titleRequired')}</span> : null}
       <HelpLabel htmlFor={`edit-planned-${task.id}`} help={<TaskHelp topic="plannedDate" />} style={{ fontWeight: 600 }}>
         {t('tasks.plannedDateLabel')}
       </HelpLabel>
@@ -75,10 +69,7 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
         id={`edit-planned-${task.id}`}
         type="date"
         value={plannedDate}
-        onChange={(event) => {
-          setPlannedDate(event.target.value);
-          setError(null);
-        }}
+        onChange={(event) => setPlannedDate(event.target.value)}
         style={textInputStyle(theme)}
       />
       <div>
@@ -99,7 +90,6 @@ const TaskEditForm: React.FC<Props> = ({ task, actions }) => {
         idPrefix={`edit-task-${task.id}`}
         tooltip={<TaskHelp topic="subtasks" />}
       />
-      {error ? <p style={{ color: theme.colors.errorStrong }}>{error}</p> : null}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button type="button" onClick={save} style={primaryControlStyle(theme, { fontWeight: 600 })}>
           {t('saveLabel')}

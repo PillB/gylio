@@ -203,6 +203,7 @@ const TaskCard: React.FC<Props> = ({ task, actions }) => {
           <>
             <button
               type="button"
+              data-edit-task={task.id}
               onClick={() => actions.startEditing(task.id)}
               aria-label={t('tasks.editNamed', { title: task.title })}
               style={cardButton}

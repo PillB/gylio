@@ -37,31 +37,6 @@ export const recentLocalDateKeys = (count = 21, now: Date = new Date()): string[
   });
 };
 
-export const isRoutineDueToday = (routine: {
-  frequency: RoutineFrequency;
-  lastCompletedAt: string | null;
-}): boolean => {
-  if (!routine.lastCompletedAt) return true;
-
-  const last = new Date(routine.lastCompletedAt);
-  const now = new Date();
-
-  if (routine.frequency === 'DAILY') {
-    return (
-      last.getFullYear() !== now.getFullYear() ||
-      last.getMonth() !== now.getMonth() ||
-      last.getDate() !== now.getDate()
-    );
-  }
-
-  if (routine.frequency === 'WEEKLY') {
-    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
-    return now.getTime() - last.getTime() >= msPerWeek;
-  }
-
-  return true;
-};
-
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /**
@@ -78,6 +53,21 @@ export const currentSteps = (
   return routine.steps.map((step) =>
     step.done && daysBetween(step.checkedOn ?? completedOn, today) >= lifetime ? { label: step.label, done: false } : step,
   );
+};
+
+/**
+ * By calendar day, like the steps: a weekly routine done on a Friday evening is due again the next Friday morning,
+ * not at the same hour. "Custom" has no schedule of its own, so it rests for the day like a daily one.
+ */
+export const isRoutineDueToday = (routine: {
+  frequency: RoutineFrequency;
+  lastCompletedAt: string | null;
+}): boolean => {
+  if (!routine.lastCompletedAt) return true;
+  const lifetime = routine.frequency === 'WEEKLY' ? 7 : 1;
+  const days = daysBetween(formatLocalDateKey(new Date(routine.lastCompletedAt)), formatLocalDateKey());
+  // A day ahead is travel across time zones. Further ahead is a wrong clock, which must not silence a routine for good.
+  return days >= lifetime || days < -1;
 };
 
 export const formatTriggerTime = (triggerTime: string | null): string =>

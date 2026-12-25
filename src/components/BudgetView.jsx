@@ -43,6 +43,10 @@ const useBudgetSummary = (activeBudget, transactions) =>
     const monthTransactions = activeBudget ? transactionsForMonth(transactions, activeBudget.month) : NO_ENTRIES;
     const remaining = remainingToPlan(activeBudget?.income ?? NO_ENTRIES, categories);
     return {
+      // The open budget's own lines; its id keeps an editor from following to another month.
+      scope: activeBudget?.id,
+      income: activeBudget?.income ?? NO_ENTRIES,
+      categories,
       monthTransactions,
       lastTransactionDate: latestTransactionDate(monthTransactions),
       remaining,
@@ -162,6 +166,7 @@ const BudgetView = () => {
             activeBudget={activeBudget}
             monthInput={data.monthInput}
             monthTouched={data.monthTouched}
+            monthRefused={data.monthRefused}
             onMonthChange={data.changeMonth}
             onSelect={data.selectBudget}
             onOpen={() => data.ensureActiveBudget().catch(() => undefined)}
@@ -173,8 +178,10 @@ const BudgetView = () => {
           <div style={columnsStyle}>
             {quickAddFirst && transactionSection}
             <IncomeSection
-              income={activeBudget?.income ?? NO_ENTRIES}
+              income={summary.income}
               remaining={summary.remaining}
+              scope={summary.scope}
+              onEdit={data.setIncomeAmount}
               onAdd={data.addIncome}
               onRemove={removals.removeIncome}
             />
@@ -183,8 +190,10 @@ const BudgetView = () => {
               <PlannedActualSection planned={summary.plannedTotals} actual={summary.actualTotals} />
             </div>
             <CategorySection
-              categories={activeBudget?.categories ?? NO_ENTRIES}
+              categories={summary.categories}
               spentByCategory={summary.spentByCategory}
+              scope={summary.scope}
+              onEdit={data.setPlannedAmount}
               onAdd={data.addCategory}
               onAddMany={data.addCategories}
               onRemove={removals.removeCategory}

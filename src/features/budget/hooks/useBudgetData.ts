@@ -4,6 +4,7 @@ import { useOnDataChanged } from '../../../core/hooks/useOnDataChanged';
 import { getDefaultBudgetMonth } from '../../../core/utils/date';
 import { withCheckup } from '../utils/budgetTotals';
 import { combineBudgets } from '../utils/combineBudgets';
+import { isMonth } from '../utils/budgetValidation';
 
 type IncomeEntry = Budget['income'][number];
 type CategoryEntry = Budget['categories'][number];
@@ -23,6 +24,8 @@ export type NewDebt = {
   categoryName: string | null;
   dueDay: number | null;
 };
+
+class NotAMonth extends Error {}
 
 const logFailure = (action: string) => (error: unknown) => {
   console.error(`Failed to ${action}`, error);
@@ -50,6 +53,8 @@ export const useBudgetData = () => {
   const [loading, setLoading] = useState(true);
   const [monthInput, setMonthInput] = useState(getDefaultBudgetMonth());
   const [monthTouched, setMonthTouched] = useState(false);
+  // Counts the saves refused for want of a real month, so the screen can take the person to the field.
+  const [monthRefused, setMonthRefused] = useState(0);
   // Undo runs seconds after a delete; it must patch the budget as it is then, not as it was.
   const budgetsRef = useRef(budgets);
   budgetsRef.current = budgets;
@@ -98,19 +103,17 @@ export const useBudgetData = () => {
   const ensureActiveBudget = useCallback((): Promise<Budget> => {
     if (activeBudget) return Promise.resolve(activeBudget);
     const month = monthInput.trim();
-    if (!month) {
+    // A month already saved is opened as it is (above); a new one has to be a real month.
+    if (!isMonth(month)) {
       setMonthTouched(true);
-      return Promise.reject(new Error('Missing month'));
-    }
-    const existing = budgets.find((budget) => budget.month === month);
-    if (existing) {
-      return Promise.resolve(existing);
+      setMonthRefused((count) => count + 1);
+      return Promise.reject(new NotAMonth());
     }
     return insertBudget(month, [], []).then((created) => {
       setBudgets((prev) => [created, ...prev]);
       return created;
     });
-  }, [activeBudget, monthInput, budgets, insertBudget]);
+  }, [activeBudget, monthInput, insertBudget]);
 
   const patchBudget = useCallback(
     (action: string, patch: (budget: Budget) => Partial<Omit<Budget, 'id'>>, budget?: Budget | null) =>
@@ -122,7 +125,8 @@ export const useBudgetData = () => {
           return true;
         })
         .catch((error) => {
-          logFailure(action)(error);
+          // A mistyped month is the person's to fix, and the field says so; it is not a fault to log.
+          if (!(error instanceof NotAMonth)) logFailure(action)(error);
           return false;
         }),
     [ensureActiveBudget, updateBudget]
@@ -136,6 +140,18 @@ export const useBudgetData = () => {
       ? patchBudget(
           'remove income',
           (budget) => ({ income: budget.income.filter((_, entryIndex) => entryIndex !== index) }),
+          activeBudget
+        )
+      : Promise.resolve(false);
+
+  /** Changes one line of the open budget, leaving the others as they are. */
+  const editLine = <K extends 'income' | 'categories'>(key: K, index: number, change: Partial<Budget[K][number]>) =>
+    activeBudget
+      ? patchBudget(
+          `edit ${key}`,
+          (budget) => ({
+            [key]: (budget[key] as Budget[K][number][]).map((entry, i) => (i === index ? { ...entry, ...change } : entry)),
+          }) as Partial<Omit<Budget, 'id'>>,
           activeBudget
         )
       : Promise.resolve(false);
@@ -284,12 +300,15 @@ export const useBudgetData = () => {
     activeBudget,
     monthInput,
     monthTouched,
+    monthRefused,
     setMonthTouched,
     changeMonth,
     selectBudget,
     ensureActiveBudget,
     addIncome,
     removeIncome,
+    setIncomeAmount: (index: number, amount: number) => editLine('income', index, { amount }),
+    setPlannedAmount: (index: number, plannedAmount: number) => editLine('categories', index, { plannedAmount }),
     restoreIncome: (budgetId: number, index: number, entry: IncomeEntry) => restoreLine('income', budgetId, index, entry),
     addCategory,
     copyMonth,

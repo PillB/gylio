@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 const show = (income: { source: string; amount: number }[], remaining: number) =>
   render(
-    <IncomeSection income={income} remaining={remaining} onAdd={vi.fn()} onRemove={vi.fn()} />
+    <IncomeSection income={income} remaining={remaining} onAdd={vi.fn()} onRemove={vi.fn()} onEdit={vi.fn()} />
   );
 
 describe('IncomeSection remaining', () => {

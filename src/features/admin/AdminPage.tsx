@@ -269,13 +269,27 @@ export function AdminPage() {
   const access = useAdminAccess();
   const tabs = tabsOfThisBuild();
   const [tab, setTab] = useState<Tab>(tabs[0]);
-  if (access !== 'admin') return <p role={access === 'unknown' ? 'alert' : 'status'}>{t(ACCESS_MESSAGE[access])}</p>;
+  // Without it the console is a dead end in the installed app, which has no address bar.
+  const back = (
+    <a href={import.meta.env.BASE_URL} style={{ color: theme.colors.primary, fontWeight: 600, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifySelf: 'start' }}>
+      {t('admin.backToApp')}
+    </a>
+  );
+  if (access !== 'admin') {
+    return (
+      <div style={{ display: 'grid' }}>
+        <p role={access === 'unknown' ? 'alert' : 'status'}>{t(ACCESS_MESSAGE[access])}</p>
+        {back}
+      </div>
+    );
+  }
   const tabButton = (key: Tab) => (
     <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
       style={tab === key ? styles.button : styles.quiet}>{t(`admin.tab.${key}`)}</button>
   );
   return (
     <main aria-labelledby="admin-heading" style={{ display: 'grid', gap: theme.spacing.lg, maxWidth: 900, margin: '0 auto' }}>
+      {back}
       <h1 id="admin-heading" style={{ margin: 0 }}>{t('admin.heading')}</h1>
       <div role="tablist" aria-label={t('admin.heading')} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{tabs.map(tabButton)}</div>
       <div role="tabpanel">{PANELS[tab]()}</div>

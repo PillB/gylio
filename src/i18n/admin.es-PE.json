@@ -1,6 +1,7 @@
 {
   "heading": "Consola de administración",
   "loading": "Cargando…",
+  "backToApp": "Volver a la app",
   "notAllowed": "Esta página es solo para administradores de Gylio.",
   "error": "No funcionó. Inténtalo de nuevo.",
   "accessUnknown": "No se pudo comprobar si puedes abrir esta página. Revisa tu conexión y vuelve a cargarla.",

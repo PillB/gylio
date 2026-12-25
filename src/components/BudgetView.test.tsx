@@ -497,3 +497,85 @@ describe('BudgetView', () => {
     });
   });
 });
+
+describe('BudgetView month, amounts and dates', () => {
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it.each(['banana', '2026-13', '2026-1'])('does not start a budget for the month %s', async (month) => {
+    const consoleError = vi.spyOn(console, 'error');
+    await renderLoaded();
+    fireEvent.change(inputAfterLabel('periodLabel'), { target: { value: month } });
+    press('budget.openBudget');
+    fireEvent.change(inputAfterLabel('budget.incomeSourceLabel'), { target: { value: 'Job' } });
+    fireEvent.change(inputAfterLabel('budget.incomeAmountLabel'), { target: { value: '10' } });
+    press('budget.addIncome');
+    await waitFor(() => expect(screen.getByText('validation.periodFormat')).toBeTruthy());
+    // The refused save takes the person to the month field, and is not logged as a fault.
+    await waitFor(() => expect(document.activeElement).toBe(inputAfterLabel('periodLabel')));
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(insertBudget).not.toHaveBeenCalled();
+    expect(updateBudget).not.toHaveBeenCalled();
+  });
+
+  it('changes a planned amount in place and puts focus back on Edit', async () => {
+    await renderLoaded();
+    press('editNamed {"name":"Fun"}');
+    const field = screen.getByLabelText('budget.newAmountFor {"name":"Fun"}');
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: '450' } });
+    press('saveLabel');
+    await waitFor(() => expect(updateBudget).toHaveBeenCalledWith(1, {
+      categories: [
+        { name: 'Rent', type: 'NEED', plannedAmount: 1200 },
+        { name: 'Fun', type: 'WANT', plannedAmount: 450 },
+      ],
+    }));
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('editNamed {"name":"Fun"}'));
+    expect(sentAs('budget_action')).toEqual([{ action: 'edit_amount', section: 'category' }]);
+  });
+
+  it('changes an income amount, and refuses one that is not an amount', async () => {
+    await renderLoaded();
+    press('editNamed {"name":"Salary"}');
+    const field = screen.getByLabelText('budget.newAmountFor {"name":"Salary"}');
+    fireEvent.change(field, { target: { value: '0' } });
+    press('saveLabel');
+    expect(screen.getByText('validation.amountPositive')).toBeTruthy();
+    expect(updateBudget).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: '3100' } });
+    press('saveLabel');
+    await waitFor(() => expect(updateBudget).toHaveBeenCalledWith(1, { income: [{ source: 'Salary', amount: 3100 }] }));
+  });
+
+  it('starts an expense on today, and says when the date is in another month', async () => {
+    await renderLoaded();
+    const date = within(transactionSection()).getByLabelText('budget.transactionDateLabel') as HTMLInputElement;
+    expect(date.value).toBe('2026-09-15');
+    expect(screen.queryByText(/budget\.dateOutsideMonth/)).toBeNull();
+    fireEvent.change(date, { target: { value: '2026-07-01' } });
+    expect(screen.getByText('budget.dateOutsideMonth {"month":"2026-09"}')).toBeTruthy();
+  });
+
+  it('gives no payoff comparison when the payments never clear the debt', async () => {
+    db.debts = [{ id: 1, name: 'Card', balance: 100000, annualRate: 90, minPayment: 1, categoryName: null }];
+    db.budgets = [{ ...seedBudget(), income: [{ source: 'Salary', amount: 1500 }] }];
+    await renderLoaded();
+    expect(screen.getByText('budget.payoffInfeasible')).toBeTruthy();
+    expect(screen.queryByText(/budget\.payoffCompare/)).toBeNull();
+  });
+
+  it('moves the untouched expense date to the new day after midnight, but keeps one that was picked', async () => {
+    await renderLoaded();
+    const date = () => within(transactionSection()).getByLabelText('budget.transactionDateLabel') as HTMLInputElement;
+    const comeBackOn = (day: number) => {
+      vi.setSystemTime(new Date(2026, 8, day, 8, 0));
+      fireEvent(document, new Event('visibilitychange'));
+    };
+    comeBackOn(16);
+    await waitFor(() => expect(date().value).toBe('2026-09-16'));
+    fireEvent.change(date(), { target: { value: '2026-09-02' } });
+    comeBackOn(17);
+    expect(date().value).toBe('2026-09-02');
+  });
+});
+

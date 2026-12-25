@@ -52,6 +52,7 @@ describe.each(['en', 'es-PE'] as const)('spent against planned (%s)', (locale) =
         onAdd={async () => true}
         onAddMany={async () => true}
         onRemove={() => undefined}
+        onEdit={async () => true}
       />,
     );
     render(<PlannedActualSection planned={totals(1350, 200)} actual={totals(120, 0)} />);

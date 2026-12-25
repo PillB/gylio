@@ -80,9 +80,10 @@ function TurnPanel({ lesson, turn, practice, onChoose, onMove }: TurnProps) {
           <button
             type="button"
             key={id}
-            disabled={selected !== null}
+            // aria-disabled, not disabled: a disabled button drops the focus that just chose it.
+            aria-disabled={selected !== null}
             aria-pressed={selected === id}
-            onClick={() => onChoose(id)}
+            onClick={() => selected === null && onChoose(id)}
             style={{
               ...buttonStyle(theme),
               opacity: selected !== null && selected !== id ? 0.65 : 1,
@@ -93,14 +94,17 @@ function TurnPanel({ lesson, turn, practice, onChoose, onMove }: TurnProps) {
           </button>
         ))}
       </div>
-      {selected && (
-        <div role="status" aria-live="polite" style={{ marginTop: theme.spacing.md }}>
-          <h4>{t('connectionLab.possibleResponse')}</h4>
-          <p>{t(`${base}.options.${selected}.response`)}</p>
-          <p><strong>{t(`connectionLab.feedback.${turn.choices[selected]}`)}</strong></p>
-          <p>{t(`${base}.tip`)}</p>
-        </div>
-      )}
+      {/* Always present: a live region that appears together with its text is often not read out. */}
+      <div role="status" aria-live="polite" style={{ marginTop: theme.spacing.md }}>
+        {selected && (
+          <>
+            <h4>{t('connectionLab.possibleResponse')}</h4>
+            <p>{t(`${base}.options.${selected}.response`)}</p>
+            <p><strong>{t(`connectionLab.feedback.${turn.choices[selected]}`)}</strong></p>
+            <p>{t(`${base}.tip`)}</p>
+          </>
+        )}
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
         {selected && (
           <button type="button" onClick={() => onMove(false)} style={buttonStyle(theme)}>

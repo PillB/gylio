@@ -428,3 +428,17 @@ Trade-offs stated: loss carry-forward is unlimited inside the 36-month horizon (
 - **Evidence:** the reproducer (two offline edits of one record, each arrival order, an hour offline) failed on the old code in one order and passes in both; the 15 three-device scripts now also require the newest edit to be the one on the Worker (13 of 32 Worker-client tests fail with the old comparison put back); the future-clock clamp fails if removed.
 - **Residual risk:** a device whose clock runs slow still loses to an edit made earlier by a device with a correct clock (the loser is kept and listed in Settings). A fast clock cannot win from the future: edit times are capped at arrival. Same-record edits to different fields still conflict as a whole record.
 - **Owner step:** the redeploy applies migration 0008 before the new Worker goes out; either order is safe.
+
+### STEP-ROUND-2026-12-25-B · Full user walk-through: every flow, keyboard, small screens (PR 200)
+
+- **Lenses:** where focus goes after each press; what each field accepts; every saved amount against whether it can be changed; 320px with large text; native controls in the dark theme.
+- **Root causes, each with a guard:**
+  - Inline views swap their own controls (edit, delete, convert, next) and nothing said where focus should go: found on five screens. Guard: `useFocusRescue` on the app shell (nearest surviving part of the page, never another button), editors use `useFocusOnMount` and return to their Edit button, `ConfirmDelete` starts on Cancel; `e2e/keyboard-and-reflow.spec.ts`.
+  - `index.html` pinned `color-scheme: light`, so every control without its own colours stayed white on dark. Guard: `ThemeContext.scheme.test.tsx`.
+  - `overflow-wrap: anywhere` on the card, meant for long typed titles, was inherited by labels and let flex rows squeeze them to a few letters. Guard: a base rule for the app's own words, and the e2e spec above (it caught one more in Spanish on its first run).
+  - A category name and its type sat side by side with a margin and no space, so to the browser they were one long word; Chromium broke it after the name, Firefox inside it ("Transporte", "Entertainment"). Guard: the same e2e spec in Firefox, which now lists every screen instead of stopping at the first.
+  - Fields checked for "not empty" only (the budget month took "banana"). Guard: format check where the month is used to create a record, not only where it is typed.
+  - Characterization tests pinned what screens showed, not what could be done next (amounts could only be deleted).
+- **Checked:** keyboard crawl of every tab (240 presses, 320px, es-PE, Pro screens opened by a temporary local build): no lost focus, error or sideways scroll; axe in three themes: clean.
+- **Left for the owner:** quick-start amounts ignore income; two motion controls; Convert books the current minute; the privacy policy does not mention the short-lived hash kept after account deletion.
+- **Not covered:** two-account tests on production, a real screen reader, account deletion on a throwaway account.
