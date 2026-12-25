@@ -7,6 +7,7 @@ Pablo Illescas (“Gylio”, “we”, “us”) is the holder of the personal d
 - **Account:** the identifier and email address your sign-in provider gives us when you create an account.
 - **Your content:** tasks, routines, budgets, calendar entries and anything else you enter. Without an account it stays on your device. With an account it is also stored on our servers so your devices stay in sync.
 - **Usage events:** short records of what was used in the app (for example, “a task was completed”), with a random session code and whether you were signed in. They hold no name, email, account id or text you typed.
+- **Estimate check (stays on your device):** when you add a time estimate, Gylio keeps on this device, and not on our servers, the time you typed, the time it suggested and whether you took the suggestion, for your last 300 tasks, so it can compare its suggestions with how long tasks really took. It is deleted when you clear this browser's site data.
 - **Reports and messages:** bug reports, ideas and emails you send us, with the browser, screen size, language and recent error messages attached to a report.
 - **Technical logs:** our hosting provider keeps short-lived request logs to run and protect the service.
 

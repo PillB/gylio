@@ -30,6 +30,8 @@ const DEVICE_ONLY: readonly RegExp[] = [
   /^gylio:focusTimer:/,
   /^gylio:reminders:/,
   /^gylio:lastStreakBeforeBreak$/,
+  // The record of time suggestions: kept on this device only (privacy policy), so it is neither synced nor in the download.
+  /^gylio:estimateLog$/,
   // Whose data is on this device, other accounts' data set aside here, a removal still to finish
   // (src/core/account): never part of one person's copy, and a restore must not remove them.
   /^gylio:owner$/,

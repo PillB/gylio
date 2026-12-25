@@ -13,6 +13,7 @@ import { track, Events } from '../../../core/analytics';
 import { listState, useScreenState } from '../../../core/analytics/useScreenState';
 import useTasks from '../hooks/useTasks';
 import { controlStyle } from './taskStyles';
+import { readSuggestionLog, recordSuggestion, typedEstimateById } from '../../planning/suggestionLog';
 import { useTaskDraft, type NewTaskInput } from '../hooks/useTaskDraft';
 import { useDeferredDelete, UNDO_WINDOW_MS } from '../hooks/useDeferredDelete';
 import { useNewTaskShortcut } from '../hooks/useTaskListEffects';
@@ -247,7 +248,7 @@ const TaskList: React.FC = () => {
   useEffect(() => {
     if (trackedVersion > 0 || timerVersion > 0) void refreshTasks();
   }, [trackedVersion, timerVersion, refreshTasks]);
-  const estimateSamples = useMemo(() => calibrationSamples(tasks), [tasks]);
+  const estimateSamples = useMemo(() => calibrationSamples(tasks, typedEstimateById(readSuggestionLog())), [tasks]);
 
   const formatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }), [i18n.language]);
   const [showFinished, setShowFinished] = useState(false);
@@ -318,6 +319,7 @@ const TaskList: React.FC = () => {
     const isFirstTask = !loading && tasks.length === 0;
     const created = await addTask({ ...input, durationMinutes: DEFAULT_TASK_MINUTES });
     if (!created) return;
+    if (input.estimateSuggestion) recordSuggestion(created.id, input.estimateSuggestion);
     track(Events.TASK_CREATED, {
       withSubtasks: input.subtasks.length > 0,
       energy: input.energyRequired,

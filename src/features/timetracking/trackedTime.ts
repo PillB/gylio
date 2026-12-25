@@ -85,15 +85,21 @@ export const workedSeconds = (timeLog: ReadonlyArray<{ type: string; actualSecon
 
 export const secondsToMinutes = (seconds: number): number => (seconds < 30 ? 0 : Math.max(1, Math.round(seconds / 60)));
 
-/** Estimate/actual pairs from finished tasks, for the personal-ratio calibration. */
+/**
+ * Estimate/actual pairs from finished tasks, for the personal-ratio calibration. Where the person took a suggestion,
+ * `takenById` holds what they typed first: the task's own estimate is then the app's buffered number, and measuring
+ * against it would pull the ratio toward 1 and make the next suggestion smaller. If they edited the estimate afterwards
+ * (it no longer equals the suggestion), the edit is their current guess and is used as it stands.
+ */
 export const calibrationSamples = (
-  tasks: ReadonlyArray<{ status: string; estimateMin?: number | null; timeLog?: ReadonlyArray<{ type: string; actualSeconds: number }> | null }>,
+  tasks: ReadonlyArray<{ id?: number; status: string; estimateMin?: number | null; timeLog?: ReadonlyArray<{ type: string; actualSeconds: number }> | null }>,
+  takenById: ReadonlyMap<number, { typedMin: number; suggestedMin: number }> = new Map(),
 ): EstimateSample[] =>
   tasks.flatMap((task) => {
     const actualMin = secondsToMinutes(workedSeconds(task.timeLog));
-    return task.status === 'completed' && task.estimateMin && task.estimateMin > 0 && actualMin > 0
-      ? [{ estimateMin: task.estimateMin, actualMin }]
-      : [];
+    const taken = task.id !== undefined ? takenById.get(task.id) : undefined;
+    const estimateMin = taken && task.estimateMin === taken.suggestedMin ? taken.typedMin : task.estimateMin;
+    return task.status === 'completed' && estimateMin && estimateMin > 0 && actualMin > 0 ? [{ estimateMin, actualMin }] : [];
   });
 
 /** Tracked entries as they sit in the log, with their position so an edit can find them again. */
