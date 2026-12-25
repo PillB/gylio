@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildHeadersFile, buildSecurityTxt, checkHeadersFile, HEADERS_MAX_LINE, HEADERS_MAX_RULES } from '../../src/staticFiles.ts';
+import { buildHeadersFile, buildSecurityTxt, checkHeadersFile, extractPageCsp, headerCsp, HEADERS_MAX_LINE, HEADERS_MAX_RULES } from '../../src/staticFiles.ts';
 import { SECURITY_HEADERS } from '../../src/securityHeaders.ts';
 
 describe('_headers', () => {
@@ -24,6 +24,23 @@ describe('_headers', () => {
     for (const path of ['/service-worker.js', '/precache.json']) expect(file).toContain(`${path}\n  Cache-Control: no-cache`);
   });
 
+  it('sends no page CSP header unless one is passed, so old builds are unchanged', () => {
+    expect(buildHeadersFile()).not.toContain('Content-Security-Policy');
+  });
+
+  it('sends the meta tag\'s policy as a header with frame-ancestors none, and nothing else added', () => {
+    const html = '<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' https://a.example"></head>';
+    const csp = extractPageCsp(html)!;
+    expect(csp).toBe("default-src 'self'; script-src 'self' https://a.example");
+    const file = buildHeadersFile(csp);
+    expect(file).toContain(`  Content-Security-Policy: ${csp}; frame-ancestors 'none'`);
+    expect(headerCsp(csp).replace("; frame-ancestors 'none'", '')).toBe(csp);
+  });
+
+  it('finds no policy in a page without the tag', () => {
+    expect(extractPageCsp('<html><head></head></html>')).toBeNull();
+  });
+
   it('denies microphone, camera and geolocation until a feature needs one', () => {
     const policy = SECURITY_HEADERS['Permissions-Policy'];
     for (const feature of ['microphone', 'camera', 'geolocation']) expect(policy).toContain(`${feature}=()`);
@@ -42,6 +59,17 @@ describe('security.txt', () => {
 });
 
 describe('write-static script', () => {
+  it('copies the built page\'s CSP into _headers', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'gylio-static-csp-'));
+    try {
+      writeFileSync(path.join(dir, 'index.html'), '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src data:">');
+      execFileSync('node', [path.join(import.meta.dirname, '..', '..', 'scripts', 'write-static.ts'), dir], { stdio: 'pipe' });
+      expect(readFileSync(path.join(dir, '_headers'), 'utf8')).toContain("Content-Security-Policy: default-src 'self'; img-src data:; frame-ancestors 'none'");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('writes both files into a built site folder', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'gylio-static-'));
     try {

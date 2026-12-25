@@ -105,7 +105,7 @@ What it does not call, because the Worker has no route for them: Pro status, pla
 
 ## If something goes wrong
 - "Not on main" or "Uncommitted changes": the script is protecting you from deploying something that is not on `main`. The only change it allows is the database id in `worker/wrangler.jsonc`.
-- "Cloudflare refused the token": wrong account id, an expired token, or missing permissions (it needs Workers and D1 edit rights on the `gylio` account).
+- "Cloudflare refused the token": wrong account id, an expired token, a user token instead of an **Account API token** (Manage Account, Account API Tokens; the check refuses user tokens), or missing permissions (it needs Workers and D1 edit rights on the `gylio` account).
 - "worker/wrangler.jsonc already holds a different database id": run `git checkout -- worker/wrangler.jsonc` and try again.
 - Health shows 503: read the booleans. `usageOk:false` means the Worker paused sync to protect the free daily limit and resumes at 00:00 UTC.
 - Deep links show a 404: the site was not built at the root path; the script refuses that, so send me its output.
